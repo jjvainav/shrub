@@ -33,9 +33,11 @@ export class ExpressTracingModule implements IModule {
         registration.register(IExpressTracingService, ExpressTracingService);
     }
 
-    configure({ config, next, services }: IModuleConfigurator): void {
+    configure({ config, next, services }: IModuleConfigurator): Promise<void> {
         config.get(IExpressConfiguration).use((req, res, next) => requestTracing(this.options)(req, res, next));
         // invoke next to allow modules downstream the ability to configure the request racing middleware
-        next().then(() => this.options = this.options || services.get(IOptionsService).getOptions(IRequestTracingOptions));
+        return next().then(() => {
+            this.options = this.options || services.get(IOptionsService).getOptions(IRequestTracingOptions);
+        });
     }
 }

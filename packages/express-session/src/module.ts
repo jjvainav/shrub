@@ -29,9 +29,11 @@ export class ExpressSessionModule implements IModule {
         }));
     }
 
-    configure({ config, next, services }: IModuleConfigurator): void {
+    configure({ config, next, services }: IModuleConfigurator): Promise<void> {
         config.get(IExpressConfiguration).use((req, res, next) => cookieSession(this.options || {})(req, res, next));
         // invoke next to allow modules downstream the ability to configure the cookie session middleware
-        next().then(() => this.options = this.options || services.get(IOptionsService).getOptions(ICookieSessionOptions));
+        return next().then(() => {
+            this.options = this.options || services.get(IOptionsService).getOptions(ICookieSessionOptions);
+        });
     }
 }
