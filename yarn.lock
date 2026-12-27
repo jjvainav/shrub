@@ -1221,60 +1221,60 @@
   resolved "https://registry.yarnpkg.com/@socket.io/component-emitter/-/component-emitter-3.1.0.tgz#96116f2a912e0c02817345b3c10751069920d553"
   integrity sha512-+9jVqKhRSpsc591z5vX+X5Yyw+he/HCB4iQ/RYxw35CEPaY1gnsNE43nf9n9AaYjAQrTiI/mOwKUKdUs9vf7Xg==
 
-"@sprig/async-queue@0.2.21":
-  version "0.2.21"
-  resolved "https://registry.yarnpkg.com/@sprig/async-queue/-/async-queue-0.2.21.tgz#9351a0cb384add7f2ce7bcd8289099adb53adbf0"
-  integrity sha512-FqzeXX0JPg/aNEdTL95o6D0gX9/n50ZNgxnpV/q/foWVvEWkYXYK3soHFoZ/qef5olVjtupu/8b4EdJIDsOCpg==
+"@sprig/async-queue@0.2.22":
+  version "0.2.22"
+  resolved "https://registry.yarnpkg.com/@sprig/async-queue/-/async-queue-0.2.22.tgz#164ddd4a44800b7ed8816da723d54d8e03a82905"
+  integrity sha512-wHvEosMGEMfSHnwLcu2Txr9oRjkPnmXwBB1n+NMOK4Z5ts/t+J+UiMCABNy69yZDninLpU+m463tTAF8Ynp0WA==
   dependencies:
-    "@sprig/event-emitter" "0.2.21"
+    "@sprig/event-emitter" "0.2.22"
 
-"@sprig/event-emitter@0.2.21":
-  version "0.2.21"
-  resolved "https://registry.yarnpkg.com/@sprig/event-emitter/-/event-emitter-0.2.21.tgz#f91d42d517f3c9e8f14411446e243e244c3aab5a"
-  integrity sha512-c9fCXmgLvZT+aTIOmTybeJmyhRKpQaJ8mm70cG9tNkga6psMUj7LaKHCjyZUk9gIbuLKN125v6swBjUy6wvxXA==
+"@sprig/event-emitter@0.2.22":
+  version "0.2.22"
+  resolved "https://registry.yarnpkg.com/@sprig/event-emitter/-/event-emitter-0.2.22.tgz#a2f58db0142f838d65db1d9efbb9ac571db16ea4"
+  integrity sha512-PAQcIE4YgiT4IC+ickO7HtDDiSyoaDGxrCrGVM3e6SWCrKetxNRXuUncaDIXtQpmEWbcko0tr3CvwPofDd9BVw==
 
-"@sprig/request-client-class@0.2.21":
-  version "0.2.21"
-  resolved "https://registry.yarnpkg.com/@sprig/request-client-class/-/request-client-class-0.2.21.tgz#7d34e2f7ced737d3ea0f70e2bca16e3340ff1aed"
-  integrity sha512-bWN6flJVM9htwtu4ososWsRGZyvoAkUY75AuZ0/0YWGF6E48+4xL+eoBx16E3lhrLbblMZVPRQ5GQX16zzsYMQ==
+"@sprig/request-client-class@0.2.22":
+  version "0.2.22"
+  resolved "https://registry.yarnpkg.com/@sprig/request-client-class/-/request-client-class-0.2.22.tgz#89da6b3f6f861255db169cafcd0b714176e453e0"
+  integrity sha512-oBXuk98dQjZDggwFktE+3f7Qgqz3/vQ37WE3PCDxOHpv24gpoLJMWibBj+DaLwZa+yCa2ZKK/YdcpxaeVXWv5g==
   dependencies:
-    "@sprig/request-client" "0.2.21"
+    "@sprig/request-client" "0.2.22"
 
-"@sprig/request-client-events@0.2.21":
-  version "0.2.21"
-  resolved "https://registry.yarnpkg.com/@sprig/request-client-events/-/request-client-events-0.2.21.tgz#e2adeeb9297409c94dc3938907ebf1588f717944"
-  integrity sha512-B7yVzrr/Q0AZN0YjKYnh4Xrq/Fv2WHeJRjYXiNb6nZTQJW8dyqwkETgehvJvRcOqtxYl+rsaDz1Wcjszwe7MPA==
+"@sprig/request-client-events@0.2.22":
+  version "0.2.22"
+  resolved "https://registry.yarnpkg.com/@sprig/request-client-events/-/request-client-events-0.2.22.tgz#d4e1cdca32b07c4a9e6243067c615ae0205186ee"
+  integrity sha512-oEyS4H0Dg5CV4cVskt94qJv9N+MlHW0CKF+brk3wbmfcaWs+Tu8NjXJ41SxRLtL/+rqEl3WP4akUUSu2q94E8g==
   dependencies:
-    "@sprig/event-emitter" "0.2.21"
-    "@sprig/request-client" "0.2.21"
+    "@sprig/event-emitter" "0.2.22"
+    "@sprig/request-client" "0.2.22"
 
-"@sprig/request-client-mock@0.2.21":
-  version "0.2.21"
-  resolved "https://registry.yarnpkg.com/@sprig/request-client-mock/-/request-client-mock-0.2.21.tgz#aa0891388290acc5405c7cf8c8925efd36e6f6e2"
-  integrity sha512-yWp9gLv47Chb/zcL8of+sYRzNK2bp7NJbf6bhjMttzv1KrMnV4jkMfTQwgNRxKv7iAizJxc6BvNwRnQfi4ESNg==
+"@sprig/request-client-mock@0.2.22":
+  version "0.2.22"
+  resolved "https://registry.yarnpkg.com/@sprig/request-client-mock/-/request-client-mock-0.2.22.tgz#8df8b09dec0c1480bb7a1dfa8833b672f6f6522d"
+  integrity sha512-pXHIF5+qWk5k/JiS+qOjcOSAeLBiJDHYkcPfGUz5a6AgJ6X5lHfcmcv92BmLdYcc8+jCB3uhTW9rVdG2gFUXYw==
   dependencies:
-    "@sprig/request-client" "0.2.21"
+    "@sprig/request-client" "0.2.22"
     axios "1.13.5"
     eventsource "2.0.2"
     http-status-codes "2.2.0"
 
-"@sprig/request-client@0.2.21":
-  version "0.2.21"
-  resolved "https://registry.yarnpkg.com/@sprig/request-client/-/request-client-0.2.21.tgz#ded63caa6ebabea5094609b304d0c69e6579bef1"
-  integrity sha512-iK+dfJJuHxPMBsgTMcKLWp/54rxdd80cyqQVqXURg4O+Z5ViDcn2cO5Vpg/PhPs9vDZrVM1zWmY5nwX8nRrjyw==
+"@sprig/request-client@0.2.22":
+  version "0.2.22"
+  resolved "https://registry.yarnpkg.com/@sprig/request-client/-/request-client-0.2.22.tgz#82702cdea6cae906ef37c2c03f589e753ca75ed6"
+  integrity sha512-RCQ2GdsdSWvWuD/CTQ6mWgcmj8X8MxfAY1auZqPKYfiuIukQ7R5T1HMFfnUYydqKdfJ3EQEVLNxSMF1ee1H8wA==
   dependencies:
     axios "1.13.5"
     eventsource "2.0.2"
 
-"@sprig/serialization@0.2.21":
-  version "0.2.21"
-  resolved "https://registry.yarnpkg.com/@sprig/serialization/-/serialization-0.2.21.tgz#35978be045dc31054b6c5d9130b8d2ea1eae2798"
-  integrity sha512-E1/9eBt9oP5zZaGVhwveGzPscIFYD3OCHXBJG9TccPM870TF+YEri03VzvVoweKWlorNhZjLKOzJr9hQm8sbAw==
+"@sprig/serialization@0.2.22":
+  version "0.2.22"
+  resolved "https://registry.yarnpkg.com/@sprig/serialization/-/serialization-0.2.22.tgz#c54aa6c77c6f8b14bc0160f48bf6fea3bda96503"
+  integrity sha512-45JZqSjcq64dLiWae0gwbexb3exZaiseodZqw31NqbLS1nb7HWuxMG5PyHb4lCLKc6cYbcaS/n/uZbLVH4/C9g==
 
-"@sprig/unique-id@0.2.21":
-  version "0.2.21"
-  resolved "https://registry.yarnpkg.com/@sprig/unique-id/-/unique-id-0.2.21.tgz#229f338cb8344e4873043545fdd2f7d1b37af8f7"
-  integrity sha512-OwA69mXgBgY84hps2wY6dqe3YQfrgZo4qboJCX7IxFgt8/1XgriRF6vX/G1v+9ncgXz0ugpcjeVlqfKsmKaeMQ==
+"@sprig/unique-id@0.2.22":
+  version "0.2.22"
+  resolved "https://registry.yarnpkg.com/@sprig/unique-id/-/unique-id-0.2.22.tgz#43160e70f57c225416bdf1f83b5ceb93e2be22b5"
+  integrity sha512-4NPvjUlN8tadeghDj64SnQHTn6Fc8IO39yOPviosev87uPDelkQhpYTJ9OzjoGs0n+SG6gV4DPbRPDKrYGuDlA==
   dependencies:
     base-x "4.0.0"
     uuid "9.0.0"
