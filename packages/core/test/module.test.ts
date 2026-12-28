@@ -1,5 +1,5 @@
 import { createConfig, IModule, IModuleConfigurator, IModuleInitializer, ModuleLoadError, ModuleLoader } from "../src/module";
-import { createOptions, createService, IOptionsService, IServiceRegistration } from "../src/service-collection";
+import { createOptions, createService, IOptionsService, IServiceRegistration, ServiceMap } from "../src/service-collection";
 
 describe("module loader", () => {
     beforeEach(() => capturedModules.length = 0);
@@ -245,6 +245,58 @@ describe("module loader", () => {
             expect(err).toBeInstanceOf(ModuleLoadError);
         }
     });
+
+    test("get the module that registered each service", async () => {
+        const modules = await ModuleLoader
+            .configureServices(registration => registration.registerInstance(IHostService, {}))
+            .useModules([
+                FooModule,
+                {
+                    name: "tester",
+                    dependencies: [FooModule],
+                    configureServices: registration => registration.registerSingleton(ITesterService, { create: () => ({}) })
+                }
+            ])
+            .load();
+
+        expect(modules.services.getRegistrations().map(({ key, module }) => [key, module])).toEqual([
+            ["instantiation-service", undefined],
+            ["service-collection", undefined],
+            ["options-service", undefined],
+            ["host-service", undefined],
+            ["bar-service", "foo"],
+            ["tester-service", "tester"]
+        ]);
+    });
+
+    test("get the module that registered a service that overrides a dependency's service", async () => {
+        const modules = await ModuleLoader.load([{
+            name: "override",
+            dependencies: [FooModule],
+            configureServices: registration => registration.registerTransient(IBarService, BarService)
+        }]);
+
+        const registration = modules.services.getRegistrations().find(({ key }) => key === "bar-service");
+        expect(registration!.module).toBe("override");
+    });
+
+    test("load module that fails to configure services", async () => {
+        const module: IModule = {
+            name: "test",
+            configureServices: () => { throw new Error("Failed to configure services."); }
+        };
+
+        await expect(ModuleLoader.load([module])).rejects.toThrow("Failed to configure services.");
+    });
+
+    test("configure module services directly with a service map", () => {
+        const services = new ServiceMap();
+
+        new FooModule().configureServices(services);
+
+        expect(services.get(IBarService).getBar()).toBe("default");
+        expect(services.getRegistrations().find(({ key }) => key === "bar-service")!.module).toBeUndefined();
+    });
 });
 
 describe("module collection", () => {
@@ -356,6 +408,9 @@ const IBarService = createService<IBarService>("bar-service");
 interface IBarService {
     getBar(): string;
 }
+
+const IHostService = createService<object>("host-service");
+const ITesterService = createService<object>("tester-service");
 
 class BarService implements IBarService {
     constructor(@IBarOptions private readonly options: IBarOptions) {

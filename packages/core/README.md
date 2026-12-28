@@ -26,7 +26,7 @@ Allows a module the ability to perform pre-initialization that needs to happen b
 
 ### 2. `configureServices(registration: IServiceRegistration): void`
 
-Register services with a service collection.
+Register services with a service collection. The module loader keeps track of the module that registered each service; see [Service Registrations](#service-registrations).
 
 ### 3. `configure(configurator: IModuleConfigurator): void | Promise<void>`
 
@@ -148,4 +148,25 @@ await ModuleLoader()
         foo: { value: "Hello!" }
     })
     .load();
+```
+
+## Service Registrations
+
+A service collection can list the services registered with it, including the name of the module that registered each one. Getting the list does not create any service instances.
+
+```typescript
+const modules = await ModuleLoader.load([FooModule]);
+
+for (const { key, module, scope } of modules.services.getRegistrations()) {
+    console.log(`${key} (${scope}) registered by ${module || "host"}`);
+}
+```
+
+The `module` is undefined for services that are not registered by a module, such as those registered using `ModuleLoader.configureServices`.
+
+If you are not using the `ModuleLoader`, use `registerModule` to register services on behalf of a module.
+
+```typescript
+const services = new ServiceMap();
+services.registerModule(module.name, registration => module.configureServices?.(registration));
 ```

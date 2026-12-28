@@ -1,3 +1,5 @@
+/** Identifies the lifetime of a registered service. */
+export type ServiceRegistrationScope = "instance" | "scoped" | "singleton" | "transient";
 export type ValidateOptionsCallback<T> = (obj: T, invalid: (err: OptionsValidationError) => void) => void;
 export type ValidateOptionsFailCallback = (err: OptionsValidationError) => void;
 
@@ -98,6 +100,20 @@ export interface IServiceRegistration {
     tryRegisterTransient<T, TInstance extends T>(service: IService<T>, ctorOrFactory: Constructor<TInstance> | IServiceFactory<TInstance>, options?: IServiceRegistrationOptions): boolean;
 }
 
+/** Describes a service registered with a service collection. */
+export interface IServiceRegistrationInfo {
+    /** The keys for the injectables (services, options, etc.) the service's constructor requires, in parameter order; empty if the service was registered as an instance or with a factory. */
+    readonly dependencies: ReadonlyArray<string>;
+    /** True if the collection holds an instance of the service; note: instances of a transient service are not kept by the collection. */
+    readonly isCreated: boolean;
+    /** The unique key for the service. */
+    readonly key: string;
+    /** The name of the module that registered the service or undefined if it was not registered by a module. */
+    readonly module?: string;
+    /** Identifies the lifetime of the service. */
+    readonly scope: ServiceRegistrationScope;
+}
+
 export interface IServiceCollection {
     /** 
      * Creates a scoped collection and optionally allows registering services into the scoped service collection.
@@ -108,6 +124,8 @@ export interface IServiceCollection {
     createScopeMap(): ScopedServiceMap;
     /** Gets an instance of the registered service. */
     get<T>(serviceOrKey: IService<T> | string): T;
+    /** Gets a snapshot of the registered services in the order they were first registered; this does not create any service instances. */
+    getRegistrations(): ReadonlyArray<IServiceRegistrationInfo>;
     /** True if a service has been registered. */
     has<T>(serviceOrKey: IService<T> | string): boolean;
     /** Gets an instance of the specified service if one has been registered or undefined if not. */
@@ -130,6 +148,7 @@ interface IServiceEntry<T = any> {
     readonly scope: ServiceScope;
     readonly ctor?: Constructor<T>;
     readonly factory?: IServiceFactory<T>;
+    readonly module?: string;
     readonly sealed?: boolean;
 }
 
@@ -235,6 +254,12 @@ function getDependencies(ctor: any): IDependencies {
     return ctor[dependencies] || {};
 }
 
+/** Gets the keys for a constructor's dependencies in parameter order. */
+function getDependencyKeys(ctor: any): string[] {
+    const dependencies = getDependencies(ctor);
+    return Object.keys(dependencies).map(index => dependencies[<any>index].key);
+}
+
 function getServiceScope(ctor: any): ServiceScope {
     const value = ctor[scope];
     
@@ -301,6 +326,9 @@ export class ServiceMap implements IServiceRegistration, IServiceCollection, IOp
     
     protected isFrozen = false;
     protected isScoped = false;
+
+    /** The name of the module currently registering services. */
+    private currentModule?: string;
 
     /** Creates a new ServiceMap instance with an optional parent if the ServiceMap should be scoped; note: this is used for internal purposes and should not be used directly. */
     constructor(parent?: ServiceMap) { 
@@ -369,9 +397,22 @@ export class ServiceMap implements IServiceRegistration, IServiceCollection, IOp
             : instanceOrConstructor;
 
         this.instances.set(service.key, instance);
-        this.services.set(service.key, { service, scope: ServiceScope.instance, sealed: options && options.sealed });
+        this.services.set(service.key, { service, scope: ServiceScope.instance, module: this.currentModule, sealed: options && options.sealed });
 
         return instance;
+    }
+
+    /** Invokes a callback to register services on behalf of the specified module; note: only services registered before the callback returns are associated with the module. */
+    registerModule(module: string, callback: (registration: IServiceRegistration) => void): void {
+        const previous = this.currentModule;
+        this.currentModule = module;
+
+        try {
+            callback(this);
+        }
+        finally {
+            this.currentModule = previous;
+        }
     }
 
     registerScoped<T, TInstance extends T>(service: IService<T>, ctorOrFactory: Constructor<TInstance> | IServiceFactory<TInstance>, options?: IServiceRegistrationOptions): void {
@@ -418,6 +459,16 @@ export class ServiceMap implements IServiceRegistration, IServiceCollection, IOp
         return this.getOrCreateServiceInstance(key);
     }
 
+    getRegistrations(): ReadonlyArray<IServiceRegistrationInfo> {
+        return Array.from(this.services.values(), ({ ctor, module, scope, service }) => ({
+            dependencies: ctor ? getDependencyKeys(ctor) : [],
+            isCreated: this.hasServiceInstance(service.key),
+            key: service.key,
+            module,
+            scope
+        }));
+    }
+
     has<T>(serviceOrKey: IService<T> | string): boolean {
         const key = typeof serviceOrKey === "string" ? serviceOrKey : serviceOrKey.key;
         return this.services.has(key);
@@ -461,6 +512,11 @@ export class ServiceMap implements IServiceRegistration, IServiceCollection, IOp
         return instance;
     }
 
+    /** @internal */
+    hasServiceInstance(key: string): boolean {
+        return this.instances.has(key);
+    }
+
     private registerService(service: IService<any>, scope: ServiceScope, ctorOrFactory: Constructor<any> | IServiceFactory<any>, options?: IServiceRegistrationOptions): void {
         const result = this.tryRegisterService(service, scope, ctorOrFactory, options);
 
@@ -491,7 +547,7 @@ export class ServiceMap implements IServiceRegistration, IServiceCollection, IOp
             this.checkInstanceScope(ctor, scope);
         }
 
-        this.services.set(service.key, { service, scope, ctor, factory, sealed });
+        this.services.set(service.key, { service, scope, ctor, factory, module: this.currentModule, sealed });
         return "success";
     }
 
@@ -614,16 +670,23 @@ export class ScopedServiceMap extends ServiceMap implements IScopedServiceCollec
     }
 
     getOrCreateServiceInstance(key: string, rootScope?: ServiceScope, ancestors?: Constructor<any>[]): any {
-        // if the service is registered direclty with the scoped service collection the parent collection will not be aware so check that first
-        if (this.parent.has(key)) {
-            const entry = this.services.get(key);
-            if (entry !== undefined && (entry.scope === ServiceScope.singleton || entry.scope === ServiceScope.instance)) {
-                // if the service is a singleton or instance call up the parent chain to get the instance
-                return this.parent.getOrCreateServiceInstance(key, rootScope, ancestors);
-            }
-        }
+        return this.isParentInstance(key)
+            ? this.parent.getOrCreateServiceInstance(key, rootScope, ancestors)
+            : super.getOrCreateServiceInstance(key, rootScope, ancestors);
+    }
 
-        return super.getOrCreateServiceInstance(key, rootScope, ancestors);
+    /** @internal */
+    hasServiceInstance(key: string): boolean {
+        return this.isParentInstance(key)
+            ? this.parent.hasServiceInstance(key)
+            : super.hasServiceInstance(key);
+    }
+
+    /** True if the instance for a service is held by the parent chain; i.e. the service is a singleton or instance that was not registered directly with the scoped service collection. */
+    private isParentInstance(key: string): boolean {
+        // if the service is registered directly with the scoped service collection the parent collection will not be aware so check that first
+        const entry = this.services.get(key);
+        return this.parent.has(key) && entry !== undefined && (entry.scope === ServiceScope.singleton || entry.scope === ServiceScope.instance);
     }
 }
 

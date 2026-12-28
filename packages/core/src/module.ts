@@ -182,9 +182,7 @@ export class ModuleLoader {
 
         // configure the module services
         for (const module of loadedModules) {
-            if (module.configureServices) {
-                module.configureServices(this.services);
-            }
+            this.services.registerModule(module.name, registration => module.configureServices?.(registration));
         }
 
         this.services.freeze();
