@@ -1,6 +1,7 @@
 import { ModuleLoader } from "@shrub/core";
 import { NextFunction, Request, RequestHandler, Response } from "express";
 import * as fs from "fs";
+import * as path from "path";
 import createError, { HttpError } from "http-errors";
 import { Readable } from "stream";
 import { buffer } from "stream/consumers";
@@ -199,7 +200,7 @@ class FooController {
     @Get("/file")
     getFile(req: Request, res: Response, next: NextFunction): void {
         // invoking pipe against the Response will pass a Readable stream as the response data
-        const stream = fs.createReadStream("./test/files/test.png");
+        const stream = fs.createReadStream(path.join(__dirname, "files/test.png"));
 
         res.setHeader("Content-Type", "image/png");
 
