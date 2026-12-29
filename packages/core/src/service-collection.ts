@@ -6,7 +6,6 @@ export type ValidateOptionsFailCallback = (err: OptionsValidationError) => void;
 type Constructor<T> = { new(...args: any[]): T };
 type Mutable<T> = { -readonly[P in keyof T]: T[P] };
 type NonOptionalKeys<T> = { [K in keyof T]-?: undefined extends T[K] ? never : K }[keyof T];
-type RegistrationResult = "success" | "frozen" | "sealed";
 
 /** Defines an object that supports a dispose function; scoped service instances that implement dispose will get invoked when the scoped container is cleaned up. */
 export interface IDisposable {
@@ -90,13 +89,13 @@ export interface IServiceRegistration {
     registerTransient<T, TInstance extends T>(service: IService<T>, ctorOrFactory: Constructor<TInstance> | IServiceFactory<TInstance>, options?: IServiceRegistrationOptions): void;
     /** Attempts to register a service using its required scope but only if a service has not already been registered. Note: a service class must define a required scope decorator. */
     tryRegister<T, TInstance extends T>(service: IService<T>, ctor: Constructor<TInstance>, options?: IServiceRegistrationOptions): boolean;
-    /** Attempts to register a singleton instance that lives within the collection and is available to all child scopes. Note: if the instance implements IDisposable it will not be disposed automatically. */
+    /** Attempts to register a singleton instance that lives within the collection and is available to all child scopes but only if a service has not already been registered. Note: if the instance implements IDisposable it will not be disposed automatically. */
     tryRegisterInstance<T, TInstance extends T>(service: IService<T>, instance: TInstance, options?: IServiceRegistrationOptions): boolean;
-    /** Attempts to register a service that gets created once per service collection scope. */
+    /** Attempts to register a service that gets created once per service collection scope but only if a service has not already been registered. */
     tryRegisterScoped<T, TInstance extends T>(service: IService<T>, ctorOrFactory: Constructor<TInstance> | IServiceFactory<TInstance>, options?: IServiceRegistrationOptions): boolean;
-    /** Attempts to register a service that gets created once and is available to all child scopes. */
+    /** Attempts to register a service that gets created once and is available to all child scopes but only if a service has not already been registered. */
     tryRegisterSingleton<T, TInstance extends T>(service: IService<T>, ctorOrFactory: Constructor<TInstance> | IServiceFactory<TInstance>, options?: IServiceRegistrationOptions): boolean;
-    /** Attempts to register a service that gets created each time the service is requested from a collection. */
+    /** Attempts to register a service that gets created each time the service is requested from a collection but only if a service has not already been registered. */
     tryRegisterTransient<T, TInstance extends T>(service: IService<T>, ctorOrFactory: Constructor<TInstance> | IServiceFactory<TInstance>, options?: IServiceRegistrationOptions): boolean;
 }
 
@@ -409,10 +408,14 @@ export class ServiceMap implements IServiceRegistration, IServiceCollection, IOp
     }
 
     tryRegister<T, TInstance extends T>(service: IService<T>, ctor: Constructor<TInstance>, options?: IServiceRegistrationOptions): boolean {
-        return this.tryRegisterService(service, getServiceScope(ctor), ctor, options) === "success";
+        return this.tryRegisterService(service, getServiceScope(ctor), ctor, options);
     }
 
     tryRegisterInstance<T, TInstance extends T>(service: IService<T>, instance: TInstance, options?: IServiceRegistrationOptions): boolean{
+        if (this.has(service)) {
+            return false;
+        }
+
         try {
             // TODO: refactor -- need to invoke registerInstance because it registers the instance
             this.registerInstance(service, instance, options);
@@ -424,15 +427,15 @@ export class ServiceMap implements IServiceRegistration, IServiceCollection, IOp
     }
 
     tryRegisterScoped<T, TInstance extends T>(service: IService<T>, ctorOrFactory: Constructor<TInstance> | IServiceFactory<TInstance>, options?: IServiceRegistrationOptions): boolean{
-        return this.tryRegisterService(service, ServiceScope.scoped, ctorOrFactory, options) === "success";
+        return this.tryRegisterService(service, ServiceScope.scoped, ctorOrFactory, options);
     }
 
     tryRegisterSingleton<T, TInstance extends T>(service: IService<T>, ctorOrFactory: Constructor<TInstance> | IServiceFactory<TInstance>, options?: IServiceRegistrationOptions): boolean{
-        return this.tryRegisterService(service, ServiceScope.singleton, ctorOrFactory, options) === "success";
+        return this.tryRegisterService(service, ServiceScope.singleton, ctorOrFactory, options);
     }
 
     tryRegisterTransient<T, TInstance extends T>(service: IService<T>, ctorOrFactory: Constructor<TInstance> | IServiceFactory<TInstance>, options?: IServiceRegistrationOptions): boolean{
-        return this.tryRegisterService(service, ServiceScope.transient, ctorOrFactory, options) === "success";
+        return this.tryRegisterService(service, ServiceScope.transient, ctorOrFactory, options);
     }
 
     get<T>(serviceOrKey: IService<T> | string): T {
@@ -498,25 +501,13 @@ export class ServiceMap implements IServiceRegistration, IServiceCollection, IOp
     }
 
     private registerService(service: IService<any>, scope: ServiceScope, ctorOrFactory: Constructor<any> | IServiceFactory<any>, options?: IServiceRegistrationOptions): void {
-        const result = this.tryRegisterService(service, scope, ctorOrFactory, options);
-
-        if (result === "frozen") {
-            throw new Error("Service collection is frozen");
-        }
-
-        if (result === "sealed") {
-            throw new Error(`Service with key (${service.key}) cannot be overridden.`);
-        }
-    }
-
-    private tryRegisterService(service: IService<any>, scope: ServiceScope, ctorOrFactory: Constructor<any> | IServiceFactory<any>, options?: IServiceRegistrationOptions): RegistrationResult {
         if (this.isFrozen === true) {
-            return "frozen";
+            throw new Error("Service collection is frozen");
         }
 
         const current = this.services.get(service.key);
         if (current && (current.sealed || this.isScoped)) {
-            return "sealed";
+            throw new Error(`Service with key (${service.key}) cannot be overridden.`);
         }
 
         const ctor = isConstructor(ctorOrFactory) ? ctorOrFactory : undefined;
@@ -527,8 +518,17 @@ export class ServiceMap implements IServiceRegistration, IServiceCollection, IOp
             this.checkInstanceScope(ctor, scope);
         }
 
+        this.instances.delete(service.key);
         this.services.set(service.key, { service, scope, ctor, factory, sealed });
-        return "success";
+    }
+
+    private tryRegisterService(service: IService<any>, scope: ServiceScope, ctorOrFactory: Constructor<any> | IServiceFactory<any>, options?: IServiceRegistrationOptions): boolean {
+        if (this.isFrozen || this.has(service)) {
+            return false;
+        }
+
+        this.registerService(service, scope, ctorOrFactory, options);
+        return true;
     }
 
     private checkFactoryInstance(instance: any, scope: ServiceScope): void {
