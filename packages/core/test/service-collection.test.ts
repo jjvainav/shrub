@@ -1,5 +1,5 @@
 import { 
-    createInjectable, createOptions, createService, IDisposable, IInstantiationService, IServiceCollection, IServiceRegistration,
+    createInjectable, createOptions, createService, IDisposable, IInstantiationService, IServiceCollection,
     OptionsValidationError, Scoped, ServiceMap, Singleton, SingletonServiceFactory, Transient
 } from "../src/service-collection";
 
@@ -1082,185 +1082,63 @@ describe("service registrations", () => {
 
     const getRegistration = (services: IServiceCollection, key: string) => services.getRegistrations().find(registration => registration.key === key);
 
-    const registerMethods: [string, (registration: IServiceRegistration) => void][] = [
-        ["register", registration => registration.register(ISingletonService, SingletonService)],
-        ["registerInstance", registration => registration.registerInstance(ISingletonService, new SingletonService())],
-        ["registerScoped", registration => registration.registerScoped(ISingletonService, SingletonService)],
-        ["registerSingleton", registration => registration.registerSingleton(ISingletonService, SingletonService)],
-        ["registerTransient", registration => registration.registerTransient(ISingletonService, SingletonService)]
-    ];
-
-    const tryRegisterMethods: [string, (registration: IServiceRegistration) => boolean][] = [
-        ["tryRegister", registration => registration.tryRegister(ISingletonService, SingletonService)],
-        ["tryRegisterInstance", registration => registration.tryRegisterInstance(ISingletonService, new SingletonService())],
-        ["tryRegisterScoped", registration => registration.tryRegisterScoped(ISingletonService, SingletonService)],
-        ["tryRegisterSingleton", registration => registration.tryRegisterSingleton(ISingletonService, SingletonService)],
-        ["tryRegisterTransient", registration => registration.tryRegisterTransient(ISingletonService, SingletonService)]
-    ];
-
     test("get registrations for built-in services", () => {
         const registrations = new ServiceMap().getRegistrations();
 
         expect(registrations.map(registration => registration.key)).toEqual(builtIn);
-        expect(registrations.every(registration => registration.module === undefined)).toBe(true);
-    });
-
-    test.each(registerMethods)("%s on behalf of a module", (_, register) => {
-        const services = new ServiceMap();
-
-        services.registerModule("module-a", register);
-
-        expect(getRegistration(services, "singleton-service")!.module).toBe("module-a");
-        expect(services.get(ISingletonService)).toBeInstanceOf(SingletonService);
-    });
-
-    test.each(tryRegisterMethods)("%s on behalf of a module", (_, tryRegister) => {
-        const services = new ServiceMap();
-
-        let result: boolean | undefined;
-        services.registerModule("module-a", registration => {
-            result = tryRegister(registration);
-        });
-
-        expect(result).toBe(true);
-        expect(getRegistration(services, "singleton-service")!.module).toBe("module-a");
-        expect(services.get(ISingletonService)).toBeInstanceOf(SingletonService);
-    });
-
-    test.each([...registerMethods, ...tryRegisterMethods])("%s directly with the service map", (_, register) => {
-        const services = new ServiceMap();
-
-        register(services);
-
-        expect(getRegistration(services, "singleton-service")).toBeDefined();
-        expect(getRegistration(services, "singleton-service")!.module).toBeUndefined();
-    });
-
-    test("register service instance using constructor on behalf of a module", () => {
-        const services = new ServiceMap();
-
-        services.registerModule("module-a", registration => registration.registerInstance(ISingletonService, SingletonService));
-
-        expect(services.get(ISingletonService)).toBeInstanceOf(SingletonService);
-        expect(getRegistration(services, "singleton-service")!.module).toBe("module-a");
     });
 
     test("get registrations with the scope and dependencies for each service", () => {
         const services = new ServiceMap();
 
-        services.registerModule("module-a", registration => {
-            registration.registerScoped(ICompositeService2, CompositeService2);
-            registration.registerSingleton(IFooService, { create: () => new FooBarService() });
-            registration.registerInstance(IBarService, new FooBarService());
-            registration.registerTransient(ITestServiceWithOptions, TestServiceWithOptions);
-        });
+        services.registerScoped(ICompositeService2, CompositeService2);
+        services.registerSingleton(IFooService, { create: () => new FooBarService() });
+        services.registerInstance(IBarService, new FooBarService());
+        services.registerTransient(ITestServiceWithOptions, TestServiceWithOptions);
 
         expect(services.getRegistrations().slice(builtIn.length)).toEqual([
-            { key: "composite-service2", scope: "scoped", module: "module-a", isCreated: false, dependencies: ["composite-service", "foo-service", "bar-service"] },
-            { key: "foo-service", scope: "singleton", module: "module-a", isCreated: false, dependencies: [] },
-            { key: "bar-service", scope: "instance", module: "module-a", isCreated: true, dependencies: [] },
-            { key: "test-service-with-options", scope: "transient", module: "module-a", isCreated: false, dependencies: ["test"] }
+            { key: "composite-service2", scope: "scoped", isCreated: false, dependencies: ["composite-service", "foo-service", "bar-service"] },
+            { key: "foo-service", scope: "singleton", isCreated: false, dependencies: [] },
+            { key: "bar-service", scope: "instance", isCreated: true, dependencies: [] },
+            { key: "test-service-with-options", scope: "transient", isCreated: false, dependencies: ["test"] }
         ]);
     });
 
-    test("get registration for a service replaced by a later module", () => {
+    test("get registration for a service that has been replaced", () => {
         const services = new ServiceMap();
 
-        services.registerModule("module-a", registration => registration.registerSingleton(ITestService, TestService));
-        services.registerModule("module-b", registration => registration.registerTransient(ITestService, TestService2));
+        services.registerSingleton(ITestService, TestService);
+        services.registerTransient(ITestService, TestService2);
 
         const registrations = services.getRegistrations().filter(registration => registration.key === "test-service");
         expect(registrations).toHaveLength(1);
-        expect(registrations[0].module).toBe("module-b");
         expect(registrations[0].scope).toBe("transient");
     });
 
-    test("get registration for a module's service replaced directly with the service map", () => {
+    test("get registrations after attempting to override a sealed service", () => {
         const services = new ServiceMap();
-
-        services.registerModule("module-a", registration => registration.registerSingleton(ITestService, TestService));
-        services.registerSingleton(ITestService, TestService2);
-
-        expect(getRegistration(services, "test-service")!.module).toBeUndefined();
-    });
-
-    test("get registrations after a module attempts to override a sealed service", () => {
-        const services = new ServiceMap();
-        services.registerModule("module-a", registration => registration.registerSingleton(ITestService, TestService, { sealed: true }));
+        services.registerSingleton(ITestService, TestService, { sealed: true });
         const before = services.getRegistrations();
 
-        services.registerModule("module-b", registration => {
-            expect(registration.tryRegisterTransient(ITestService, TestService2)).toBe(false);
-            expect(() => registration.registerTransient(ITestService, TestService2)).toThrow("cannot be overridden");
-        });
+        expect(services.tryRegisterTransient(ITestService, TestService2)).toBe(false);
+        expect(() => services.registerTransient(ITestService, TestService2)).toThrow("cannot be overridden");
 
         expect(services.getRegistrations()).toEqual(before);
     });
 
-    test("get registrations after a module attempts to register with a frozen service map", () => {
+    test("get registrations after attempting to register with a frozen service map", () => {
         const services = new ServiceMap();
         services.freeze();
 
-        services.registerModule("module-a", registration => {
-            expect(registration.tryRegisterSingleton(ITestService, TestService)).toBe(false);
-            expect(() => registration.registerSingleton(ITestService, TestService)).toThrow("frozen");
-        });
+        expect(services.tryRegisterSingleton(ITestService, TestService)).toBe(false);
+        expect(() => services.registerSingleton(ITestService, TestService)).toThrow("frozen");
 
         expect(services.getRegistrations().map(registration => registration.key)).toEqual(builtIn);
     });
 
-    test("register directly with the service map after registering on behalf of a module", () => {
-        const services = new ServiceMap();
-
-        services.registerModule("module-a", registration => registration.registerSingleton(IFooService, FooBarService));
-        services.registerSingleton(IBarService, FooBarService);
-
-        expect(getRegistration(services, "foo-service")!.module).toBe("module-a");
-        expect(getRegistration(services, "bar-service")!.module).toBeUndefined();
-    });
-
-    test("register directly with the service map after a module throws while registering", () => {
-        const services = new ServiceMap();
-
-        expect(() => services.registerModule("module-a", registration => {
-            registration.registerSingleton(IFooService, FooBarService);
-            throw new Error("Failed to register.");
-        })).toThrow("Failed to register.");
-        services.registerSingleton(IBarService, FooBarService);
-
-        expect(getRegistration(services, "foo-service")!.module).toBe("module-a");
-        expect(getRegistration(services, "bar-service")!.module).toBeUndefined();
-    });
-
-    test("register on behalf of a module while registering another module", () => {
-        const services = new ServiceMap();
-
-        services.registerModule("module-a", registration => {
-            services.registerModule("module-b", nested => nested.registerSingleton(IFooService, FooBarService));
-            registration.registerSingleton(IBarService, FooBarService);
-        });
-
-        expect(getRegistration(services, "foo-service")!.module).toBe("module-b");
-        expect(getRegistration(services, "bar-service")!.module).toBe("module-a");
-    });
-
-    test("register on behalf of a module after the callback returns", async () => {
-        const services = new ServiceMap();
-        let done: Promise<void> | undefined;
-
-        services.registerModule("module-a", registration => {
-            done = Promise.resolve().then(() => registration.registerSingleton(IFooService, FooBarService));
-        });
-        await done;
-
-        // the module is only known while the callback is running
-        expect(getRegistration(services, "foo-service")).toBeDefined();
-        expect(getRegistration(services, "foo-service")!.module).toBeUndefined();
-    });
-
     test("get registrations before and after the service map is frozen", () => {
         const services = new ServiceMap();
-        services.registerModule("module-a", registration => registration.registerSingleton(ITestService, TestService));
+        services.registerSingleton(ITestService, TestService);
 
         const before = services.getRegistrations();
         services.freeze();
@@ -1308,31 +1186,15 @@ describe("service registrations", () => {
 
     test("get registrations from a scoped service collection", () => {
         const parent = new ServiceMap();
-        parent.registerModule("module-a", registration => registration.registerScoped(IFooService, FooBarService));
+        parent.registerScoped(IFooService, FooBarService);
 
         const scope1 = parent.createScope(registration => registration.registerScoped(IBarService, FooBarService));
         const scope2 = scope1.createScope();
 
-        expect(getRegistration(scope1, "foo-service")!.module).toBe("module-a");
-        expect(getRegistration(scope2, "foo-service")!.module).toBe("module-a");
+        expect(getRegistration(scope1, "foo-service")).toBeDefined();
+        expect(getRegistration(scope2, "foo-service")).toBeDefined();
         expect(getRegistration(scope1, "bar-service")).toBeDefined();
-        expect(getRegistration(scope1, "bar-service")!.module).toBeUndefined();
         expect(getRegistration(parent, "bar-service")).toBeUndefined();
-    });
-
-    test("register with a scoped service map on behalf of a module", () => {
-        const parent = new ServiceMap();
-        parent.registerModule("module-a", registration => registration.registerScoped(IFooService, FooBarService));
-
-        const scope = parent.createScopeMap();
-        scope.registerModule("module-b", registration => {
-            expect(registration.tryRegisterScoped(IFooService, FooBarService)).toBe(false);
-            expect(registration.tryRegisterInstance(IFooService, new FooBarService())).toBe(false);
-            expect(registration.tryRegisterScoped(IBarService, FooBarService)).toBe(true);
-        });
-
-        expect(getRegistration(scope, "foo-service")!.module).toBe("module-a");
-        expect(getRegistration(scope, "bar-service")!.module).toBe("module-b");
     });
 
     test("get registrations from a scoped service collection after service instances have been created", () => {

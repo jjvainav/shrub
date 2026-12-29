@@ -108,8 +108,6 @@ export interface IServiceRegistrationInfo {
     readonly isCreated: boolean;
     /** The unique key for the service. */
     readonly key: string;
-    /** The name of the module that registered the service or undefined if it was not registered by a module. */
-    readonly module?: string;
     /** Identifies the lifetime of the service. */
     readonly scope: ServiceRegistrationScope;
 }
@@ -148,7 +146,6 @@ interface IServiceEntry<T = any> {
     readonly scope: ServiceScope;
     readonly ctor?: Constructor<T>;
     readonly factory?: IServiceFactory<T>;
-    readonly module?: string;
     readonly sealed?: boolean;
 }
 
@@ -327,9 +324,6 @@ export class ServiceMap implements IServiceRegistration, IServiceCollection, IOp
     protected isFrozen = false;
     protected isScoped = false;
 
-    /** The name of the module currently registering services. */
-    private currentModule?: string;
-
     /** Creates a new ServiceMap instance with an optional parent if the ServiceMap should be scoped; note: this is used for internal purposes and should not be used directly. */
     constructor(parent?: ServiceMap) { 
         this.isScoped = !!parent;
@@ -397,22 +391,9 @@ export class ServiceMap implements IServiceRegistration, IServiceCollection, IOp
             : instanceOrConstructor;
 
         this.instances.set(service.key, instance);
-        this.services.set(service.key, { service, scope: ServiceScope.instance, module: this.currentModule, sealed: options && options.sealed });
+        this.services.set(service.key, { service, scope: ServiceScope.instance, sealed: options && options.sealed });
 
         return instance;
-    }
-
-    /** Invokes a callback to register services on behalf of the specified module; note: only services registered before the callback returns are associated with the module. */
-    registerModule(module: string, callback: (registration: IServiceRegistration) => void): void {
-        const previous = this.currentModule;
-        this.currentModule = module;
-
-        try {
-            callback(this);
-        }
-        finally {
-            this.currentModule = previous;
-        }
     }
 
     registerScoped<T, TInstance extends T>(service: IService<T>, ctorOrFactory: Constructor<TInstance> | IServiceFactory<TInstance>, options?: IServiceRegistrationOptions): void {
@@ -460,11 +441,10 @@ export class ServiceMap implements IServiceRegistration, IServiceCollection, IOp
     }
 
     getRegistrations(): ReadonlyArray<IServiceRegistrationInfo> {
-        return Array.from(this.services.values(), ({ ctor, module, scope, service }) => ({
+        return Array.from(this.services.values(), ({ ctor, scope, service }) => ({
             dependencies: ctor ? getDependencyKeys(ctor) : [],
             isCreated: this.hasServiceInstance(service.key),
             key: service.key,
-            module,
             scope
         }));
     }
@@ -547,7 +527,7 @@ export class ServiceMap implements IServiceRegistration, IServiceCollection, IOp
             this.checkInstanceScope(ctor, scope);
         }
 
-        this.services.set(service.key, { service, scope, ctor, factory, module: this.currentModule, sealed });
+        this.services.set(service.key, { service, scope, ctor, factory, sealed });
         return "success";
     }
 
