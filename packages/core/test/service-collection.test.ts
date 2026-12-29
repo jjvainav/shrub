@@ -427,6 +427,78 @@ describe("service lifetime", () => {
         expect(result).toBe(false);
         expect(instance).toBeInstanceOf(TestService);
     });
+
+    test("a refused registration keeps the existing instance", () => {
+        const services = new ServiceMap();
+
+        services.registerSingleton(ITestService, TestService, { sealed: true });
+        const instance = services.get(ITestService);
+
+        expect(() => services.registerSingleton(ITestService, TestService2)).toThrow();
+        expect(services.get(ITestService)).toBe(instance);
+    });
+});
+
+type Registration = [string, (services: ServiceMap) => void];
+
+const servicesWithInstances: Registration[] = [
+    ["a registered instance", services => {
+        services.registerInstance(ITestService, TestService);
+    }],
+    ["a requested singleton service", services => {
+        services.registerSingleton(ITestService, TestService);
+        services.get(ITestService);
+    }],
+    ["a requested scoped service", services => {
+        services.registerScoped(ITestService, TestService);
+        services.get(ITestService);
+    }]
+];
+
+const replacements: Registration[] = [
+    ["singleton", services => services.registerSingleton(ITestService, TestService2)],
+    ["scoped", services => services.registerScoped(ITestService, TestService2)],
+    ["transient", services => services.registerTransient(ITestService, TestService2)]
+];
+
+describe.each(servicesWithInstances)("replacing %s", (_, registerExisting) => {
+    test.each(replacements)("returns the %s replacement", (_, replace) => {
+        const services = new ServiceMap();
+
+        registerExisting(services);
+        replace(services);
+
+        expect(services.get(ITestService)).toBeInstanceOf(TestService2);
+    });
+});
+
+const tryRegistrations: [string, (services: ServiceMap) => boolean][] = [
+    ["tryRegister", services => services.tryRegister(ISingletonService, SingletonService)],
+    ["tryRegisterInstance", services => services.tryRegisterInstance(ISingletonService, { value: "new" })],
+    ["tryRegisterScoped", services => services.tryRegisterScoped(ISingletonService, { create: () => ({ value: "new" }) })],
+    ["tryRegisterSingleton", services => services.tryRegisterSingleton(ISingletonService, { create: () => ({ value: "new" }) })],
+    ["tryRegisterTransient", services => services.tryRegisterTransient(ISingletonService, { create: () => ({ value: "new" }) })]
+];
+
+describe.each(tryRegistrations)("%s", (_, tryRegister) => {
+    test("registers a service that has not been registered", () => {
+        const services = new ServiceMap();
+
+        const result = tryRegister(services);
+
+        expect(result).toBe(true);
+        expect(services.get(ISingletonService)).toBeDefined();
+    });
+
+    test("leaves an existing registration in place", () => {
+        const services = new ServiceMap();
+        services.registerSingleton(ISingletonService, { create: () => ({ value: "existing" }) });
+
+        const result = tryRegister(services);
+
+        expect(result).toBe(false);
+        expect(services.get(ISingletonService).value).toBe("existing");
+    });
 });
 
 describe("service options", () => {
