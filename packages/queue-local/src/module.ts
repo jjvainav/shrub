@@ -63,7 +63,7 @@ export class QueueLocalAdapter extends QueueAdapter {
 
             const getCallback = () => {
                 // round robin
-                index = callbacks.length >= index ? 0 : index;
+                index = index < callbacks.length ? index : 0;
                 return callbacks.length ? callbacks[index++] : undefined;
             };
 
@@ -212,6 +212,9 @@ export class QueueLocalAdapter extends QueueAdapter {
                             for (let i = 0; i < callbacks.length; i++) {
                                 if (callbacks[i] === callback) {
                                     callbacks.splice(i, 1);
+                                    if (i < index) {
+                                        index--;
+                                    }
                                     break;
                                 }
                             }
