@@ -100,6 +100,19 @@ describe("jobs", () => {
         expect(await job.isFailed).toBe(true);
     });
 
+    test("raise an event with the result when a job completes", async () => {
+        const queue = await setupQueue();
+        const worker = queue.createWorker(async () => "foo");
+        const onJobCompleted = jest.fn();
+        worker.onJobCompleted(onJobCompleted);
+
+        const job = await queue.add({ name: "test-job" });
+        await job.waitUntilFinished();
+
+        expect(onJobCompleted).toHaveBeenCalledTimes(1);
+        expect(onJobCompleted).toHaveBeenCalledWith({ job, returnValue: "foo" });
+    });
+
     test("raise an event with the error when a job fails", async () => {
         const queue = await setupQueue();
         const error = new Error("The job failed.");
@@ -141,6 +154,18 @@ describe("jobs", () => {
         await new Promise(resolve => setTimeout(resolve, 0));
 
         expect(await job.isFailed).toBe(true);
+    });
+
+    test("a repeating job keeps repeating after it succeeds", async () => {
+        jest.useFakeTimers({ now: new Date("2020-01-01T00:00:30Z") });
+        const queue = await setupQueue();
+        const callback = jest.fn(async () => {});
+        queue.createWorker(callback);
+
+        await queue.add({ name: "test-job", repeat: { cron: "* * * * *" } });
+        await jest.advanceTimersByTimeAsync(3 * 60 * 1000);
+
+        expect(callback).toHaveBeenCalledTimes(3);
     });
 
     test("a repeating job keeps repeating after it fails", async () => {
