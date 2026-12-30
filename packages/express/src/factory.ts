@@ -2,7 +2,7 @@ import { IModuleSettingsCollection, IServiceRegistration, ModuleInstanceOrConstr
 import { IHttpServer } from "@shrub/http";
 import { IExpressApplication } from "./app";
 import { ExpressModule } from "./module";
-import { ServerCloser } from "./server-closer";
+import { ServerConnections } from "./server-connections";
 
 /** 
  * A factory class for registering and managing modules within an Express application context. The factory
@@ -40,10 +40,10 @@ export class ExpressFactory {
 
         this.settings.forEach(cur => loader.useSettings(cur));
         return loader.load().then(modules => {
-            const serverCloser = new ServerCloser(modules.services.get(IHttpServer));
+            const serverConnections = new ServerConnections(modules.services.get(IHttpServer));
             const app = modules.services.get(IExpressApplication);
             let disposing: Promise<void> | undefined;
-            app.dispose = () => disposing ??= serverCloser.close().then(() => modules.dispose());
+            app.dispose = () => disposing ??= serverConnections.close().then(() => modules.dispose());
             return app;
         });
     }

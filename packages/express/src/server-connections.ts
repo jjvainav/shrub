@@ -4,11 +4,11 @@ import { Socket } from "net";
 const gracePeriodInMilliseconds = 1000;
 
 /** 
- * Closes an HTTP server together with its open connections. Closing only the server would wait for 
- * connections that may never end, such as an event stream or a WebSocket. A client that keeps its 
- * connection open is told to stop using it, so its next request is not cut off.
+ * The open connections of an HTTP server, tracked so they can be closed together with it. Closing only the 
+ * server would wait for connections that may never end, such as an event stream or a WebSocket. A client 
+ * that keeps its connection open is told to stop using it, so its next request is not cut off.
  */
-export class ServerCloser {
+export class ServerConnections {
     private readonly connections = new Set<Socket>();
     private readonly responses = new Set<ServerResponse>();
     private closing = false;
