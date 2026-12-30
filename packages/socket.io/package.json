@@ -1,6 +1,14 @@
 {
     "name": "@shrub/socket.io",
     "description": "A module providing socket.io server support.",
+    "keywords": [
+        "shrub",
+        "socket.io",
+        "websocket",
+        "websockets",
+        "realtime",
+        "server"
+    ],
     "version": "0.5.92",
     "license": "MIT",
     "repository": {

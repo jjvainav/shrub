@@ -1,6 +1,14 @@
 {
     "name": "@shrub/express-yup",
     "description": "Express module that provides error middleware for yup validation errors.",
+    "keywords": [
+        "shrub",
+        "express",
+        "yup",
+        "validation",
+        "error-handler",
+        "middleware"
+    ],
     "version": "0.5.92",
     "license": "MIT",
     "repository": {

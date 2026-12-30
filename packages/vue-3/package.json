@@ -1,6 +1,16 @@
 {
     "name": "@shrub/vue-3",
     "description": "A module that adds support for Vue 3 based apps.",
+    "keywords": [
+        "shrub",
+        "vue",
+        "vue3",
+        "modules",
+        "modular",
+        "dependency-injection",
+        "composition-api",
+        "framework"
+    ],
     "version": "0.5.92",
     "license": "MIT",
     "repository": {

@@ -1,6 +1,14 @@
 {
     "name": "@shrub/vue-server",
     "description": "A module that extends the Vue module for server-side rendering support.",
+    "keywords": [
+        "shrub",
+        "vue",
+        "vue2",
+        "ssr",
+        "server-side-rendering",
+        "vue-server-renderer"
+    ],
     "version": "0.5.92",
     "license": "MIT",
     "repository": {
