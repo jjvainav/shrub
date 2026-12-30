@@ -1,6 +1,16 @@
 {
     "name": "@shrub/express-event-stream",
     "description": "Express module that provides support for event-stream endpoints and event-stream brokerless messaging.",
+    "keywords": [
+        "shrub",
+        "express",
+        "event-stream",
+        "server-sent-events",
+        "sse",
+        "eventsource",
+        "messaging",
+        "pubsub"
+    ],
     "version": "0.5.92",
     "license": "MIT",
     "repository": {

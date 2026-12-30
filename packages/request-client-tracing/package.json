@@ -1,6 +1,14 @@
 {
     "name": "@shrub/request-client-tracing",
     "description": "Provides functionality for integrating the request-client with the tracing module and service.",
+    "keywords": [
+        "shrub",
+        "request-client",
+        "http-client",
+        "tracing",
+        "distributed-tracing",
+        "trace-headers"
+    ],
     "version": "0.5.92",
     "license": "MIT",
     "repository": {

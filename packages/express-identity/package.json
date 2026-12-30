@@ -1,6 +1,16 @@
 {
     "name": "@shrub/express-identity",
     "description": "Express module that provides middleware for managing authenticated users.",
+    "keywords": [
+        "shrub",
+        "express",
+        "authentication",
+        "authorization",
+        "auth",
+        "identity",
+        "token",
+        "middleware"
+    ],
     "version": "0.5.92",
     "license": "MIT",
     "repository": {

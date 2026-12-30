@@ -1,6 +1,19 @@
 {
     "name": "@shrub/express",
     "description": "A module that adds support for Express based apps.",
+    "keywords": [
+        "shrub",
+        "express",
+        "modules",
+        "modular",
+        "controllers",
+        "decorators",
+        "routing",
+        "dependency-injection",
+        "framework",
+        "server",
+        "typescript"
+    ],
     "version": "0.5.92",
     "license": "MIT",
     "repository": {

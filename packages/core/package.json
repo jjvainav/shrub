@@ -1,6 +1,19 @@
 {
     "name": "@shrub/core",
     "description": "A framework for modular server-side applications and front-end components.",
+    "keywords": [
+        "shrub",
+        "framework",
+        "modules",
+        "modular",
+        "dependency-injection",
+        "di",
+        "ioc",
+        "inversion-of-control",
+        "services",
+        "typescript",
+        "decorators"
+    ],
     "version": "0.5.92",
     "license": "MIT",
     "repository": {

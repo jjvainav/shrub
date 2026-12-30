@@ -1,6 +1,16 @@
 {
     "name": "@shrub/queue-local",
     "description": "Provides a job/worker queue that runs locally.",
+    "keywords": [
+        "shrub",
+        "queue",
+        "job-queue",
+        "in-memory",
+        "jobs",
+        "worker",
+        "background-jobs",
+        "cron"
+    ],
     "version": "0.5.92",
     "license": "MIT",
     "repository": {

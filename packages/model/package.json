@@ -1,6 +1,15 @@
 {
     "name": "@shrub/model",
     "description": "A module that adds a service for managing shared model objects.",
+    "keywords": [
+        "shrub",
+        "model",
+        "state",
+        "state-management",
+        "shared-state",
+        "hydration",
+        "ssr"
+    ],
     "version": "0.5.92",
     "license": "MIT",
     "repository": {

@@ -1,6 +1,16 @@
 {
     "name": "@shrub/vue-i18n",
     "description": "A module that adds internationalization support for Vue based apps.",
+    "keywords": [
+        "shrub",
+        "vue",
+        "vue2",
+        "i18n",
+        "vue-i18n",
+        "internationalization",
+        "localization",
+        "translation"
+    ],
     "version": "0.5.92",
     "license": "MIT",
     "repository": {

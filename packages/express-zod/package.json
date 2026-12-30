@@ -1,6 +1,14 @@
 {
     "name": "@shrub/express-zod",
     "description": "Express module that provides error middleware for zod validation errors.",
+    "keywords": [
+        "shrub",
+        "express",
+        "zod",
+        "validation",
+        "error-handler",
+        "middleware"
+    ],
     "version": "0.5.92",
     "license": "MIT",
     "repository": {

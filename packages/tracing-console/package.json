@@ -1,6 +1,14 @@
 {
     "name": "@shrub/tracing-console",
     "description": "A module that provides a simple trace writer that writes information to the console.",
+    "keywords": [
+        "shrub",
+        "tracing",
+        "distributed-tracing",
+        "trace",
+        "span",
+        "console"
+    ],
     "version": "0.5.92",
     "license": "MIT",
     "repository": {

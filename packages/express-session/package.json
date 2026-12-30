@@ -1,6 +1,14 @@
 {
     "name": "@shrub/express-session",
     "description": "Express module that provides simple session middleware.",
+    "keywords": [
+        "shrub",
+        "express",
+        "session",
+        "cookie-session",
+        "cookies",
+        "middleware"
+    ],
     "version": "0.5.92",
     "license": "MIT",
     "repository": {

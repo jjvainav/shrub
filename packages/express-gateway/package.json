@@ -1,6 +1,15 @@
 {
     "name": "@shrub/express-gateway",
     "description": "Express module that provides support for communicating between client and Api services.",
+    "keywords": [
+        "shrub",
+        "express",
+        "api-gateway",
+        "gateway",
+        "proxy",
+        "bff",
+        "api-client"
+    ],
     "version": "0.5.92",
     "license": "MIT",
     "repository": {
