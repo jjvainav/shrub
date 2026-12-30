@@ -1296,6 +1296,91 @@ describe("service registrations", () => {
     });
 });
 
+describe("on registered", () => {
+    const captureKeys = (services: ServiceMap) => {
+        const keys: string[] = [];
+        services.onRegistered(key => keys.push(key));
+        return keys;
+    };
+
+    const registrations: [string, (services: ServiceMap) => unknown][] = [
+        ["register", services => services.register(ISingletonService, SingletonService)],
+        ["registerInstance", services => services.registerInstance(ISingletonService, { value: "new" })],
+        ["registerScoped", services => services.registerScoped(ISingletonService, { create: () => ({ value: "new" }) })],
+        ["registerSingleton", services => services.registerSingleton(ISingletonService, { create: () => ({ value: "new" }) })],
+        ["registerTransient", services => services.registerTransient(ISingletonService, { create: () => ({ value: "new" }) })],
+        ...tryRegistrations
+    ];
+
+    test.each(registrations)("invokes the callback for %s", (_, register) => {
+        const services = new ServiceMap();
+        const keys = captureKeys(services);
+
+        register(services);
+
+        expect(keys).toEqual(["singleton-service"]);
+    });
+
+    test.each(registrations)("does not hide an error thrown by the callback from %s", (_, register) => {
+        const services = new ServiceMap();
+        services.onRegistered(() => { throw new Error("callback failed"); });
+
+        expect(() => register(services)).toThrow("callback failed");
+    });
+
+    test("invokes the callback after the service is added to the list of registrations", () => {
+        const services = new ServiceMap();
+        const scopes: (ServiceScope | undefined)[] = [];
+        services.onRegistered(key => scopes.push(services.getRegistrations().find(registration => registration.key === key)?.scope));
+
+        services.registerSingleton(IFooService, FooBarService);
+        services.registerInstance(IBarService, new FooBarService());
+
+        expect(scopes).toEqual([ServiceScope.singleton, ServiceScope.instance]);
+    });
+
+    test("invokes the callback again when a service is replaced", () => {
+        const services = new ServiceMap();
+        const keys = captureKeys(services);
+
+        services.registerSingleton(IFooService, FooBarService);
+        services.registerInstance(IFooService, new FooBarService());
+
+        expect(keys).toEqual(["foo-service", "foo-service"]);
+    });
+
+    test("does not invoke the callback when a service is refused", () => {
+        const services = new ServiceMap();
+        services.registerSingleton(IFooService, FooBarService, { sealed: true });
+        const keys = captureKeys(services);
+
+        expect(() => services.registerSingleton(IFooService, FooBarService)).toThrow();
+        expect(services.tryRegisterSingleton(IFooService, FooBarService)).toBe(false);
+
+        expect(keys).toEqual([]);
+    });
+
+    test("does not invoke the callback for a service registered with a child scope", () => {
+        const services = new ServiceMap();
+        const keys = captureKeys(services);
+
+        services.createScope(registration => registration.registerSingleton(IFooService, FooBarService));
+
+        expect(keys).toEqual([]);
+    });
+
+    test("invokes every callback", () => {
+        const services = new ServiceMap();
+        const first = captureKeys(services);
+        const second = captureKeys(services);
+
+        services.registerSingleton(IFooService, FooBarService);
+
+        expect(first).toEqual(["foo-service"]);
+        expect(second).toEqual(["foo-service"]);
+    });
+});
+
 describe("has instance", () => {
     test("before and after service instances have been created", () => {
         const services = new ServiceMap();

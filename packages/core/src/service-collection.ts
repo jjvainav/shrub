@@ -324,6 +324,8 @@ export class ServiceMap implements IServiceRegistration, IServiceCollection, IOp
     protected isFrozen = false;
     protected isScoped = false;
 
+    private readonly registeredCallbacks: ((key: string) => void)[] = [];
+
     /** Creates a new ServiceMap instance with an optional parent if the ServiceMap should be scoped; note: this is used for internal purposes and should not be used directly. */
     constructor(parent?: ServiceMap) { 
         this.isScoped = !!parent;
@@ -394,7 +396,7 @@ export class ServiceMap implements IServiceRegistration, IServiceCollection, IOp
         const dependencies = isConstructor(instanceOrConstructor) ? getDependencyKeys(instanceOrConstructor) : undefined;
 
         this.instances.set(service.key, instance);
-        this.services.set(service.key, { service, scope: ServiceScope.instance, dependencies, sealed: options && options.sealed });
+        this.addEntry({ service, scope: ServiceScope.instance, dependencies, sealed: options && options.sealed });
 
         return instance;
     }
@@ -416,18 +418,12 @@ export class ServiceMap implements IServiceRegistration, IServiceCollection, IOp
     }
 
     tryRegisterInstance<T, TInstance extends T>(service: IService<T>, instance: TInstance, options?: IServiceRegistrationOptions): boolean{
-        if (this.has(service)) {
+        if (instance === undefined || this.has(service)) {
             return false;
         }
 
-        try {
-            // TODO: refactor -- need to invoke registerInstance because it registers the instance
-            this.registerInstance(service, instance, options);
-            return true;
-        }
-        catch {
-            return false;
-        }
+        this.registerInstance(service, instance, options);
+        return true;
     }
 
     tryRegisterScoped<T, TInstance extends T>(service: IService<T>, ctorOrFactory: Constructor<TInstance> | IServiceFactory<TInstance>, options?: IServiceRegistrationOptions): boolean{
@@ -471,6 +467,11 @@ export class ServiceMap implements IServiceRegistration, IServiceCollection, IOp
         }
 
         return undefined;
+    }
+
+    /** Adds a callback that gets invoked with the key of each service registered from now on, including one that replaces a service; note: services registered with a child scope are not included. */
+    onRegistered(callback: (key: string) => void): void {
+        this.registeredCallbacks.push(callback);
     }
 
     /** Prevents items from being registered with the serivce map. */
@@ -519,7 +520,12 @@ export class ServiceMap implements IServiceRegistration, IServiceCollection, IOp
         }
 
         this.instances.delete(service.key);
-        this.services.set(service.key, { service, scope, ctor, dependencies, factory, sealed });
+        this.addEntry({ service, scope, ctor, dependencies, factory, sealed });
+    }
+
+    private addEntry(entry: IServiceEntry): void {
+        this.services.set(entry.service.key, entry);
+        this.registeredCallbacks.forEach(callback => callback(entry.service.key));
     }
 
     private tryRegisterService(service: IService<any>, scope: ServiceScope, ctorOrFactory: Constructor<any> | IServiceFactory<any>, options?: IServiceRegistrationOptions): boolean {
