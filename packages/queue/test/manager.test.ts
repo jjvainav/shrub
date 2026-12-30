@@ -101,14 +101,14 @@ describe("queue manager", () => {
         expect(closed).toEqual([prefix + "foo", prefix + "bar", prefix + "foo"]);
     });
 
-    test("an empty queue name does not close every queue", async () => {
-        const queues = new QueueManager<{ "": JobType, other: JobType }>(service, "app:");
-        await queues.add("", {});
-        await queues.add("other", {});
+    test("close only the queue with an empty job name", async () => {
+        const emptyNameManager = new QueueManager<{ "": JobType, other: JobType }>(service, "app:");
+        await emptyNameManager.add("", {});
+        await emptyNameManager.add("other", {});
 
-        await queues.close("");
+        await emptyNameManager.close("");
         expect(closed).toEqual(["app:"]);
-        await queues.dispose();
+        await emptyNameManager.dispose();
         expect(closed).toEqual(["app:", "app:other"]);
     });
 

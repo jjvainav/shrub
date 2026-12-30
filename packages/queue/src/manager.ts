@@ -54,10 +54,6 @@ export class QueueManager<TJobTypes extends JobTypes> implements IQueueManager<T
         return !this.isDisposed ? this.getQueue(name).createWorker(callback) : undefined;
     }
 
-    private getQueueName(jobName: keyof TJobTypes): string {
-        return this.queuePrefix + String(jobName);
-    }
-
     private getQueue(jobName: keyof TJobTypes): IQueue {
         const queueName = this.getQueueName(jobName);
         let queue = this.queues.get(queueName);
@@ -68,5 +64,9 @@ export class QueueManager<TJobTypes extends JobTypes> implements IQueueManager<T
         }
 
         return queue;
+    }
+
+    private getQueueName(jobName: keyof TJobTypes): string {
+        return this.queuePrefix + String(jobName);
     }
 }
