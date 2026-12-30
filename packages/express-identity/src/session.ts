@@ -10,7 +10,7 @@ export interface ISessionAuthenticationOptions {
     readonly failureRedirectUrl?: string;
     /** An optional query parameter key identifying the original request that was not authorized and will be passed to the failureRedirectUrl if one was specified. */
     readonly returnToUrlKey?: string;
-    /** The session key for the user's session; the default is 'claims'. */
+    /** The session key for the user's session; the default is 'identity'. */
     readonly sessionKey?: string;
     /** An optional function for serializing the claims object before saving it to a user session. */
     readonly serialize?: (claims: any) => any;
@@ -85,23 +85,21 @@ function tryChallengeRedirect(req: Request, result: IChallengeResult, parameters
 }
 
 function addParameters(url: string, parameters: IChallengeParameters): string {
-    const [urlWithoutFragment] = url.split("#", 1);
-    const fragment = url.slice(urlWithoutFragment.length);
-    const [address] = urlWithoutFragment.split("?", 1);
-    const query = urlWithoutFragment.slice(address.length);
-    const addressWithPath = address.replace(/^https?:\/\/[^/]+$/i, "$&/");
-
     const keys = Object.keys(parameters);
     if (!keys.length) {
-        return `${addressWithPath}${query}${fragment}`;
+        return url;
     }
 
-    const searchParams = new URLSearchParams(query);
+    const [urlWithoutFragment] = url.split("#", 1);
+    const fragment = url.slice(urlWithoutFragment.length);
+    const [urlWithoutQuery] = urlWithoutFragment.split("?", 1);
+
+    const searchParams = new URLSearchParams(urlWithoutFragment.slice(urlWithoutQuery.length));
     for (const key of keys) {
         searchParams.set(key, String(parameters[key]));
     }
 
-    return `${addressWithPath}?${searchParams}${fragment}`;
+    return `${urlWithoutQuery}?${searchParams}${fragment}`;
 }
 
 function tryRedirect(result: IChallengeResult | IDenyResult, status: number, url?: string): void {

@@ -107,9 +107,8 @@ describe("session authentication", () => {
     test.each([
         ["keeps its parameters", "/login?state=1", "/login?state=1"],
         ["keeps its parameters and fragment as they were given", "/login?a=b%20c&flag#top", "/login?a=b%20c&flag#top"],
-        ["keeps the root path of an address with only a host", "http://localhost", "http://localhost/"],
-        ["leaves out whitespace around the address", " /login\n", "/login"]
-    ])("unauthenticated request that redirects without return to %s", async (_, failureRedirectUrl, expected) => {
+        ["leaves out whitespace around the url", " /login\n", "/login"]
+    ])("unauthenticated request that redirects to login url without return to: %s", async (_, failureRedirectUrl, expected) => {
         const app = await createTestApp([sessionAuthentication({ failureRedirectUrl })], {});
 
         const response = await request(app).get("/test");
@@ -120,11 +119,11 @@ describe("session authentication", () => {
 
     test.each([
         ["adds it before the fragment", "/login#top", "/login?return_to=%2Ftest#top"],
+        ["adds it between the url's own parameters and the fragment", "/login?state=1#top", "/login?state=1&return_to=%2Ftest#top"],
         ["keeps a repeated parameter", "/login?a=1&a=2", "/login?a=1&a=2&return_to=%2Ftest"],
         ["replaces a parameter with the same name", "/login?return_to=%2Fhome&state=1", "/login?return_to=%2Ftest&state=1"],
-        ["keeps the host of an address that starts with //", "//example.com/login", "//example.com/login?return_to=%2Ftest"],
-        ["keeps the root path of an address with only a host", "http://localhost", "http://localhost/?return_to=%2Ftest"]
-    ])("unauthenticated request that redirects with return to %s", async (_, failureRedirectUrl, expected) => {
+        ["keeps the host of a url that starts with //", "//example.com/login", "//example.com/login?return_to=%2Ftest"]
+    ])("unauthenticated request that redirects to login url with return to: %s", async (_, failureRedirectUrl, expected) => {
         const app = await createTestApp([sessionAuthentication({ failureRedirectUrl, returnToUrlKey: "return_to" })], {});
 
         const response = await request(app).get("/test");
