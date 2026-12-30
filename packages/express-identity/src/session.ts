@@ -1,6 +1,5 @@
 import { Request } from "express";
 import createError from "http-errors";
-import url from "url";
 import { IAuthenticationHandler, IChallengeParameters, IChallengeResult, IDenyResult } from "./authentication";
 
 /** Defines options for the session authentication handler. */
@@ -9,9 +8,9 @@ export interface ISessionAuthenticationOptions {
     readonly deniedRedirectUrl?: string;
     /** An optional redirect url for an unauthenticated request; otherwise, a 401 status will be returned. */
     readonly failureRedirectUrl?: string;
-    /** An optional query parameter key identifying the original request that was not authorized and will be passed to the failureRedirectUrl if one was specified. */
+    /** An optional query parameter key identifying the original request that was not authorized. If a failureRedirectUrl was specified, the parameter is added to its query, before any fragment. */
     readonly returnToUrlKey?: string;
-    /** The session key for the user's session; the default is 'claims'. */
+    /** The session key for the user's session; the default is 'identity'. */
     readonly sessionKey?: string;
     /** An optional function for serializing the claims object before saving it to a user session. */
     readonly serialize?: (claims: any) => any;
@@ -79,36 +78,28 @@ function tryChallengeRedirect(req: Request, result: IChallengeResult, parameters
             ? { ...parameters, [options.returnToUrlKey]: req.originalUrl }
             : parameters;
 
-        // the below logic is weird but there seems to be an issue setting the query object
-        // if the value has certain characters where it won't be included in the output
-        // e.g. return_to = /test/sub?value=foo
-
-        const temp = url.parse(options.failureRedirectUrl, true);
-
-        // append any parameters to the redirect url
-        let flag = false;
-        for (const key in parameters) {
-            temp.query[key] = <any>parameters[key];
-            flag = true;
-        }
-
-        // the temp.query object will still contain the 'invalid' parameters
-        // so convert it into a URLSearchParams object
-        const searchParams = new URLSearchParams(<any>temp.query);
-
-        // this will clear the query/search params for the url
-        temp.query = {};
-        temp.search = "";
-
-        // convert the url object to a string and manually append the query parameters
-        const redirect = flag 
-            ? `${url.format(temp)}?${searchParams.toString()}`
-            : url.format(temp);
-
-        return tryRedirect(result, 401, redirect);
+        return tryRedirect(result, 401, addParameters(options.failureRedirectUrl.trim(), parameters));
     }
 
     return tryRedirect(result, 401, undefined);
+}
+
+function addParameters(url: string, parameters: IChallengeParameters): string {
+    const keys = Object.keys(parameters);
+    if (!keys.length) {
+        return url;
+    }
+
+    const [urlWithoutFragment] = url.split("#", 1);
+    const fragment = url.slice(urlWithoutFragment.length);
+    const [urlWithoutQuery] = urlWithoutFragment.split("?", 1);
+
+    const searchParams = new URLSearchParams(urlWithoutFragment.slice(urlWithoutQuery.length));
+    for (const key of keys) {
+        searchParams.set(key, String(parameters[key]));
+    }
+
+    return `${urlWithoutQuery}?${searchParams}${fragment}`;
 }
 
 function tryRedirect(result: IChallengeResult | IDenyResult, status: number, url?: string): void {

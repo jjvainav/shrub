@@ -104,6 +104,34 @@ describe("session authentication", () => {
         expect(response.header.location).toBe("/login?v1=foo&v2=bar&return_to=%2Ftest");
     });
     
+    test.each([
+        ["keeps its parameters", "/login?state=1", "/login?state=1"],
+        ["keeps its parameters and fragment as they were given", "/login?a=b%20c&flag#top", "/login?a=b%20c&flag#top"],
+        ["leaves out whitespace around the url", " /login\n", "/login"]
+    ])("unauthenticated request that redirects to login url without return to: %s", async (_, failureRedirectUrl, expected) => {
+        const app = await createTestApp([sessionAuthentication({ failureRedirectUrl })], {});
+
+        const response = await request(app).get("/test");
+
+        expect(response.status).toBe(302);
+        expect(response.header.location).toBe(expected);
+    });
+
+    test.each([
+        ["adds it before the fragment", "/login#top", "/login?return_to=%2Ftest#top"],
+        ["adds it between the url's own parameters and the fragment", "/login?state=1#top", "/login?state=1&return_to=%2Ftest#top"],
+        ["keeps a repeated parameter", "/login?a=1&a=2", "/login?a=1&a=2&return_to=%2Ftest"],
+        ["replaces a parameter with the same name", "/login?return_to=%2Fhome&state=1", "/login?return_to=%2Ftest&state=1"],
+        ["keeps the host of a url that starts with //", "//example.com/login", "//example.com/login?return_to=%2Ftest"]
+    ])("unauthenticated request that redirects to login url with return to: %s", async (_, failureRedirectUrl, expected) => {
+        const app = await createTestApp([sessionAuthentication({ failureRedirectUrl, returnToUrlKey: "return_to" })], {});
+
+        const response = await request(app).get("/test");
+
+        expect(response.status).toBe(302);
+        expect(response.header.location).toBe(expected);
+    });
+
     test("log user into session", async () => {
         const authorization: IAuthorizationOptions = {};
         const app = await createTestApp([sessionAuthentication()], authorization);
