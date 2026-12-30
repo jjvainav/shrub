@@ -53,14 +53,17 @@ function createTestJob<TData = any, TReturnValue = any>(name: string, data: TDat
 
 describe("queue manager", () => {
     let manager: QueueManager<TestJobs>;
+    let service: IQueueService & IQueueAdapterService;
+    let closed: string[];
 
     beforeEach(() => {
-        const service: IQueueService & IQueueAdapterService = new QueueService();
+        service = new QueueService();
+        closed = [];
         service.register({
             getQueue: name => ({
                 name,
                 add: options => Promise.resolve(createTestJob(options.name || "", options.data || {})),
-                close: () => Promise.resolve(),
+                close: async () => { closed.push(name); },
                 createWorker: optionsOrCallback => {
                     const callback = typeof optionsOrCallback === "function" ? optionsOrCallback : optionsOrCallback.callback;
                     return <IWorker><unknown>{ 
@@ -79,6 +82,34 @@ describe("queue manager", () => {
 
     afterEach(async () => {
         await manager.dispose();
+    });
+
+    test.each(["", "app:"])("close one queue with prefix '%s'", async prefix => {
+        manager = new QueueManager(service, prefix);
+        const getQueue = jest.spyOn(service, "getQueue");
+        await manager.add("foo", { foo: "first" });
+        await manager.add("bar", { bar: "other" });
+
+        await manager.close("foo");
+        await manager.close("foo");
+        expect(closed).toEqual([prefix + "foo"]);
+        expect(getQueue).toHaveBeenCalledTimes(2);
+
+        await manager.add("foo", { foo: "next" });
+        expect(getQueue).toHaveBeenCalledTimes(3);
+        await manager.close();
+        expect(closed).toEqual([prefix + "foo", prefix + "bar", prefix + "foo"]);
+    });
+
+    test("close only the queue with an empty job name", async () => {
+        const emptyNameManager = new QueueManager<{ "": JobType, other: JobType }>(service, "app:");
+        await emptyNameManager.add("", {});
+        await emptyNameManager.add("other", {});
+
+        await emptyNameManager.close("");
+        expect(closed).toEqual(["app:"]);
+        await emptyNameManager.dispose();
+        expect(closed).toEqual(["app:", "app:other"]);
     });
 
     // these tests are mainly used to test typings for use with the queue manager, so you should not see any typescript errors

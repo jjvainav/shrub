@@ -16,7 +16,7 @@ export interface IQueueManager<TJobTypes extends JobTypes> {
 
 /** A helper class responsible for managing multiple queues. The manager will maintain a single instance of each queue as they are referenced. */
 export class QueueManager<TJobTypes extends JobTypes> implements IQueueManager<TJobTypes> {
-    private readonly queues = new Map<keyof TJobTypes, IQueue>();
+    private readonly queues = new Map<string, IQueue>();
     private isDisposed = false;
 
     constructor(
@@ -29,9 +29,10 @@ export class QueueManager<TJobTypes extends JobTypes> implements IQueueManager<T
     }
 
     async close<T extends keyof TJobTypes>(name?: T): Promise<void> {
-        if (name) {
-            const queue = this.queues.get(name);
-            this.queues.delete(name);
+        if (name !== undefined) {
+            const queueName = this.getQueueName(name);
+            const queue = this.queues.get(queueName);
+            this.queues.delete(queueName);
             return queue ? queue.close() : Promise.resolve();
         }
 
@@ -54,7 +55,7 @@ export class QueueManager<TJobTypes extends JobTypes> implements IQueueManager<T
     }
 
     private getQueue(jobName: keyof TJobTypes): IQueue {
-        const queueName = this.queuePrefix + String(jobName);
+        const queueName = this.getQueueName(jobName);
         let queue = this.queues.get(queueName);
 
         if (!queue) {
@@ -63,5 +64,9 @@ export class QueueManager<TJobTypes extends JobTypes> implements IQueueManager<T
         }
 
         return queue;
+    }
+
+    private getQueueName(jobName: keyof TJobTypes): string {
+        return this.queuePrefix + String(jobName);
     }
 }
