@@ -121,7 +121,7 @@ Middleware runs in the order modules are configured, and a module is configured 
 
 ## Stop the app
 
-`ExpressFactory` returns the Express app with a `dispose` method. It stops taking new connections, closes any still open after a second, and then disposes the modules. A request that finishes within that second gets its response.
+`ExpressFactory` returns the Express app with a `dispose` method. It stops taking new connections, gives requests in progress up to a second to finish, and then disposes the modules.
 
 ```typescript
 import { ExpressFactory } from "@shrub/express";

@@ -7,7 +7,7 @@ import { ServerCloser } from "./server-closer";
 /** 
  * A factory class for registering and managing modules within an Express application context. The factory
  * will provide an Express app instance, automatically close open connections, and dispose the modules when 
- * the server has been terminated.
+ * the app is disposed.
  */
 export class ExpressFactory {
     private readonly modules: ModuleInstanceOrConstructor[] = [ExpressModule];
@@ -42,8 +42,8 @@ export class ExpressFactory {
         return loader.load().then(modules => {
             const serverCloser = new ServerCloser(modules.services.get(IHttpServer));
             const app = modules.services.get(IExpressApplication);
-            let disposed: Promise<void> | undefined;
-            (<any>app).dispose = () => disposed ??= serverCloser.close().then(() => modules.dispose());
+            let disposing: Promise<void> | undefined;
+            (<any>app).dispose = () => disposing ??= serverCloser.close().then(() => modules.dispose());
             return app;
         });
     }

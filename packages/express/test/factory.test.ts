@@ -1,7 +1,13 @@
+import { once } from "events";
 import http from "http";
 import { AddressInfo, connect, Socket } from "net";
 import { IHttpServer } from "@shrub/http";
 import { ExpressFactory, ExpressModule, IExpressApplication, IExpressConfiguration } from "../src";
+
+/** Less than the second that open connections get, so the app closed without waiting for it. */
+const RIGHT_AWAY = 900;
+/** More than that second, to leave a slow machine time to close the connections. */
+const AFTER_A_SECOND = 2500;
 
 describe("express factory", () => {
     test("create multiple instances", async () => {
@@ -51,7 +57,7 @@ describe("dispose a listening app", () => {
     test("closes right away with no open connections", async () => {
         const { app, server } = await startApp();
 
-        expect(await timeToDispose(app)).toBeLessThan(900);
+        expect(await disposeAndTime(app)).toBeLessThan(RIGHT_AWAY);
         expect(server.listening).toBe(false);
     });
 
@@ -59,7 +65,7 @@ describe("dispose a listening app", () => {
         const { app, server } = await startApp();
         const closed = waitForClose(await openIdleConnection(server));
 
-        expect(await timeToDispose(app)).toBeLessThan(2500);
+        expect(await disposeAndTime(app)).toBeLessThan(AFTER_A_SECOND);
         await closed;
     });
 
@@ -70,7 +76,7 @@ describe("dispose a listening app", () => {
         }));
         const closed = waitForClose(await openEventStream(server));
 
-        expect(await timeToDispose(app)).toBeLessThan(2500);
+        expect(await disposeAndTime(app)).toBeLessThan(AFTER_A_SECOND);
         await closed;
     });
 
@@ -79,7 +85,7 @@ describe("dispose a listening app", () => {
         server.on("upgrade", (req, socket) => socket.write("HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n"));
         const closed = waitForClose(await openWebSocket(server));
 
-        expect(await timeToDispose(app)).toBeLessThan(2500);
+        expect(await disposeAndTime(app)).toBeLessThan(AFTER_A_SECOND);
         await closed;
     });
 
@@ -93,11 +99,38 @@ describe("dispose a listening app", () => {
         expect(await response).toBe("done");
     });
 
+    test("closes a connection as soon as its request finishes", async () => {
+        const { app, response } = await startAppWithRequest(300);
+
+        expect(await disposeAndTime(app)).toBeLessThan(RIGHT_AWAY);
+        expect(await response).toBe("done");
+    });
+
+    test("closes a connection as soon as a request sent while closing finishes", async () => {
+        const { app, server } = await startApp(app => app.get("/", (req, res) => res.send("done")));
+        const accepted = once(server, "connection");
+        const connection = connect((<AddressInfo>server.address()).port, "127.0.0.1");
+        const closed = waitForClose(connection);
+        let response = "";
+        connection.on("data", data => response += data);
+        await accepted;
+
+        const time = disposeAndTime(app);
+        connection.write("GET / HTTP/1.1\r\nHost: localhost\r\n\r\n");
+
+        expect(await time).toBeLessThan(RIGHT_AWAY);
+        await closed;
+        expect(response).toContain("done");
+    });
+
     test("cuts off a request that takes longer than a second", async () => {
         const { app, response } = await startAppWithRequest(10000);
         const failed = expect(response).rejects.toThrow("socket hang up");
 
-        expect(await timeToDispose(app)).toBeLessThan(2500);
+        const time = await disposeAndTime(app);
+
+        expect(time).toBeGreaterThan(RIGHT_AWAY);
+        expect(time).toBeLessThan(AFTER_A_SECOND);
         await failed;
     });
 
@@ -117,7 +150,7 @@ describe("dispose a listening app", () => {
 
         const disposed = app.dispose();
 
-        await expect(openConnection(port)).rejects.toThrow("ECONNREFUSED");
+        await expect(once(connect(port, "127.0.0.1"), "connect")).rejects.toThrow("ECONNREFUSED");
         await disposed;
         expect(await response).toBe("done");
     });
@@ -155,7 +188,7 @@ async function startAppWithRequest(duration: number, events: string[] = []): Pro
         }),
         () => events.push("modules disposed"));
 
-    const response = new Promise<string>((resolve, reject) => sendRequest(server)
+    const response = new Promise<string>((resolve, reject) => sendKeepAliveRequest(server)
         .on("error", reject)
         .on("response", async res => {
             let body = "";
@@ -169,19 +202,13 @@ async function startAppWithRequest(duration: number, events: string[] = []): Pro
     return { app, server, response };
 }
 
-function sendRequest(server: http.Server, headers?: http.OutgoingHttpHeaders): http.ClientRequest {
+function sendKeepAliveRequest(server: http.Server, headers?: http.OutgoingHttpHeaders): http.ClientRequest {
     const { port } = <AddressInfo>server.address();
     return http.get({ host: "127.0.0.1", port, headers, agent: new http.Agent({ keepAlive: true }) });
 }
 
-function openConnection(port: number): Promise<Socket> {
-    return new Promise((resolve, reject) => {
-        const socket = connect(port, "127.0.0.1", () => resolve(socket)).on("error", reject);
-    });
-}
-
 function openIdleConnection(server: http.Server): Promise<Socket> {
-    return new Promise((resolve, reject) => sendRequest(server)
+    return new Promise((resolve, reject) => sendKeepAliveRequest(server)
         .on("error", reject)
         .on("response", res => {
             const { socket } = res;
@@ -190,7 +217,7 @@ function openIdleConnection(server: http.Server): Promise<Socket> {
 }
 
 function openEventStream(server: http.Server): Promise<Socket> {
-    return new Promise((resolve, reject) => sendRequest(server)
+    return new Promise((resolve, reject) => sendKeepAliveRequest(server)
         .on("error", reject)
         .on("response", res => {
             // closing the stream also ends the response with an error
@@ -200,7 +227,7 @@ function openEventStream(server: http.Server): Promise<Socket> {
 }
 
 function openWebSocket(server: http.Server): Promise<Socket> {
-    return new Promise((resolve, reject) => sendRequest(server, { Connection: "Upgrade", Upgrade: "websocket" })
+    return new Promise((resolve, reject) => sendKeepAliveRequest(server, { Connection: "Upgrade", Upgrade: "websocket" })
         .on("error", reject)
         .on("upgrade", (res, socket) => resolve(socket)));
 }
@@ -209,7 +236,7 @@ function waitForClose(socket: Socket): Promise<void> {
     return new Promise(resolve => socket.on("error", () => {}).on("close", () => resolve()));
 }
 
-async function timeToDispose(app: IExpressApplication): Promise<number> {
+async function disposeAndTime(app: IExpressApplication): Promise<number> {
     const start = Date.now();
     await app.dispose();
     return Date.now() - start;
