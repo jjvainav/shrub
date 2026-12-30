@@ -1,5 +1,3 @@
-/** Identifies the lifetime of a registered service. */
-export type ServiceRegistrationScope = "instance" | "scoped" | "singleton" | "transient";
 export type ValidateOptionsCallback<T> = (obj: T, invalid: (err: OptionsValidationError) => void) => void;
 export type ValidateOptionsFailCallback = (err: OptionsValidationError) => void;
 
@@ -101,14 +99,12 @@ export interface IServiceRegistration {
 
 /** Describes a service registered with a service collection. */
 export interface IServiceRegistrationInfo {
-    /** The keys for the injectables (services, options, etc.) the service's constructor requires, in parameter order; empty if the service was registered as an instance or with a factory. */
-    readonly dependencies: ReadonlyArray<string>;
-    /** True if the collection holds an instance of the service; note: instances of a transient service are not kept by the collection. */
-    readonly isCreated: boolean;
+    /** The keys for the injectables (services, options, etc.) the service's constructor requires, in parameter order; undefined if the constructor is not known, i.e. the service was registered with a factory or an existing instance. */
+    readonly dependencies?: ReadonlyArray<string>;
     /** The unique key for the service. */
     readonly key: string;
     /** Identifies the lifetime of the service. */
-    readonly scope: ServiceRegistrationScope;
+    readonly scope: ServiceScope;
 }
 
 export interface IServiceCollection {
@@ -125,6 +121,8 @@ export interface IServiceCollection {
     getRegistrations(): ReadonlyArray<IServiceRegistrationInfo>;
     /** True if a service has been registered. */
     has<T>(serviceOrKey: IService<T> | string): boolean;
+    /** True if an instance of the service currently exists; this does not create an instance. Note: this is always false for a transient service because the collection does not keep its instances. */
+    hasInstance<T>(serviceOrKey: IService<T> | string): boolean;
     /** Gets an instance of the specified service if one has been registered or undefined if not. */
     tryGet<T>(serviceOrKey: IService<T> | string): T | undefined;
 }
@@ -144,6 +142,8 @@ interface IServiceEntry<T = any> {
     readonly service: IService<T>;
     readonly scope: ServiceScope;
     readonly ctor?: Constructor<T>;
+    /** The keys for the constructor's dependencies or undefined if the constructor is not known. */
+    readonly dependencies?: ReadonlyArray<string>;
     readonly factory?: IServiceFactory<T>;
     readonly sealed?: boolean;
 }
@@ -155,7 +155,8 @@ export const IServiceCollection = createService<IServiceCollection>("service-col
 const dependencies = "__dependencies";
 const scope = "__scope";
 
-const enum ServiceScope {
+/** Identifies the lifetime of a registered service. */
+export enum ServiceScope {
     instance = "instance",
     scoped = "scoped",
     singleton = "singleton",
@@ -389,8 +390,11 @@ export class ServiceMap implements IServiceRegistration, IServiceCollection, IOp
             ? this.createInstance(instanceOrConstructor) 
             : instanceOrConstructor;
 
+        // only keep the dependencies and not the constructor, otherwise a disposed scope would be able to create a new instance
+        const dependencies = isConstructor(instanceOrConstructor) ? getDependencyKeys(instanceOrConstructor) : undefined;
+
         this.instances.set(service.key, instance);
-        this.services.set(service.key, { service, scope: ServiceScope.instance, sealed: options && options.sealed });
+        this.services.set(service.key, { service, scope: ServiceScope.instance, dependencies, sealed: options && options.sealed });
 
         return instance;
     }
@@ -444,17 +448,17 @@ export class ServiceMap implements IServiceRegistration, IServiceCollection, IOp
     }
 
     getRegistrations(): ReadonlyArray<IServiceRegistrationInfo> {
-        return Array.from(this.services.values(), ({ ctor, scope, service }) => ({
-            dependencies: ctor ? getDependencyKeys(ctor) : [],
-            isCreated: this.hasServiceInstance(service.key),
-            key: service.key,
-            scope
-        }));
+        return Array.from(this.services.values(), ({ dependencies, scope, service }) => ({ dependencies, key: service.key, scope }));
     }
 
     has<T>(serviceOrKey: IService<T> | string): boolean {
         const key = typeof serviceOrKey === "string" ? serviceOrKey : serviceOrKey.key;
         return this.services.has(key);
+    }
+
+    hasInstance<T>(serviceOrKey: IService<T> | string): boolean {
+        const key = typeof serviceOrKey === "string" ? serviceOrKey : serviceOrKey.key;
+        return this.instances.has(key);
     }
 
     tryGet<T>(serviceOrKey: IService<T> | string): T | undefined {
@@ -495,11 +499,6 @@ export class ServiceMap implements IServiceRegistration, IServiceCollection, IOp
         return instance;
     }
 
-    /** @internal */
-    hasServiceInstance(key: string): boolean {
-        return this.instances.has(key);
-    }
-
     private registerService(service: IService<any>, scope: ServiceScope, ctorOrFactory: Constructor<any> | IServiceFactory<any>, options?: IServiceRegistrationOptions): void {
         if (this.isFrozen === true) {
             throw new Error("Service collection is frozen");
@@ -511,6 +510,7 @@ export class ServiceMap implements IServiceRegistration, IServiceCollection, IOp
         }
 
         const ctor = isConstructor(ctorOrFactory) ? ctorOrFactory : undefined;
+        const dependencies = ctor && getDependencyKeys(ctor);
         const factory = isServiceFactory(ctorOrFactory)  ? ctorOrFactory : undefined;
         const sealed = options && options.sealed;
         
@@ -519,7 +519,7 @@ export class ServiceMap implements IServiceRegistration, IServiceCollection, IOp
         }
 
         this.instances.delete(service.key);
-        this.services.set(service.key, { service, scope, ctor, factory, sealed });
+        this.services.set(service.key, { service, scope, ctor, dependencies, factory, sealed });
     }
 
     private tryRegisterService(service: IService<any>, scope: ServiceScope, ctorOrFactory: Constructor<any> | IServiceFactory<any>, options?: IServiceRegistrationOptions): boolean {
@@ -655,11 +655,11 @@ export class ScopedServiceMap extends ServiceMap implements IScopedServiceCollec
             : super.getOrCreateServiceInstance(key, rootScope, ancestors);
     }
 
-    /** @internal */
-    hasServiceInstance(key: string): boolean {
+    hasInstance<T>(serviceOrKey: IService<T> | string): boolean {
+        const key = typeof serviceOrKey === "string" ? serviceOrKey : serviceOrKey.key;
         return this.isParentInstance(key)
-            ? this.parent.hasServiceInstance(key)
-            : super.hasServiceInstance(key);
+            ? this.parent.hasInstance(key)
+            : super.hasInstance(key);
     }
 
     /** True if the instance for a service is held by the parent chain; i.e. the service is a singleton or instance that was not registered directly with the scoped service collection. */

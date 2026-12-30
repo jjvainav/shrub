@@ -149,15 +149,3 @@ await ModuleLoader()
     })
     .load();
 ```
-
-## Service Registrations
-
-A service collection can list the services registered with it, including the scope and dependencies for each one. Getting the list does not create any service instances.
-
-```typescript
-const modules = await ModuleLoader.load([FooModule]);
-
-for (const { key, scope, dependencies, isCreated } of modules.services.getRegistrations()) {
-    console.log(`${key} (${scope}) depends on [${dependencies.join(", ")}], created: ${isCreated}`);
-}
-```
