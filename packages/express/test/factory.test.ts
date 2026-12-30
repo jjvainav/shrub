@@ -1,13 +1,11 @@
 import { once } from "events";
 import http from "http";
-import { AddressInfo, connect, Socket } from "net";
+import { AddressInfo, connect, createServer, Socket } from "net";
 import { IHttpServer } from "@shrub/http";
 import { ExpressFactory, ExpressModule, IExpressApplication, IExpressConfiguration } from "../src";
 
-/** Less than the second that open connections get, so the app closed without waiting for it. */
-const RIGHT_AWAY = 900;
-/** More than that second, to leave a slow machine time to close the connections. */
-const AFTER_A_SECOND = 2500;
+const lessThanGracePeriod = 900;
+const gracePeriodWithSlack = 2500;
 
 describe("express factory", () => {
     test("create multiple instances", async () => {
@@ -53,11 +51,34 @@ describe("express factory", () => {
     });
 });
 
+describe("connections handed to an app by another server", () => {
+    test("can be reused by clients", async () => {
+        const front = createServer();
+        const app = await ExpressFactory.useModules([{
+            name: "test",
+            dependencies: [ExpressModule],
+            configure: ({ config, services }) => {
+                config.get(IExpressConfiguration).get("/", (req, res) => res.send("done"));
+                front.on("connection", connection => services.get(IHttpServer).emit("connection", connection));
+            }
+        }])
+        .create();
+        await new Promise<void>(resolve => front.listen(0, "127.0.0.1", resolve));
+
+        const [response] = await once(sendKeepAliveRequest(<http.Server>front), "response");
+        response.socket.destroy();
+        front.close();
+        await app.dispose();
+
+        expect(response.headers.connection).toBe("keep-alive");
+    });
+});
+
 describe("dispose a listening app", () => {
     test("closes right away with no open connections", async () => {
         const { app, server } = await startApp();
 
-        expect(await disposeAndTime(app)).toBeLessThan(RIGHT_AWAY);
+        expect(await disposeAndTime(app)).toBeLessThan(lessThanGracePeriod);
         expect(server.listening).toBe(false);
     });
 
@@ -65,7 +86,7 @@ describe("dispose a listening app", () => {
         const { app, server } = await startApp();
         const closed = waitForClose(await openIdleConnection(server));
 
-        expect(await disposeAndTime(app)).toBeLessThan(AFTER_A_SECOND);
+        expect(await disposeAndTime(app)).toBeLessThan(gracePeriodWithSlack);
         await closed;
     });
 
@@ -76,7 +97,7 @@ describe("dispose a listening app", () => {
         }));
         const closed = waitForClose(await openEventStream(server));
 
-        expect(await disposeAndTime(app)).toBeLessThan(AFTER_A_SECOND);
+        expect(await disposeAndTime(app)).toBeLessThan(gracePeriodWithSlack);
         await closed;
     });
 
@@ -85,7 +106,7 @@ describe("dispose a listening app", () => {
         server.on("upgrade", (req, socket) => socket.write("HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n"));
         const closed = waitForClose(await openWebSocket(server));
 
-        expect(await disposeAndTime(app)).toBeLessThan(AFTER_A_SECOND);
+        expect(await disposeAndTime(app)).toBeLessThan(gracePeriodWithSlack);
         await closed;
     });
 
@@ -102,12 +123,13 @@ describe("dispose a listening app", () => {
     test("closes a connection as soon as its request finishes", async () => {
         const { app, response } = await startAppWithRequest(300);
 
-        expect(await disposeAndTime(app)).toBeLessThan(RIGHT_AWAY);
+        expect(await disposeAndTime(app)).toBeLessThan(lessThanGracePeriod);
         expect(await response).toBe("done");
     });
 
     test("closes a connection as soon as a request sent while closing finishes", async () => {
         const { app, server } = await startApp(app => app.get("/", (req, res) => res.send("done")));
+        // Node 22 closes a connection that is idle after a request, so this one hasn't been used yet
         const accepted = once(server, "connection");
         const connection = connect((<AddressInfo>server.address()).port, "127.0.0.1");
         const closed = waitForClose(connection);
@@ -118,7 +140,7 @@ describe("dispose a listening app", () => {
         const time = disposeAndTime(app);
         connection.write("GET / HTTP/1.1\r\nHost: localhost\r\n\r\n");
 
-        expect(await time).toBeLessThan(RIGHT_AWAY);
+        expect(await time).toBeLessThan(lessThanGracePeriod);
         await closed;
         expect(response).toContain("done");
     });
@@ -129,8 +151,8 @@ describe("dispose a listening app", () => {
 
         const time = await disposeAndTime(app);
 
-        expect(time).toBeGreaterThan(RIGHT_AWAY);
-        expect(time).toBeLessThan(AFTER_A_SECOND);
+        expect(time).toBeGreaterThan(lessThanGracePeriod);
+        expect(time).toBeLessThan(gracePeriodWithSlack);
         await failed;
     });
 

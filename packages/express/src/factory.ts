@@ -43,7 +43,7 @@ export class ExpressFactory {
             const serverCloser = new ServerCloser(modules.services.get(IHttpServer));
             const app = modules.services.get(IExpressApplication);
             let disposing: Promise<void> | undefined;
-            (<any>app).dispose = () => disposing ??= serverCloser.close().then(() => modules.dispose());
+            app.dispose = () => disposing ??= serverCloser.close().then(() => modules.dispose());
             return app;
         });
     }
