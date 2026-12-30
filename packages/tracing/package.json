@@ -1,6 +1,15 @@
 {
     "name": "@shrub/tracing",
     "description": "Node.js module for distributed logging based on dapper.",
+    "keywords": [
+        "shrub",
+        "tracing",
+        "distributed-tracing",
+        "trace",
+        "span",
+        "dapper",
+        "observability"
+    ],
     "version": "0.5.92",
     "license": "MIT",
     "repository": {

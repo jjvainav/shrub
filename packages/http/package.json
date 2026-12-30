@@ -1,6 +1,13 @@
 {
     "name": "@shrub/http",
     "description": "A module that provides base support for a Node http server.",
+    "keywords": [
+        "shrub",
+        "http",
+        "http-server",
+        "server",
+        "node"
+    ],
     "version": "0.5.92",
     "license": "MIT",
     "repository": {

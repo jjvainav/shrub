@@ -1,6 +1,13 @@
 {
     "name": "@shrub/request-client-logging",
     "description": "Provides functionality for integrating the request-client with the logging module and service.",
+    "keywords": [
+        "shrub",
+        "request-client",
+        "http-client",
+        "logging",
+        "request-logging"
+    ],
     "version": "0.5.92",
     "license": "MIT",
     "repository": {

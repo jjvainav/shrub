@@ -1,6 +1,15 @@
 {
     "name": "@shrub/messaging-local",
     "description": "Provides local pub/sub using event emitters.",
+    "keywords": [
+        "shrub",
+        "messaging",
+        "pubsub",
+        "in-memory",
+        "in-process",
+        "event-emitter",
+        "message-broker"
+    ],
     "version": "0.5.92",
     "license": "MIT",
     "repository": {
@@ -26,6 +35,7 @@
     },
     "dependencies": {
         "@shrub/core": "0.5.92",
+        "@shrub/messaging": "0.5.92",
         "@sprig/event-emitter": "0.2.22",
         "@sprig/unique-id": "0.2.22"
     },

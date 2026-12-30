@@ -1,6 +1,17 @@
 {
     "name": "@shrub/queue",
     "description": "Provides a basic abstraction and support for job/task queues.",
+    "keywords": [
+        "shrub",
+        "queue",
+        "job-queue",
+        "task-queue",
+        "jobs",
+        "worker",
+        "background-jobs",
+        "cron",
+        "scheduler"
+    ],
     "version": "0.5.92",
     "license": "MIT",
     "repository": {

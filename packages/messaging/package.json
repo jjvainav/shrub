@@ -1,6 +1,15 @@
 {
     "name": "@shrub/messaging",
     "description": "Provides basic support for synchronous and asynchronous server-to-server messaging.",
+    "keywords": [
+        "shrub",
+        "messaging",
+        "pubsub",
+        "publish-subscribe",
+        "message-broker",
+        "messages",
+        "channels"
+    ],
     "version": "0.5.92",
     "license": "MIT",
     "repository": {

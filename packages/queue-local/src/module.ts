@@ -71,10 +71,7 @@ export class QueueLocalAdapter extends QueueAdapter {
                 // TODO: how to handle if there are no handlers for the queue?
                 const callback = getCallback();
                 if (callback) {
-                    //await callback(job).finally(returnValue => onFinished(returnValue));
-                    await callback(job)
-                        .then(returnValue => onFinished(returnValue))
-                        .catch(reason => onFailed(reason));
+                    await callback(job).then(onFinished, onFailed);
                 }
             });
 
@@ -87,6 +84,9 @@ export class QueueLocalAdapter extends QueueAdapter {
                         failed = reject;
                         finished = resolve;
                     });
+                    // a job can fail without anyone waiting for it, and that must not be an unhandled rejection
+                    waitUntilFinished.catch(() => {});
+
                     const job: ILocalJob = {
                         id: options.id || createId(),
                         name: options.name || "",
@@ -131,9 +131,7 @@ export class QueueLocalAdapter extends QueueAdapter {
                         return undefined;
                     };
 
-                    const onFailed = (reason: any) => failed(reason);
-                    const onFinished = (returnValue: any) => {
-                        finished(returnValue);
+                    const scheduleNextRun = () => {
                         if (options.repeat && options.repeat.cron) {
                             queue!.add({
                                 name: options.name,
@@ -143,6 +141,15 @@ export class QueueLocalAdapter extends QueueAdapter {
                                 repeat: { cron: options.repeat.cron }
                             });
                         }
+                    };
+
+                    const onFailed = (reason: any) => {
+                        failed(reason);
+                        scheduleNextRun();
+                    };
+                    const onFinished = (returnValue: any) => {
+                        finished(returnValue);
+                        scheduleNextRun();
                     };
 
                     const delay = getDelay(options);
@@ -177,22 +184,24 @@ export class QueueLocalAdapter extends QueueAdapter {
                     const jobFailed = new EventEmitter<IJobFailedEventArgs>();
                     const jobProgress = new EventEmitter<IJobProgressEventArgs>();
                     const options = this.getWorkerOptions(optionsOrCallback);
-                    const callback = <WorkerCallback>((job: ILocalJob) => {
+                    const callback = <WorkerCallback>(async (job: ILocalJob) => {
                         job._isActive = true;
                         job.worker = worker;
                         jobActive.emit({ job });
-                        return options.callback(job)
-                            .then(returnValue => {
-                                job._isActive = false;
-                                job._isCompleted = true;
-                                jobCompleted.emit({ job, returnValue })
-                                return returnValue;
-                            })
-                            .catch(error => {
-                                job._isActive = false;
-                                job._isFailed = true;
-                                jobFailed.emit({ job, error });
-                            });
+
+                        try {
+                            const returnValue = await options.callback(job);
+                            job._isActive = false;
+                            job._isCompleted = true;
+                            jobCompleted.emit({ job, returnValue });
+                            return returnValue;
+                        }
+                        catch (error: any) {
+                            job._isActive = false;
+                            job._isFailed = true;
+                            jobFailed.emit({ job, error });
+                            throw error;
+                        }
                     });
                     callbacks.push(callback);
                     const worker: ILocalWorker = {

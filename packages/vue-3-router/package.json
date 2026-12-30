@@ -1,6 +1,15 @@
 {
     "name": "@shrub/vue-3-router",
     "description": "A module that adds support for Vue 3 router.",
+    "keywords": [
+        "shrub",
+        "vue",
+        "vue3",
+        "vue-router",
+        "router",
+        "routing",
+        "modules"
+    ],
     "version": "0.5.92",
     "license": "MIT",
     "repository": {

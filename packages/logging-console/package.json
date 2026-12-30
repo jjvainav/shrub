@@ -1,6 +1,13 @@
 {
     "name": "@shrub/logging-console",
     "description": "A module that provides a simple log writer that writes information to the console.",
+    "keywords": [
+        "shrub",
+        "logging",
+        "logger",
+        "log",
+        "console"
+    ],
     "version": "0.5.92",
     "license": "MIT",
     "repository": {

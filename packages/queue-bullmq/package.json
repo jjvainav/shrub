@@ -1,6 +1,17 @@
 {
     "name": "@shrub/queue-bullmq",
     "description": "Provides a job/worker queue using BullMQ.",
+    "keywords": [
+        "shrub",
+        "queue",
+        "job-queue",
+        "bullmq",
+        "redis",
+        "jobs",
+        "worker",
+        "background-jobs",
+        "cron"
+    ],
     "version": "0.5.92",
     "license": "MIT",
     "repository": {
