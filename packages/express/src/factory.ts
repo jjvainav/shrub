@@ -1,8 +1,8 @@
 import { IModuleSettingsCollection, IServiceRegistration, ModuleInstanceOrConstructor, ModuleLoader } from "@shrub/core";
 import { IHttpServer } from "@shrub/http";
-import { createHttpTerminator } from "http-terminator";
 import { IExpressApplication } from "./app";
 import { ExpressModule } from "./module";
+import { ServerCloser } from "./server-closer";
 
 /** 
  * A factory class for registering and managing modules within an Express application context. The factory
@@ -40,18 +40,10 @@ export class ExpressFactory {
 
         this.settings.forEach(cur => loader.useSettings(cur));
         return loader.load().then(modules => {
-            // grab the http server instance used by the app
-            const server = modules.services.get(IHttpServer);
-            // the http terminator will monitor connections so they can be closed when terminating the process
-            const httpTerminator = createHttpTerminator({ server });
+            const serverCloser = new ServerCloser(modules.services.get(IHttpServer));
             const app = modules.services.get(IExpressApplication);
-            (<any>app).dispose = async () => {
-                if (server.listening) {
-                    await httpTerminator.terminate();
-                }
-
-                await modules.dispose();
-            };
+            let disposed: Promise<void> | undefined;
+            (<any>app).dispose = () => disposed ??= serverCloser.close().then(() => modules.dispose());
             return app;
         });
     }
