@@ -5,10 +5,10 @@ Runs a [Vue 3](https://vuejs.org) app made of [shrub](https://github.com/jjvaina
 Use it when a Vue app is growing into several parts that share services. If you are new to shrub, start with [the core guide](https://github.com/jjvainav/shrub/blob/master/packages/core/README.md).
 
 ```bash
-npm install @shrub/core @shrub/vue-3 vue@3.3.4
+npm install --save-exact @shrub/core @shrub/vue-3 vue@3.3.4
 ```
 
-Install the same version of Vue that `@shrub/vue-3` depends on, as above. A component made with a second copy of Vue can't reach the services, and may not update when its data changes.
+Install the exact version of Vue that `@shrub/vue-3` depends on, as above, so an update doesn't bring in a second copy. A component made with another copy can't reach the services, and may not update when its data changes.
 
 ## Mount a component that uses a service
 

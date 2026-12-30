@@ -15,6 +15,8 @@ This package needs an adapter to run the queues:
 npm install @shrub/core @shrub/queue @shrub/queue-local
 ```
 
+Both adapters currently need Node, so they don't work in a browser.
+
 ## Add and process jobs
 
 ```typescript

@@ -15,6 +15,8 @@ This package needs a broker to carry the messages:
 npm install @shrub/core @shrub/messaging @shrub/messaging-local
 ```
 
+Turn on `experimentalDecorators` in your `tsconfig.json`. This package currently needs Node, so it doesn't work in a browser.
+
 ## Send and receive messages
 
 In this app, one module sends a message when an order is placed, and another receives it. Neither knows about the other, or about the broker.
@@ -82,7 +84,7 @@ start();
 
 ## Name a subscription
 
-To name a subscription, pass options with a `subscriptionId` in place of the handler. Brokers that support it deliver each message to only one of the subscribers with the same id, so several copies of a server can share the work.
+To name a subscription, pass options with a `subscriptionId` in place of the handler. With `express-event-stream`, each message goes to only one of the subscribers with the same id, so several copies of a server can share the work. `messaging-local` doesn't share messages yet: only the first subscriber with an id gets them, so give each subscriber its own id.
 
 ```typescript
 import { IMessageConsumer, ISubscription } from "@shrub/messaging";

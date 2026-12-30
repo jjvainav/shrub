@@ -2,7 +2,7 @@
 
 Shrub is a TypeScript framework for building Node servers and Vue apps out of modules. A module is a class that groups one part of an app: the services it provides, the modules it depends on and the settings it accepts. Shrub loads the modules in the right order and gives each class the services it asks for.
 
-The same modules and services work on the server and in the browser. Packages in this repository add support for Express, Vue, messaging, job queues, logging and tracing, and you install only the ones you need.
+Modules and services are written the same way for the server and the browser. Packages in this repository add support for Express, Vue, messaging, job queues, logging and tracing, and you install only the ones you need. In the browser you can use `core`, `model`, logging and the Vue packages other than `vue-server`. Messaging, job queues and tracing currently need Node.
 
 ## When to use it
 
