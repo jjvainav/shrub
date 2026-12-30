@@ -1,6 +1,16 @@
 {
     "name": "@shrub/vue",
     "description": "A module that adds support for Vue based apps.",
+    "keywords": [
+        "shrub",
+        "vue",
+        "vue2",
+        "modules",
+        "modular",
+        "dependency-injection",
+        "components",
+        "framework"
+    ],
     "version": "0.5.92",
     "license": "MIT",
     "repository": {

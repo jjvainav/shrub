@@ -1,6 +1,15 @@
 {
     "name": "@shrub/express-tracing",
     "description": "A module that provides middleware for tracing express requests.",
+    "keywords": [
+        "shrub",
+        "express",
+        "tracing",
+        "distributed-tracing",
+        "request-tracing",
+        "observability",
+        "middleware"
+    ],
     "version": "0.5.92",
     "license": "MIT",
     "repository": {

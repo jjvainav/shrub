@@ -1,6 +1,13 @@
 {
     "name": "@shrub/express-cookies",
     "description": "Express module that provides cookie middleware.",
+    "keywords": [
+        "shrub",
+        "express",
+        "cookies",
+        "cookie",
+        "middleware"
+    ],
     "version": "0.5.92",
     "license": "MIT",
     "repository": {

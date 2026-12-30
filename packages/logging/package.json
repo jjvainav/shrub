@@ -1,6 +1,13 @@
 {
     "name": "@shrub/logging",
     "description": "A module that provides basic logging support.",
+    "keywords": [
+        "shrub",
+        "logging",
+        "logger",
+        "log",
+        "structured-logging"
+    ],
     "version": "0.5.92",
     "license": "MIT",
     "repository": {
