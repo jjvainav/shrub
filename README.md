@@ -220,6 +220,8 @@ To test one package, run its own script:
 yarn workspace @shrub/core test
 ```
 
+The [website](website) is built with the packages, and its README says how to run it.
+
 ## License
 
 [MIT](LICENSE)

@@ -1,0 +1,14 @@
+{
+    "extends": "../packages/tsconfig.base.json",
+    "compilerOptions": {
+        "composite": false,
+        "declaration": false,
+        "inlineSourceMap": false,
+        "module": "ESNext",
+        "moduleResolution": "bundler",
+        "noEmit": true,
+        "types": []
+    },
+    "include": ["src"],
+    "references": [{ "path": "../packages/core" }, { "path": "../packages/vue-3" }]
+}
