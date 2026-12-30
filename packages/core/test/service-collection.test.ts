@@ -1,6 +1,6 @@
 import { 
     createInjectable, createOptions, createService, IDisposable, IInstantiationService, IServiceCollection,
-    OptionsValidationError, Scoped, ServiceMap, Singleton, SingletonServiceFactory, Transient
+    OptionsValidationError, Scoped, ServiceMap, ServiceScope, Singleton, SingletonServiceFactory, Transient
 } from "../src/service-collection";
 
 const IConfigurableInjectable = createInjectable<IConfigurableInjectable>({ 
@@ -1145,6 +1145,215 @@ describe("service scope", () => {
         expect(foo2).toBeDefined();
         expect(foo2).not.toBe(foo1);
         expect(foo2!.foo).toBe("foo");
+    });
+});
+
+describe("service registrations", () => {
+    // the services every service map registers for itself
+    const builtIn = ["instantiation-service", "service-collection", "options-service"];
+
+    const getRegistration = (services: IServiceCollection, key: string) => services.getRegistrations().find(registration => registration.key === key);
+
+    test("get registrations for built-in services", () => {
+        const registrations = new ServiceMap().getRegistrations();
+
+        expect(registrations.map(registration => registration.key)).toEqual(builtIn);
+    });
+
+    test("get registrations with the scope and dependencies for each service", () => {
+        const services = new ServiceMap();
+
+        services.registerScoped(ICompositeService2, CompositeService2);
+        services.registerSingleton(IFooService, { create: () => new FooBarService() });
+        services.registerInstance(IBarService, new FooBarService());
+        services.registerTransient(ITestServiceWithOptions, TestServiceWithOptions);
+
+        expect(services.getRegistrations().slice(builtIn.length)).toEqual([
+            { key: "composite-service2", scope: ServiceScope.scoped, dependencies: ["composite-service", "foo-service", "bar-service"] },
+            { key: "foo-service", scope: ServiceScope.singleton, dependencies: undefined },
+            { key: "bar-service", scope: ServiceScope.instance, dependencies: undefined },
+            { key: "test-service-with-options", scope: ServiceScope.transient, dependencies: ["test"] }
+        ]);
+    });
+
+    test("get registration for a class that has no dependencies", () => {
+        const services = new ServiceMap();
+        services.registerSingleton(IFooService, FooBarService);
+        services.registerInstance(IBarService, FooBarService);
+
+        expect(getRegistration(services, "foo-service")!.dependencies).toEqual([]);
+        expect(getRegistration(services, "bar-service")!.dependencies).toEqual([]);
+    });
+
+    test("get registration for a service registered with a factory", () => {
+        const services = new ServiceMap();
+        services.registerSingleton(IFooService, { create: () => new FooBarService() });
+
+        expect(getRegistration(services, "foo-service")!.dependencies).toBeUndefined();
+    });
+
+    test("get registration for a service registered with an existing instance", () => {
+        const services = new ServiceMap();
+        services.registerInstance(IBarService, new FooBarService());
+
+        expect(getRegistration(services, "bar-service")!.dependencies).toBeUndefined();
+    });
+
+    test("get registration for an instance registered by its class", () => {
+        const services = new ServiceMap();
+        services.registerSingleton(IFooService, FooBarService);
+        services.registerSingleton(IBarService, FooBarService);
+        services.registerInstance(ICompositeService, CompositeService);
+
+        expect(getRegistration(services, "composite-service")).toEqual({
+            key: "composite-service",
+            scope: ServiceScope.instance,
+            dependencies: ["foo-service", "bar-service"]
+        });
+    });
+
+    test("get an instance registered by its class after the scope is disposed", () => {
+        const scope = new ServiceMap().createScope(registration => registration.registerInstance(IFooService, FooBarService));
+        scope.dispose();
+
+        expect(() => scope.get(IFooService)).toThrow("Invalid service entry.");
+    });
+
+    test("get registration for a service that has been replaced", () => {
+        const services = new ServiceMap();
+
+        services.registerSingleton(ITestService, TestService);
+        services.registerTransient(ITestService, TestService2);
+
+        const registrations = services.getRegistrations().filter(registration => registration.key === "test-service");
+        expect(registrations).toHaveLength(1);
+        expect(registrations[0].scope).toBe(ServiceScope.transient);
+    });
+
+    test("get registrations after attempting to override a sealed service", () => {
+        const services = new ServiceMap();
+        services.registerSingleton(ITestService, TestService, { sealed: true });
+        const before = services.getRegistrations();
+
+        expect(services.tryRegisterTransient(ITestService, TestService2)).toBe(false);
+        expect(() => services.registerTransient(ITestService, TestService2)).toThrow("cannot be overridden");
+
+        expect(services.getRegistrations()).toEqual(before);
+    });
+
+    test("get registrations after attempting to register with a frozen service map", () => {
+        const services = new ServiceMap();
+        services.freeze();
+
+        expect(services.tryRegisterSingleton(ITestService, TestService)).toBe(false);
+        expect(() => services.registerSingleton(ITestService, TestService)).toThrow("frozen");
+
+        expect(services.getRegistrations().map(registration => registration.key)).toEqual(builtIn);
+    });
+
+    test("get registrations before and after the service map is frozen", () => {
+        const services = new ServiceMap();
+        services.registerSingleton(ITestService, TestService);
+
+        const before = services.getRegistrations();
+        services.freeze();
+
+        expect(before).toHaveLength(builtIn.length + 1);
+        expect(services.getRegistrations()).toEqual(before);
+    });
+
+    test("get registrations returns a snapshot", () => {
+        const services = new ServiceMap();
+        const before = services.getRegistrations();
+
+        services.registerSingleton(ITestService, TestService);
+
+        expect(before).toHaveLength(builtIn.length);
+        expect(services.getRegistrations()).toHaveLength(builtIn.length + 1);
+    });
+
+    test("get registrations does not create service instances", () => {
+        const services = new ServiceMap();
+        const create = jest.fn(() => new TestService());
+        services.registerSingleton(ITestService, { create });
+
+        services.getRegistrations();
+
+        expect(create).not.toHaveBeenCalled();
+    });
+
+    test("get registrations from a scoped service collection", () => {
+        const parent = new ServiceMap();
+        parent.registerScoped(IFooService, FooBarService);
+
+        const scope1 = parent.createScope(registration => registration.registerScoped(IBarService, FooBarService));
+        const scope2 = scope1.createScope();
+
+        expect(getRegistration(scope1, "foo-service")).toBeDefined();
+        expect(getRegistration(scope2, "foo-service")).toBeDefined();
+        expect(getRegistration(scope1, "bar-service")).toBeDefined();
+        expect(getRegistration(parent, "bar-service")).toBeUndefined();
+    });
+});
+
+describe("has instance", () => {
+    test("before and after service instances have been created", () => {
+        const services = new ServiceMap();
+        services.registerSingleton(IFooService, FooBarService);
+        services.registerScoped(IBarService, FooBarService);
+        services.registerTransient(ITestService, TestService);
+
+        expect(services.hasInstance(IFooService)).toBe(false);
+        expect(services.hasInstance(IBarService)).toBe(false);
+        expect(services.hasInstance(ITestService)).toBe(false);
+
+        services.get(IFooService);
+        services.get(IBarService);
+        services.get(ITestService);
+
+        expect(services.hasInstance(IFooService)).toBe(true);
+        expect(services.hasInstance("bar-service")).toBe(true);
+        // transient instances are not kept by the service collection
+        expect(services.hasInstance(ITestService)).toBe(false);
+    });
+
+    test("does not create a service instance", () => {
+        const services = new ServiceMap();
+        const create = jest.fn(() => new TestService());
+        services.registerSingleton(ITestService, { create });
+
+        expect(services.hasInstance(ITestService)).toBe(false);
+        expect(create).not.toHaveBeenCalled();
+    });
+
+    test("for a service that is not registered", () => {
+        const services = new ServiceMap();
+
+        expect(services.hasInstance(ITestService)).toBe(false);
+        expect(services.createScope().hasInstance(ITestService)).toBe(false);
+    });
+
+    test("from a scoped service collection", () => {
+        const parent = new ServiceMap();
+        parent.registerInstance(IBarService, new FooBarService());
+        parent.registerSingleton(ISingletonService, SingletonService);
+        parent.registerScoped(IFooService, FooBarService);
+
+        const scope = parent.createScope(registration => registration.registerSingleton(ITestService, TestService)).createScope();
+
+        expect(scope.hasInstance(IBarService)).toBe(true);
+        expect(scope.hasInstance(ISingletonService)).toBe(false);
+        expect(scope.hasInstance(ITestService)).toBe(false);
+
+        parent.get(ISingletonService);
+        parent.get(IFooService);
+        scope.get(ITestService);
+
+        // singletons are held by the collection they were registered with but scoped services have an instance per scope
+        expect(scope.hasInstance(ISingletonService)).toBe(true);
+        expect(scope.hasInstance(ITestService)).toBe(true);
+        expect(scope.hasInstance(IFooService)).toBe(false);
+        expect(parent.hasInstance(IFooService)).toBe(true);
     });
 });
 
