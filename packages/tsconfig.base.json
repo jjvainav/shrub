@@ -16,6 +16,7 @@
         "module": "commonjs",
         "target": "ESNext",
         "lib": ["dom", "ESNext"],
+        "types": ["node"],
         "paths": {
             "express": ["../../node_modules/express"],
             "http": ["../../node_modules/@types/node/http"],

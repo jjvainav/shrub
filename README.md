@@ -2,7 +2,7 @@
 
 Shrub is a TypeScript framework for building Node servers and Vue apps out of modules. A module is a class that groups one part of an app: the services it provides, the modules it depends on and the settings it accepts. Shrub loads the modules in the right order and gives each class the services it asks for.
 
-Modules and services are written the same way for the server and the browser. Packages in this repository add support for Express, Vue, messaging, job queues, logging and tracing, and you install only the ones you need. In the browser you can use `core`, `model`, logging and the Vue packages other than `vue-server`. Messaging, job queues and tracing currently need Node.
+Modules and services are written the same way for the server and the browser. Packages in this repository add support for Express, Vue, messaging, job queues, logging and tracing, and you install only the ones you need. In the browser you can use `core`, `model`, logging, `tracing`, messaging with `messaging-local`, job queues with `queue-local`, and the Vue packages other than `vue-server`.
 
 ## When to use it
 
@@ -115,7 +115,7 @@ Open http://localhost:3000/greetings/Ada, and it answers `{"message":"Hello, Ada
 
 - **[The core guide](packages/core/README.md)** explains modules, services, configuration and settings. Everything else builds on these.
 - **The package guides** show the packages most apps start with: [express](packages/express/README.md), [vue-3](packages/vue-3/README.md), [messaging](packages/messaging/README.md) and [queue](packages/queue/README.md).
-- **The examples** show how the pieces fit together in larger apps. Read them for their code: they use older build tools, and currently don't build without updating those.
+- **The examples** show how the pieces fit together in larger apps.
 
 | Example | What it shows |
 | --- | --- |
@@ -198,7 +198,7 @@ Open http://localhost:3000/greetings/Ada, and it answers `{"message":"Hello, Ada
 
 ## Build and test the repository
 
-You need Node 22 or 24, [Yarn 1](https://classic.yarnpkg.com), and Redis on `localhost:6379` for the `queue-bullmq` tests.
+You need a current release of Node.js 22, 24 or 26, [Yarn 1](https://classic.yarnpkg.com), and Redis on `localhost:6379` for the `queue-bullmq` tests.
 
 ```bash
 yarn install
@@ -212,7 +212,7 @@ yarn build
 yarn test
 ```
 
-Build before testing, since the packages use each other's built code. The `express-typebox` and `vue-3-i18n` suites currently fail when run this way, which [#159](https://github.com/jjvainav/shrub/issues/159) covers. A `queue-bullmq` test can also fail on a busy computer ([#174](https://github.com/jjvainav/shrub/issues/174)).
+Build before testing, since the packages use each other's built code.
 
 To test one package, run its own script:
 
