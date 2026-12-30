@@ -16,7 +16,7 @@ export interface IQueueManager<TJobTypes extends JobTypes> {
 
 /** A helper class responsible for managing multiple queues. The manager will maintain a single instance of each queue as they are referenced. */
 export class QueueManager<TJobTypes extends JobTypes> implements IQueueManager<TJobTypes> {
-    private readonly queues = new Map<keyof TJobTypes, IQueue>();
+    private readonly queues = new Map<string, IQueue>();
     private isDisposed = false;
 
     constructor(
