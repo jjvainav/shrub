@@ -84,7 +84,7 @@ start();
 
 ## Name a subscription
 
-To name a subscription, pass options with a `subscriptionId` in place of the handler. Each message goes to only one of the subscribers with the same id, so several copies of a server can share the work.
+To name a subscription, pass options with a `subscriptionId` in place of the handler. Each message goes to only one of the subscribers with the same id. With a broker that reaches other servers, such as `express-event-stream`, several copies of a server can share the work.
 
 ```typescript
 import { IMessageConsumer, ISubscription } from "@shrub/messaging";
