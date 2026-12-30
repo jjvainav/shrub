@@ -29,9 +29,10 @@ export class QueueManager<TJobTypes extends JobTypes> implements IQueueManager<T
     }
 
     async close<T extends keyof TJobTypes>(name?: T): Promise<void> {
-        if (name) {
-            const queue = this.queues.get(name);
-            this.queues.delete(name);
+        if (name !== undefined) {
+            const queueName = this.getQueueName(name);
+            const queue = this.queues.get(queueName);
+            this.queues.delete(queueName);
             return queue ? queue.close() : Promise.resolve();
         }
 
@@ -53,8 +54,12 @@ export class QueueManager<TJobTypes extends JobTypes> implements IQueueManager<T
         return !this.isDisposed ? this.getQueue(name).createWorker(callback) : undefined;
     }
 
+    private getQueueName(jobName: keyof TJobTypes): string {
+        return this.queuePrefix + String(jobName);
+    }
+
     private getQueue(jobName: keyof TJobTypes): IQueue {
-        const queueName = this.queuePrefix + String(jobName);
+        const queueName = this.getQueueName(jobName);
         let queue = this.queues.get(queueName);
 
         if (!queue) {
