@@ -10,15 +10,14 @@ Install the repository's packages once with `yarn install`, from the root. Then 
 yarn workspace @shrub/website start
 ```
 
-Open the address it prints. A change to the site shows right away. After a change to a shrub package, start the site again.
+Open the address it prints. A change to the site or to a shrub package shows right away.
 
 ## Use another shrub package
 
 Add the package to these files, next to the ones already there:
 
 - `dependencies` in `package.json`
-- `references` in `tsconfig.json`, so it is built before the site
-- `optimizeDeps.include` in `vite.config.mts`, so the local server can load it
+- `references` in `tsconfig.json`, so its types are built before the site is checked
 
 ## Publish it
 

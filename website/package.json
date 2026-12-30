@@ -5,8 +5,8 @@
     "license": "MIT",
     "scripts": {
         "build": "tsc -b . && vite build",
-        "clean": "rimraf ./dist",
-        "start": "tsc -b . && vite --force"
+        "clean": "rimraf ./dist && rimraf tsconfig.tsbuildinfo",
+        "start": "tsc -b . && vite"
     },
     "dependencies": {
         "@shrub/core": "0.5.92",
