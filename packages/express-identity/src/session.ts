@@ -8,7 +8,7 @@ export interface ISessionAuthenticationOptions {
     readonly deniedRedirectUrl?: string;
     /** An optional redirect url for an unauthenticated request; otherwise, a 401 status will be returned. */
     readonly failureRedirectUrl?: string;
-    /** An optional query parameter key identifying the original request that was not authorized and will be passed to the failureRedirectUrl if one was specified. */
+    /** An optional query parameter key identifying the original request that was not authorized. If a failureRedirectUrl was specified, the parameter is added to its query, before any fragment. */
     readonly returnToUrlKey?: string;
     /** The session key for the user's session; the default is 'identity'. */
     readonly sessionKey?: string;
