@@ -9,13 +9,11 @@ This package needs an adapter to run the queues:
 | Adapter | Where jobs run |
 | --- | --- |
 | [queue-local](https://github.com/jjvainav/shrub/tree/master/packages/queue-local) | In memory, in the same process. Jobs are lost when it stops. |
-| [queue-bullmq](https://github.com/jjvainav/shrub/tree/master/packages/queue-bullmq) | In any process connected to the same Redis, with [BullMQ](https://bullmq.io) |
+| [queue-bullmq](https://github.com/jjvainav/shrub/tree/master/packages/queue-bullmq) | In any Node process connected to the same Redis, with [BullMQ](https://bullmq.io) |
 
 ```bash
 npm install @shrub/core @shrub/queue @shrub/queue-local
 ```
-
-Both adapters currently need Node, so they don't work in a browser.
 
 ## Add and process jobs
 
@@ -62,7 +60,6 @@ start();
 ```
 
 - **The adapter comes first.** Getting a queue fails when no adapter handles it, so list the module that sets one up before the modules that use queues.
-- **The worker comes before the jobs.** `queue-local` drops a job that is ready to run when its queue has no worker.
 - **`createQueueName` gives a queue its types.** The first is the data a job carries, and the second is what the worker returns. A plain string works too, without types.
 - **A worker reports what happens** through `onJobActive`, `onJobProgress`, `onJobCompleted` and `onJobFailed`.
 
