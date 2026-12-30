@@ -198,7 +198,7 @@ Open http://localhost:3000/greetings/Ada, and it answers `{"message":"Hello, Ada
 
 ## Build and test the repository
 
-You need Node 22, 24 or 26 (at least 22.22.2 on Node 22, and 24.15.0 on Node 24), [Yarn 1](https://classic.yarnpkg.com), and Redis on `localhost:6379` for the `queue-bullmq` tests.
+You need a current release of Node.js 22, 24 or 26, [Yarn 1](https://classic.yarnpkg.com), and Redis on `localhost:6379` for the `queue-bullmq` tests.
 
 ```bash
 yarn install

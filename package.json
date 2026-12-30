@@ -31,8 +31,5 @@
         "supertest": "6.3.3",
         "ts-jest": "29.1.0",
         "typescript": "5.9.3"
-    },
-    "resolutions": {
-        "@types/parse-path": "7.0.3"
     }
 }
