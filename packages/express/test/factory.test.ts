@@ -182,18 +182,20 @@ describe("dispose a listening app", () => {
         expect(await response).toBe("done");
     });
 
-    test("closes a connection as soon as a request sent while closing finishes", async () => {
+    test("closes a connection as soon as it answers a request that was still arriving when closing started", async () => {
         const { app, server } = await startApp(app => app.get("/", (req, res) => res.send("done")));
-        // Node 22 closes a connection that is idle after a request, so this one hasn't been used yet
         const accepted = once(server, "connection");
         const connection = connect((<AddressInfo>server.address()).port, "127.0.0.1");
         const closed = waitForClose(connection);
         let response = "";
         connection.on("data", data => response += data);
-        await accepted;
+        const [serverConnection]: Socket[] = await accepted;
+        // on Node 26, closing a server closes a connection that has sent nothing, so part of the request is sent first
+        connection.write("GET / HTTP/1.1\r\n");
+        await waitForRead(serverConnection);
 
         const time = disposeAndTime(app);
-        connection.write("GET / HTTP/1.1\r\nHost: localhost\r\n\r\n");
+        connection.write("Host: localhost\r\n\r\n");
 
         expect(await time).toBeLessThan(lessThanGracePeriod);
         await closed;
@@ -311,6 +313,18 @@ function openWebSocket(server: http.Server): Promise<Socket> {
 
 function waitForClose(socket: Socket): Promise<void> {
     return new Promise(resolve => socket.on("error", () => {}).on("close", () => resolve()));
+}
+
+/** Waits up to a second for something to be read from the socket. */
+async function waitForRead(socket: Socket): Promise<void> {
+    // Waiting for a "data" event would be simpler, but on a server's connection the listener stops Node giving what
+    // arrives straight to its HTTP parser, so the test would no longer read the connection the way an app does.
+    const deadline = Date.now() + 1000;
+    while (socket.bytesRead === 0 && Date.now() < deadline) {
+        await new Promise(resolve => setImmediate(resolve));
+    }
+
+    expect(socket.bytesRead).toBeGreaterThan(0);
 }
 
 /** 
