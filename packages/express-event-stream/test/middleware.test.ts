@@ -1,12 +1,15 @@
-import { controller, ExpressFactory, IExpressApplication, IExpressConfiguration, Route } from "@shrub/express";
+import { controller, ExpressFactory, ExpressModule, IExpressApplication, IExpressConfiguration, Route } from "@shrub/express";
+import { ILogEntry, ILoggingConfiguration, LogLevel } from "@shrub/logging";
+import { IMessageService } from "@shrub/messaging";
 import { NextFunction, Request, RequestHandler, Response } from "express";
 import { EventStream, EventStreamChannel, ExpressEventStreamModule, IEventStream, IEventStreamChannel, IExpressEventStreamConfiguration } from "../src";
-import { createRequest, settle } from "./request";
+import { largeText, listen, requestUnread } from "./connection";
+import { createRequest, settle, timeToCatchUp, useFakeTimeouts } from "./request";
 import { subscribe } from "./subscribe";
 
 type RouteDecorator = ReturnType<typeof EventStreamChannel>;
 
-function createApp(decorator: RouteDecorator, handler: RequestHandler = (req, res, next) => next()): Promise<IExpressApplication> {
+function createApp(decorator: RouteDecorator, handler: RequestHandler = (req, res, next) => next(), logs: ILogEntry[] = []): Promise<IExpressApplication> {
     @Route("/")
     class TestController {
         @decorator
@@ -21,6 +24,7 @@ function createApp(decorator: RouteDecorator, handler: RequestHandler = (req, re
             dependencies: [ExpressEventStreamModule],
             configure: ({ config }) => {
                 config.get(IExpressEventStreamConfiguration).useProducer();
+                config.get(ILoggingConfiguration).useWriter({ writeLog: entry => logs.push(entry) });
                 config.get(IExpressConfiguration).use(controller(TestController));
             }
         }])
@@ -164,6 +168,122 @@ describe.each<[string, RouteDecorator]>([
     });
 });
 
+describe.each<[string, RouteDecorator, object]>([
+    ["EventStream", EventStream("/bind"), {}],
+    ["EventStreamChannel", EventStreamChannel("/bind"), { channel: "orders", subscriptionId: "a" }]
+])("a client's time to catch up with %s", (_, decorator, logDetails) => {
+    describe.each(connections)("with a response on %s", (_, isQueued) => {
+        const cleanup: (() => Promise<void> | void)[] = [];
+
+        beforeEach(useFakeTimeouts);
+
+        afterEach(async () => {
+            jest.useRealTimers();
+            for (const clean of cleanup.splice(0).reverse()) {
+                await clean();
+            }
+        });
+
+        async function setupTest() {
+            const logs: ILogEntry[] = [];
+            let opened: (req: Request) => void;
+            const promise = new Promise<Request>(resolve => opened = resolve);
+            const app = await createApp(decorator, (req, res, next) => {
+                next();
+                opened(req);
+            }, logs);
+            const ahead = new Promise<Response>(resolve => app.get("/ahead", (req, res) => resolve(res)));
+
+            const { close, port } = await listen(app);
+            cleanup.push(close);
+            const client = await requestUnread(port, isQueued ? ["/ahead", streamUrl] : [streamUrl]);
+            cleanup.push(client.disconnect);
+
+            const req = await promise;
+            const stream = getStream(req);
+            const closed = new Promise<void>(resolve => stream.onClose(resolve));
+            const onClose = jest.fn();
+            stream.onClose(onClose);
+
+            const send = async (data: any) => {
+                if (req.context.eventStream) {
+                    req.context.eventStream.send(data);
+                }
+                else {
+                    await req.context.services.get(IMessageService).getProducer().send("orders", { data });
+                }
+                await settle();
+            };
+
+            /** Ends the response ahead of the stream's on its connection, if there is one, so the client can get the stream's. */
+            const endAhead = async () => {
+                if (isQueued) {
+                    (await ahead).end();
+                }
+            };
+
+            return { ...client, closed, endAhead, logs, onClose, send, stream };
+        }
+
+        test("closes its connection and logs why once the time is up", async () => {
+            const { closed, logs, onClose, send, stream } = await setupTest();
+            await send(largeText);
+            jest.advanceTimersByTime(timeToCatchUp - 1);
+            await send("more");
+
+            expect(stream.isOpen()).toBe(true);
+
+            jest.advanceTimersByTime(1);
+            await closed;
+
+            expect(onClose).toHaveBeenCalledTimes(1);
+            expect(stream.isOpen()).toBe(false);
+            expect(logs).toEqual([{
+                level: LogLevel.warn,
+                timestamp: expect.any(Number),
+                data: {
+                    name: "event-stream-client-behind",
+                    message: "Closed the connection because the client did not catch up with its event stream within 30 seconds.",
+                    path: "/bind",
+                    ...logDetails
+                }
+            }]);
+        });
+
+        test("starts again each time the client has caught up", async () => {
+            const { endAhead, logs, readUntil, send, stream } = await setupTest();
+            await endAhead();
+            await send(largeText);
+            jest.advanceTimersByTime(timeToCatchUp - 1);
+            await send("first");
+            const received = await readUntil('"first"');
+
+            await send(largeText);
+            jest.advanceTimersByTime(timeToCatchUp - 1);
+            await send("second");
+            await readUntil('"second"');
+            await settle();
+            jest.advanceTimersByTime(timeToCatchUp);
+            await settle();
+
+            expect(received.includes(largeText)).toBe(true);
+            expect(stream.isOpen()).toBe(true);
+            expect(logs).toEqual([]);
+        });
+
+        test("ends without a log entry when the client disconnects", async () => {
+            const { closed, disconnect, logs, send } = await setupTest();
+            await send(largeText);
+
+            disconnect();
+            await closed;
+            jest.advanceTimersByTime(timeToCatchUp);
+
+            expect(logs).toEqual([]);
+        });
+    });
+});
+
 describe("EventStream decorator", () => {
     describe.each(connections)("with a response on %s", (_, isQueued) => {
         async function setupTest() {
@@ -215,5 +335,46 @@ describe("EventStream decorator", () => {
 
             expect(onClose).toHaveBeenCalledTimes(1);
         });
+    });
+
+    describe("when nothing says that the client is behind", () => {
+        beforeEach(useFakeTimeouts);
+        afterEach(() => { jest.useRealTimers(); });
+
+        test("stays open when middleware replaced write with one that returns nothing", async () => {
+            const request = createRequest({ url: "/bind" });
+            request.res.write = <any>(() => {});
+            const next = await handleRequest(EventStream("/bind"), request);
+            next();
+
+            request.req.context.eventStream!.send({ id: 1 });
+            jest.advanceTimersByTime(timeToCatchUp);
+            await settle();
+
+            expect(request.req.context.eventStream!.isOpen()).toBe(true);
+        });
+    });
+
+    test("opens a stream in an app without logging", async () => {
+        @Route("/")
+        class TestController {
+            @EventStream("/bind")
+            bind(req: Request, res: Response, next: NextFunction): void {
+                next();
+            }
+        }
+        const app = await ExpressFactory
+            .useModules([{
+                name: "test",
+                dependencies: [ExpressModule],
+                configure: ({ config }) => { config.get(IExpressConfiguration).use(controller(TestController)); }
+            }])
+            .create();
+        const { opened, req, res } = createRequest({ url: "/bind" });
+
+        app(req, res);
+        await opened;
+
+        expect(req.context.eventStream!.isOpen()).toBe(true);
     });
 });

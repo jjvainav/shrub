@@ -15,7 +15,7 @@ export interface IExpressEventStreamConfiguration {
     useProducer(options?: IEventStreamProducerOptions): void;
 }
 
-/** Defines a route for an event-stream producer. */
+/** Defines a route for an event-stream producer; its consumers have the same time to catch up as those of an IEventStreamChannel. */
 export interface IEventStreamProducerRoute { 
     /** The path for the producer endpoint where event-stream consumers can register. */
     readonly path: PathParams, 

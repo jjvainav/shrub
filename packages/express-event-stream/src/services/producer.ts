@@ -5,7 +5,7 @@ import { ISpan } from "@shrub/tracing";
 import { EventEmitter, IEvent } from "@sprig/event-emitter";
 import createId from "@sprig/unique-id";
 import { Request, Response } from "express";
-import { onceClosed } from "../utils";
+import { createStreamWriter, onceClosed } from "../utils";
 
 /** @internal Manages event-stream producers for the module. */
 export interface IEventStreamProducerService {
@@ -78,7 +78,8 @@ export class EventStreamProducerService implements IEventStreamProducerService {
         });
 
         const span = <ISpan | undefined>(<any>req.context).span;
-        const stream = this.registerStream(channelNamePattern, subscriptionId, res, filter);
+        const write = createStreamWriter(req, res, this.logger, { channel: channelNamePattern, subscriptionId });
+        const stream = this.registerStream(channelNamePattern, subscriptionId, write, filter);
         const close = new EventEmitter("event-stream-close");
 
         req.socket.setKeepAlive(true);
@@ -105,7 +106,7 @@ export class EventStreamProducerService implements IEventStreamProducerService {
             });
         }
 
-        res.write(":go\n\n");
+        write(":go\n\n");
 
         return { onClose: close.event };
     }
@@ -186,9 +187,9 @@ export class EventStreamProducerService implements IEventStreamProducerService {
         }
     }
 
-    private registerStream(channelNamePattern: string, subscriptionId: string, res: Response, filter?: IEventStreamMessageFilter): IEventStream {
+    private registerStream(channelNamePattern: string, subscriptionId: string, write: (text: string) => void, filter?: IEventStreamMessageFilter): IEventStream {
         const send = (envelope: IMessageEnvelope) => {
-            res.write(`data: ${JSON.stringify(envelope)}\n\n`);
+            write(`data: ${JSON.stringify(envelope)}\n\n`);
         };
 
         if (isChannelNamePattern(channelNamePattern)) {
