@@ -5,7 +5,6 @@ import { IMessage, IMessageService } from "@shrub/messaging";
 import { NextFunction, Request, Response } from "express";
 import { IncomingMessage, ServerResponse } from "http";
 import { Socket } from "net";
-import { finished } from "stream";
 import { EventStreamChannel, ExpressEventStreamModule, IEventStreamMessageFilter, IExpressEventStreamConfiguration } from "../../src";
 import { EventStreamProducerService, IEventStreamProducerService } from "../../src/services/producer";
 
@@ -37,7 +36,7 @@ async function setupTest() {
 
     return {
         app,
-        countChannelsKept: () => {
+        countEntriesKept: () => {
             const service = <EventStreamProducerService>services.get(IEventStreamProducerService);
             return service["streams"].size + service["patterns"].size;
         },
@@ -58,19 +57,27 @@ async function setupTest() {
 }
 
 /** Creates a request that isn't sent over the network and captures the data of each message written to its response. */
-function createRequest(url = "/") {
+function createRequest(url = "/", { isQueued = false } = {}) {
     const received: any[] = [];
     const socket = new Socket();
     const req = <Request>Object.assign(new IncomingMessage(socket), { method: "GET", url });
     const res = <Response>new ServerResponse(req);
-    // closes the response when the socket closes, as a server does
-    res.assignSocket(socket);
-    /** Disconnects the consumer and waits for the response to close. */
+    // a server gives a response the socket once the responses ahead of it on the connection have ended
+    if (!isQueued) {
+        res.assignSocket(socket);
+    }
+
+    /** Disconnects the consumer and waits for the connection to close. */
     const leave = () => new Promise<void>(resolve => {
         req.destroy();
+        socket.once("close", () => resolve());
         socket.destroy();
-        finished(res, () => resolve());
     });
+    /** Closes the response and keeps the connection open, as a server does once a response has ended. */
+    const end = () => {
+        res.emit("finish");
+        res.emit("close");
+    };
     const opened = new Promise<void>(resolve => {
         res.write = (chunk: string) => {
             if (chunk.startsWith("data: ")) {
@@ -82,7 +89,7 @@ function createRequest(url = "/") {
         };
     });
 
-    return { leave, opened, received, req, res };
+    return { end, leave, opened, received, req, res };
 }
 
 describe("producer service", () => {
@@ -233,10 +240,15 @@ describe("producer service", () => {
         }]);
     });
 
-    test.each(["orders", "ord*"])("keeps the channel '%s' only until its last consumer leaves", async channel => {
-        const { countChannelsKept, send, subscribe } = await setupTest();
-        const first = subscribe({ channel, subscriptionId: "a" });
-        const second = subscribe({ channel, subscriptionId: "b" });
+    test.each([
+        ["orders", false],
+        ["ord*", false],
+        ["orders", true],
+        ["ord*", true]
+    ])("keeps the channel '%s' only until its last consumer leaves, with queued responses: %s", async (channel, isQueued) => {
+        const { countEntriesKept, send, subscribe } = await setupTest();
+        const first = subscribe({ channel, request: createRequest("/", { isQueued }), subscriptionId: "a" });
+        const second = subscribe({ channel, request: createRequest("/", { isQueued }), subscriptionId: "b" });
 
         await first.leave();
         await send({ id: 1 });
@@ -246,7 +258,7 @@ describe("producer service", () => {
 
         await second.leave();
 
-        expect(countChannelsKept()).toBe(0);
+        expect(countEntriesKept()).toBe(0);
     });
 
     test("sends messages to a consumer that subscribes after the last one left", async () => {
@@ -259,4 +271,41 @@ describe("producer service", () => {
         expect(consumer.received).toEqual([{ id: 1 }]);
     });
 
+    test.each([
+        ["orders", false],
+        ["ord*", false],
+        ["orders", true],
+        ["ord*", true]
+    ])("closes the stream of a consumer of '%s' that left before it opened, with a queued response: %s", async (channel, isQueued) => {
+        // picks the first consumer of a subscription id
+        jest.spyOn(Math, "random").mockReturnValue(0);
+        const { countEntriesKept, send, subscribe } = await setupTest();
+        const request = createRequest("/", { isQueued });
+        await request.leave();
+
+        const gone = subscribe({ channel, request, subscriptionId: "shared" });
+        const connected = subscribe({ subscriptionId: "shared" });
+        // the stream closes after openStream returns
+        await new Promise(resolve => setImmediate(resolve));
+        await send({ id: 1 });
+
+        expect(gone.onClose).toHaveBeenCalledTimes(1);
+        expect(connected.received).toEqual([{ id: 1 }]);
+
+        await connected.leave();
+
+        expect(countEntriesKept()).toBe(0);
+    });
+
+    test("closes the stream when the server ends the response", async () => {
+        const { countEntriesKept, subscribe } = await setupTest();
+        const request = createRequest();
+        const consumer = subscribe({ request, subscriptionId: "a" });
+
+        request.end();
+        await new Promise(resolve => setImmediate(resolve));
+
+        expect(consumer.onClose).toHaveBeenCalledTimes(1);
+        expect(countEntriesKept()).toBe(0);
+    });
 });

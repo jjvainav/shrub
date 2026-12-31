@@ -5,6 +5,7 @@ import { ISpan } from "@shrub/tracing";
 import { EventEmitter, IEvent } from "@sprig/event-emitter";
 import createId from "@sprig/unique-id";
 import { Request, Response } from "express";
+import { finished } from "stream";
 
 /** @internal Manages event-stream producers for the module. */
 export interface IEventStreamProducerService {
@@ -47,6 +48,21 @@ interface IEventStream {
     send(envelope: IMessageEnvelope): void;
 }
 
+/** 
+ * Calls back once, when the response or its connection closes, even if that has already happened. 
+ * A response waiting behind another on its connection doesn't close, so the connection is watched too.
+ */
+function onceClosed(req: Request, res: Response, callback: () => void): void {
+    let isClosed = false;
+    const stopWatching = [req.socket, res].map(source => finished(source, () => {
+        if (!isClosed) {
+            isClosed = true;
+            stopWatching.forEach(stop => stop());
+            callback();
+        }
+    }));
+}
+
 /** @internal */
 export const IEventStreamProducerService = createService<IEventStreamProducerService>("express-event-stream-producer-service");
 
@@ -84,7 +100,7 @@ export class EventStreamProducerService implements IEventStreamProducerService {
         req.socket.setKeepAlive(true);
         req.socket.setNoDelay(true);
         req.socket.setTimeout(0);
-        req.on("close", () => {
+        onceClosed(req, res, () => {
             stream.close();
             if (span) {
                 span.logInfo({
