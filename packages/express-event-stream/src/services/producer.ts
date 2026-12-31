@@ -1,4 +1,5 @@
 import { createService, Singleton } from "@shrub/core";
+import { ILogger } from "@shrub/logging";
 import { ChannelWhitelist, IMessage, IMessageChannelProducer, IMessageDetails, isChannelNameMatch, isChannelNamePattern } from "@shrub/messaging";
 import { ISpan } from "@shrub/tracing";
 import { EventEmitter, IEvent } from "@sprig/event-emitter";
@@ -29,16 +30,19 @@ export interface IMessageEnvelope {
 }
 
 /** 
- * A callback that allows filtering messages over an event stream channel; if the callback returns true, the message 
- * will be sent over the stream to registered consumers, but if the callback returns false, the message will not be sent.
+ * A callback that allows filtering messages over an event stream channel; a message is only sent to a client when the
+ * callback returns true. If the callback throws, the message is not sent to that client and the error is logged.
+ * When clients share a subscription id, a message is sent to one of those that accept it; a client without a callback
+ * accepts every message.
  */
- export interface IEventStreamMessageFilter {
+export interface IEventStreamMessageFilter {
     (message: IMessage): boolean;
 }
 
 interface IEventStream {
     readonly id: number;
     readonly subscriptionId: string;
+    accepts(message: IMessage): boolean;
     close(): void;
     send(envelope: IMessageEnvelope): void;
 }
@@ -53,6 +57,9 @@ export class EventStreamProducerService implements IEventStreamProducerService {
     private readonly streams = new Map<string, Map<number, IEventStream>>();
     private readonly whitelist = new ChannelWhitelist();
     private nextId = 1;
+
+    constructor(@ILogger private readonly logger: ILogger) {
+    }
 
     getMessageChannelProducer(channelName: string): IMessageChannelProducer | undefined {
         return this.whitelist.isChannelSupported(channelName) 
@@ -71,7 +78,7 @@ export class EventStreamProducerService implements IEventStreamProducerService {
         });
 
         const span = <ISpan | undefined>(<any>req.context).span;
-        const stream = this.registerStream(channelNamePattern, subscriptionId, res);
+        const stream = this.registerStream(channelNamePattern, subscriptionId, res, filter);
         const close = new EventEmitter("event-stream-close");
 
         req.socket.setKeepAlive(true);
@@ -114,7 +121,11 @@ export class EventStreamProducerService implements IEventStreamProducerService {
             data: details.data
         };
         const subscriptions = new Map<string, IEventStream[]>();
-        const add = (stream: IEventStream) => {
+        const addIfAccepted = (stream: IEventStream) => {
+            if (!stream.accepts(message)) {
+                return;
+            }
+
             const streams = subscriptions.get(stream.subscriptionId) || [];
             subscriptions.set(stream.subscriptionId, streams);
             streams.push(stream);
@@ -123,13 +134,13 @@ export class EventStreamProducerService implements IEventStreamProducerService {
         const items = this.streams.get(channelName);
         if (items) {
             for (const stream of items.values()) {
-                add(stream);
+                addIfAccepted(stream);
             }
         }
 
         for (const item of this.patterns.values()) {
             if (isChannelNameMatch(item[0], channelName)) {
-                add(item[1]);
+                addIfAccepted(item[1]);
             }
         }
 
@@ -148,15 +159,30 @@ export class EventStreamProducerService implements IEventStreamProducerService {
     }
 
     private registerStream(channelNamePattern: string, subscriptionId: string, res: Response, filter?: IEventStreamMessageFilter): IEventStream {
-        const send = (envelope: IMessageEnvelope) => {
-            if (!filter || filter(envelope.msg)) {
-                res.write(`data: ${JSON.stringify(envelope)}\n\n`);
+        const accepts = (message: IMessage) => {
+            try {
+                return !filter || filter(message) === true;
             }
-        }
+            catch (error) {
+                this.logger.logError({
+                    name: "event-stream-filter-error",
+                    channel: channelNamePattern,
+                    subscriptionId,
+                    messageId: message.id,
+                    "error.message": error instanceof Error ? error.message : String(error),
+                    "error.stack": error instanceof Error ? error.stack : undefined
+                });
+
+                return false;
+            }
+        };
+        const send = (envelope: IMessageEnvelope) => {
+            res.write(`data: ${JSON.stringify(envelope)}\n\n`);
+        };
 
         if (isChannelNamePattern(channelNamePattern)) {
             const id = this.nextId++;
-            const stream: IEventStream = { id, subscriptionId, send, close: () => this.patterns.delete(id) };
+            const stream: IEventStream = { id, subscriptionId, accepts, send, close: () => this.patterns.delete(id) };
             this.patterns.set(id, [channelNamePattern, stream]);
             return stream;
         }
@@ -171,6 +197,7 @@ export class EventStreamProducerService implements IEventStreamProducerService {
         const stream: IEventStream = {
             id,
             subscriptionId,
+            accepts,
             send,
             close: () => {
                 const items = this.streams.get(channelNamePattern);
