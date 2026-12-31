@@ -18,7 +18,7 @@
         "build:esm": "./node_modules/.bin/lerna run build:esm --stream",
         "clean": "./node_modules/.bin/lerna run clean --stream --parallel",
         "publish": "node ./scripts/publish.js https://registry.npmjs.org/",
-        "test": "./node_modules/.bin/jest --silent",
+        "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --silent",
         "test:integration": "./node_modules/.bin/jest --config ./scripts/jest.config.js"
     },
     "devDependencies": {
