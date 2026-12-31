@@ -30,23 +30,25 @@ describe("check of the oldest Node.js version", () => {
         write(`packages/${name}/dist/index.js`, code);
     }
 
-    function check() {
-        return new Promise<{ succeeded: boolean, output: string }>(done => execFile("yarn", ["run", "check"], { cwd: directory }, (error, stdout, stderr) => done({
+    function check(settings: NodeJS.ProcessEnv = {}, packageManager = "yarn") {
+        const env = { ...process.env, ...settings };
+
+        return new Promise<{ succeeded: boolean, output: string }>(done => execFile(packageManager, ["run", "check"], { cwd: directory, env }, (error, stdout, stderr) => done({
             succeeded: !error,
             output: stdout + stderr
         })));
     }
 
     test("when each package can be installed and loaded", async () => {
-        writePackage("unnamed");
-        writePackage("library", { node: ">=16", dependencies: { "@test/unnamed": "1.0.0", "url-join": "4.0.1" } });
-        writePackage("newer", { node: "^20.19.0 || >=22.12.0", code: "exports.value = class { static {} };" });
+        writePackage("unversioned");
+        writePackage("library", { node: ">=16", dependencies: { "@test/unversioned": "1.0.0", "url-join": "4.0.1" } });
+        writePackage("newer", { node: ">=22.12.0 || ^20.19.0", code: "exports.value = class { static {} };" });
 
         const { succeeded, output } = await check();
 
         expect(output).toContain("@test/library can be installed and loaded on Node.js 16.0.0");
         expect(output).toContain("@test/newer can be installed and loaded on Node.js 20.19.0");
-        expect(output).not.toContain("@test/unnamed");
+        expect(output).not.toContain("@test/unversioned");
         expect(succeeded).toBe(true);
     });
 
@@ -63,6 +65,25 @@ describe("check of the oldest Node.js version", () => {
         expect(output).toContain("::error::@test/dependent can't be installed on Node.js 16.0.0");
         expect(output).toContain("::error::@test/syntax can't be loaded on Node.js 16.0.0");
         expect(output).toContain("::error::@test/empty can't be loaded on Node.js 16.0.0");
+        expect(succeeded).toBe(false);
+    });
+
+    test("when whoever runs it has turned off Yarn's check of the Node.js version", async () => {
+        writePackage("newer", { node: ">=20" });
+        writePackage("dependent", { node: ">=16", dependencies: { "@test/newer": "1.0.0" } });
+
+        const { succeeded, output } = await check({ YARN_IGNORE_ENGINES: "true", npm_config_ignore_engines: "true" });
+
+        expect(output).toContain("::error::@test/dependent can't be installed on Node.js 16.0.0");
+        expect(succeeded).toBe(false);
+    });
+
+    test("when run with npm", async () => {
+        writePackage("library", { node: ">=16" });
+
+        const { succeeded, output } = await check({}, "npm");
+
+        expect(output).toContain("Run this check with Yarn");
         expect(succeeded).toBe(false);
     });
 

@@ -57,7 +57,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      # Builds and packs. The check downloads the older versions it tries the packages on.
+      # This Node.js builds and packs. The check downloads the ones it tries the packages on.
       - uses: actions/setup-node@v7
         with:
           node-version: 24
