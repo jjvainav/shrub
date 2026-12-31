@@ -66,7 +66,7 @@ The page needs an element with the id `app` for the component to mount to:
 
 A component from a `.vue` file works the same way. In a template, `$services` gives the service collection.
 
-A component has to be mounted or loading fails, and only one can be mounted. It is mounted after every module has been configured, so other modules can add to the app first.
+An app mounts exactly one component. It is mounted after every module has been configured, so other modules can add to the app first.
 
 ## Add to the Vue app from a module
 
@@ -98,6 +98,8 @@ Settings for this module go under the name `vue`:
 | `ssr` | Set to `true` on both the server and the client when the app is rendered on the server. |
 | `isServer` | Set to `true` on the server when `ssr` is on. The component isn't mounted, and `IVueAppService` gives the Vue app to render. |
 
+With the `CounterModule` from the first example:
+
 ```typescript
 import { ModuleLoader } from "@shrub/core";
 
@@ -109,7 +111,9 @@ ModuleLoader.load({
 
 ## Related packages
 
-- [vue-3-router](https://github.com/jjvainav/shrub/tree/master/packages/vue-3-router) lets each module add its own routes. It loads Vue, so a shell made with another framework needs the router for that framework instead.
+- [vue-3-router](https://github.com/jjvainav/shrub/tree/master/packages/vue-3-router) lets each module add its own routes.
 - [vue-3-i18n](https://github.com/jjvainav/shrub/tree/master/packages/vue-3-i18n) translates the app.
+
+Both load Vue, so an app made with another framework needs the router and translations for that framework instead.
 
 [The examples](https://github.com/jjvainav/shrub#where-to-go-next) include several Vue 3 apps, bundled with webpack.

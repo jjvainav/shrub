@@ -23,7 +23,7 @@ export interface IVueConfiguration {
     readonly isServer: boolean;
     /** Allows configuring the Vue application before the root component is mounted. */
     configure(callback: (app: App<Element>) => void): void;
-    /** Mounts a root Vue component. */
+    /** Mounts the root Vue component; an app has to mount exactly one. */
     mount(component: DefineComponent<{}, {}, any>, props?: RootProps | ((services: IServiceCollection) => RootProps)): void;
 }
 
@@ -115,7 +115,7 @@ export class VueModule implements IModule {
         await next();
 
         if (!this.component) {
-            throw new Error("VueModule is loaded, but no module mounted a Vue component. Call IVueConfiguration.mount in a module's configure or, in a shell made with another framework, use the packages for that framework.");
+            throw new Error("VueModule is loaded, but no module mounted a Vue component. Call IVueConfiguration.mount in a module's configure. If this isn't a Vue app, look for a module that depends on VueModule and use the one for your framework.");
         }
 
         const component = this.component;
