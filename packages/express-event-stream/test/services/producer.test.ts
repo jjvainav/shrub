@@ -1,14 +1,14 @@
 import { IServiceCollection } from "@shrub/core";
 import { controller, ExpressFactory, Route } from "@shrub/express";
 import { ILogEntry, ILoggingConfiguration, LogLevel } from "@shrub/logging";
-import { IMessageService } from "@shrub/messaging";
+import { IMessage, IMessageService } from "@shrub/messaging";
 import { NextFunction, Request, Response } from "express";
 import { IncomingMessage, ServerResponse } from "http";
 import { Socket } from "net";
 import { EventStreamChannel, ExpressEventStreamModule, IEventStreamMessageFilter, IExpressEventStreamConfiguration } from "../../src";
 import { IEventStreamProducerService } from "../../src/services/producer";
 
-interface ISubscribeOptions {
+interface IConsumerOptions {
     readonly channel?: string;
     readonly filter?: IEventStreamMessageFilter;
     readonly subscriptionId: string;
@@ -16,6 +16,7 @@ interface ISubscribeOptions {
 
 const isPublic: IEventStreamMessageFilter = message => message.data.isPublic;
 const refuseAll: IEventStreamMessageFilter = () => false;
+const regionError = new Error("No region.");
 
 async function setupTest() {
     const logs: ILogEntry[] = [];
@@ -36,9 +37,13 @@ async function setupTest() {
         app,
         logs,
         send: (data: any) => services.get(IMessageService).getProducer().send("orders", { data }),
-        subscribe: ({ channel = "orders", filter, subscriptionId }: ISubscribeOptions) => {
+        subscribe: ({ channel = "orders", filter, subscriptionId }: IConsumerOptions) => {
             const { received, req, res } = createRequest();
             const service = services.get(IEventStreamProducerService);
+
+            // express adds these to a response when it handles the request
+            res.status = () => res;
+            res.set = () => res;
             service.openStream(channel, subscriptionId, Object.assign(req, { context: {} }), res, filter);
             return { received };
         }
@@ -62,10 +67,6 @@ function createRequest(url = "/") {
         };
     });
 
-    // express adds these to a response when it handles the request
-    res.status = () => res;
-    res.set = () => res;
-
     return { opened, received, req, res };
 }
 
@@ -74,7 +75,7 @@ describe("producer service", () => {
         jest.restoreAllMocks();
     });
 
-    test("sends every message to a consumer without a filter", async () => {
+    test("sends a message to a consumer without a filter", async () => {
         const { send, subscribe } = await setupTest();
         const consumer = subscribe({ subscriptionId: "a" });
 
@@ -128,25 +129,28 @@ describe("producer service", () => {
 
     test("asks a filter once per message and uses its answer for every consumer", async () => {
         const { send, subscribe } = await setupTest();
-        let price: number | undefined;
-        const isPriceChanged: IEventStreamMessageFilter = message => {
-            const isChanged = message.data.price !== price;
-            price = message.data.price;
+        let lastPrice: number | undefined;
+        const isPriceChanged = jest.fn<boolean, [IMessage]>(message => {
+            const isChanged = message.data.price !== lastPrice;
+            lastPrice = message.data.price;
             return isChanged;
-        };
+        });
         const consumers = ["a", "b", "c"].map(subscriptionId => subscribe({ subscriptionId, filter: isPriceChanged }));
 
         await send({ price: 10 });
         await send({ price: 10 });
         await send({ price: 11 });
 
+        expect(isPriceChanged).toHaveBeenCalledTimes(3);
         for (const consumer of consumers) {
             expect(consumer.received).toEqual([{ price: 10 }, { price: 11 }]);
         }
     });
 
-    // the first and the last consumer refuse the message, and these values pick from both ends
-    test.each([0, 0.99])("sends a message to the consumer that accepts it when others share its subscription id (random: %d)", async random => {
+    test.each([
+        ["first", 0],
+        ["last", 0.99]
+    ])("sends a message to the consumer that accepts it when the %s one with its subscription id refuses it", async (_, random) => {
         jest.spyOn(Math, "random").mockReturnValue(random);
         const { send, subscribe } = await setupTest();
         const first = subscribe({ subscriptionId: "shared", filter: refuseAll });
@@ -179,18 +183,18 @@ describe("producer service", () => {
     });
 
     test.each<[string, () => any, string, any]>([
-        ["throws an error", () => { throw new Error("No region."); }, "No region.", expect.stringContaining("producer.test.ts")],
+        ["throws an error", () => { throw regionError; }, regionError.message, regionError.stack],
         ["throws a value that is not an error", () => { throw undefined; }, "undefined", undefined],
         ["returns a value other than true or false", () => 1, "Expected the filter to return true or false, but the type it returned was number.", expect.any(String)]
-    ])("logs one error and sends the message to the other consumers when a filter %s", async (_, answer, errorMessage, errorStack) => {
+    ])("logs one error and sends the message to the other consumers when a filter %s", async (_, getAnswer, errorMessage, errorStack) => {
         const { logs, send, subscribe } = await setupTest();
         let messageId: string | undefined;
-        const filter: IEventStreamMessageFilter = message => {
+        const needsRegion: IEventStreamMessageFilter = message => {
             messageId = message.id;
-            return answer();
+            return getAnswer();
         };
-        const failing = subscribe({ channel: "ord*", subscriptionId: "a", filter });
-        const failingShared = subscribe({ subscriptionId: "shared", filter });
+        const failing = subscribe({ channel: "ord*", subscriptionId: "a", filter: needsRegion });
+        const failingShared = subscribe({ subscriptionId: "shared", filter: needsRegion });
         const shared = subscribe({ subscriptionId: "shared" });
         const other = subscribe({ subscriptionId: "b" });
 
@@ -206,6 +210,7 @@ describe("producer service", () => {
             data: {
                 name: "event-stream-filter-error",
                 channel: "orders",
+                filter: "needsRegion",
                 messageId,
                 "error.message": errorMessage,
                 "error.stack": errorStack

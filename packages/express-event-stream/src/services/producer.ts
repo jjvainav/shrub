@@ -30,10 +30,10 @@ export interface IMessageEnvelope {
 }
 
 /** 
- * Decides which messages the consumers of an event stream channel get; a message is only sent to them when the filter
- * returns true. The filter is asked once per message, however many consumers there are. If it throws, or returns anything
- * other than true or false, the message is not sent to them and the error is logged. When consumers share a subscription id,
- * a message is sent to one of those that accept it.
+ * Decides which messages the consumers of an endpoint get; a message is only sent to them when the filter returns true.
+ * The filter is asked once per message, however many consumers there are. If it throws, or returns anything other than
+ * true or false, the message is not sent to them and the error is logged. When consumers share a subscription id, a
+ * message is sent to one of those that accept it.
  */
 export interface IEventStreamMessageFilter {
     (message: IMessage): boolean;
@@ -122,20 +122,20 @@ export class EventStreamProducerService implements IEventStreamProducerService {
         };
         const subscriptions = new Map<string, IEventStream[]>();
         const answers = new Map<IEventStreamMessageFilter, boolean>();
-        const accepts = (filter: IEventStreamMessageFilter) => {
+        const isAcceptedBy = (filter: IEventStreamMessageFilter) => {
             const answer = answers.get(filter) ?? this.invokeFilter(filter, channelName, message);
             answers.set(filter, answer);
             return answer;
         };
         const addIfAccepted = (stream: IEventStream) => {
-            if (stream.filter && !accepts(stream.filter)) {
+            if (stream.filter && !isAcceptedBy(stream.filter)) {
                 return;
             }
 
             const streams = subscriptions.get(stream.subscriptionId) || [];
             subscriptions.set(stream.subscriptionId, streams);
             streams.push(stream);
-        }
+        };
 
         const items = this.streams.get(channelName);
         if (items) {
@@ -158,7 +158,6 @@ export class EventStreamProducerService implements IEventStreamProducerService {
                 continue;
             }
 
-            // randomly choose a subscription to send the message to
             const stream = item[Math.floor(Math.random() * item.length)];
             stream.send(envelope);
         }
@@ -177,6 +176,7 @@ export class EventStreamProducerService implements IEventStreamProducerService {
             this.logger.logError({
                 name: "event-stream-filter-error",
                 channel: channelName,
+                filter: filter.name || undefined,
                 messageId: message.id,
                 "error.message": error instanceof Error ? error.message : String(error),
                 "error.stack": error instanceof Error ? error.stack : undefined
