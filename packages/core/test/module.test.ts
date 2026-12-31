@@ -61,6 +61,49 @@ describe("module loader", () => {
         expect(c).toBe(instance);
     });     
 
+    test("preserves non-plain values when loading module settings", async () => {
+        class Store {
+            save() {}
+        }
+        const date = new Date(0);
+        const store = new Store();
+        const lookup = new Map([["key", 1]]);
+        const reports: IModule = {
+            name: "reports",
+            configure({ settings }) {
+                expect(settings.date).toBe(date);
+                expect(settings.title).toBeNull();
+                expect(settings.store).toBe(store);
+                expect(settings.lookup).toBe(lookup);
+            }
+        };
+
+        await ModuleLoader.load({
+            modules: [reports],
+            settings: { reports: { date, title: null, store, lookup } }
+        });
+    });
+
+    test("merges only plain settings and replaces values across types", async () => {
+        const previous = new Date(0);
+        const reports: IModule = {
+            name: "reports",
+            configure({ settings }) {
+                expect(settings.title).toBeNull();
+                expect(settings.filters).toEqual({ first: 1, second: 2 });
+                expect(settings.limit).toEqual({ count: 5 });
+                expect(settings.date).toEqual({ year: 2026 });
+                expect(settings.color).toBe("blue");
+            }
+        };
+
+        await ModuleLoader.useModules([reports])
+            .useSettings({ reports: { title: "old", filters: { first: 1 }, limit: 2, date: previous, color: "blue" } })
+            .useSettings({ reports: { title: null, filters: { second: 2 }, limit: { count: 5 }, date: { year: 2026 }, color: undefined } })
+            .load();
+        expect(previous).not.toHaveProperty("year");
+    });
+
     test("load module that binds options to its settings", async () => {
         const modules = await ModuleLoader
             .useModules([BindSettingsModule])

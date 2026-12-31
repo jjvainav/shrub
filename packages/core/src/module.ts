@@ -356,25 +356,26 @@ export class ModuleLoader {
     }
 
     private merge(source: any, target: any): any {
-        if (this.isObject(source) && this.isObject(target)) {
-            for (const key in source) {
-                if (source[key] === undefined) {
-                    // do not merge if the source value is undefined
-                    continue;
-                }
-    
-                target = { 
-                    ...target,
-                    [key]: this.isObject(source[key]) ? this.merge(source[key], target[key] || {}) : source[key] 
-                };
+        if (!this.isPlainObject(source)) {
+            return source;
+        }
+
+        let result = this.isPlainObject(target) ? target : {};
+        for (const key of Object.keys(source)) {
+            const value = source[key];
+            if (value !== undefined) {
+                result = { ...result, [key]: this.merge(value, result[key]) };
             }
         }
-    
-        return target;
+        return result;
     }
-    
-    private isObject(obj: any): boolean {
-        return typeof obj === "object" && !Array.isArray(obj);
+
+    private isPlainObject(value: any): boolean {
+        if (value === null || typeof value !== "object") {
+            return false;
+        }
+        const prototype = Object.getPrototypeOf(value);
+        return prototype === Object.prototype || prototype === null;
     }
 
     private isModule(obj: any): obj is IModule {
