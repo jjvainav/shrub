@@ -24,26 +24,27 @@ describe("queue adapter whitelist", () => {
         expect(isQueueNameMatch("foo:*:1", "foo:bar:*")).toBe(false);
         expect(isQueueNameMatch("foo:*", "foo:*:*")).toBe(true);
         expect(isQueueNameMatch("*", "foo")).toBe(true);
+        expect(isQueueNameMatch("f**o", "foo")).toBe(true);
     });
 
     test("verify the text before the first and after the last wildcard is matched at the start and end", () => {
         expect(isQueueNameMatch("foo:*", "bar:foo:1")).toBe(false);
         expect(isQueueNameMatch("*:foo", "1:foo:bar")).toBe(false);
+        expect(isQueueNameMatch("*foo", "foo:foo")).toBe(true);
     });
 
-    test("verify the text between wildcards is matched in order and without overlapping", () => {
+    test("verify the text around the wildcards is matched in order and without overlapping", () => {
         expect(isQueueNameMatch("*foo*bar*", "a:foo:b:bar:c")).toBe(true);
         expect(isQueueNameMatch("*foo*bar*", "a:bar:b:foo:c")).toBe(false);
+        expect(isQueueNameMatch("*foo*bar*", "foo:bar:foo")).toBe(true);
         expect(isQueueNameMatch("*foo*foo*", "foo")).toBe(false);
         expect(isQueueNameMatch("fo*oo", "foo")).toBe(false);
         expect(isQueueNameMatch("*foo*o", "foo")).toBe(false);
-        expect(isQueueNameMatch("*foo", "foo:foo")).toBe(true);
-        expect(isQueueNameMatch("f**o", "foo")).toBe(true);
     });
 
     test("verify only the wildcard has a special meaning in a pattern", () => {
         expect(isQueueNameMatch("f.o", "foo")).toBe(false);
-        expect(isQueueNameMatch("f.o*", "f.o:bar")).toBe(true);
+        expect(isQueueNameMatch("f.o*", "foo:bar")).toBe(false);
         expect(isQueueNameMatch("[a-z]+*$", "[a-z]+:$")).toBe(true);
     });
 
@@ -58,7 +59,7 @@ describe("queue adapter whitelist", () => {
         expect(isQueueNameMatch("*bar*", `foo${lineBreak}bar`)).toBe(false);
         expect(isQueueNameMatch("foo*bar", `foo${lineBreak}bar`)).toBe(false);
         expect(isQueueNameMatch(`foo${lineBreak}bar`, `foo${lineBreak}bar`)).toBe(true);
-        expect(isQueueNameMatch(`f*${lineBreak}*r`, `foo${lineBreak}bar`)).toBe(true);
+        expect(isQueueNameMatch(`foo${lineBreak}*${lineBreak}*${lineBreak}bar`, `foo${lineBreak}1${lineBreak}2${lineBreak}bar`)).toBe(true);
     });
 
     test("verify matching is fast when a pattern has many wildcards", () => {

@@ -3,29 +3,29 @@
  * Currently, channel name patterns only support wildcard (*), which matches any text without a line break.
  */
 export function isChannelNameMatch(channelNamePattern: string, channelName: string): boolean {
-    const [first, ...middle] = channelNamePattern.split("*");
-    const last = middle.pop();
-    if (last === undefined) {
+    if (!isChannelNamePattern(channelNamePattern)) {
         return channelName === channelNamePattern;
     }
 
-    const lastStart = channelName.length - last.length;
-    if (!channelName.startsWith(first) || !channelName.endsWith(last)) {
+    const parts = channelNamePattern.split("*");
+    const first = parts[0];
+    const last = parts[parts.length - 1];
+    if (channelName.length < first.length + last.length || !channelName.startsWith(first) || !channelName.endsWith(last)) {
         return false;
     }
 
-    let position = first.length;
-    for (const text of middle) {
-        // the first place the text is found leaves the most room for the rest, so no other place needs to be tried
-        const index = channelName.indexOf(text, position);
-        if (index === -1 || hasLineBreak(channelName.slice(position, index))) {
+    let rest = channelName.slice(first.length, channelName.length - last.length);
+    for (const part of parts.slice(1, -1)) {
+        // a later place would leave this wildcard more to match and the rest less room, so only the first is tried
+        const index = rest.indexOf(part);
+        if (index === -1 || hasLineBreak(rest.slice(0, index))) {
             return false;
         }
 
-        position = index + text.length;
+        rest = rest.slice(index + part.length);
     }
 
-    return position <= lastStart && !hasLineBreak(channelName.slice(position, lastStart));
+    return !hasLineBreak(rest);
 }
 
 /** Returns true if the provided channel name is a pattern containing one or more wildcards. */
@@ -43,7 +43,7 @@ function hasLineBreak(text: string): boolean {
     return /[\n\r\u2028\u2029]/.test(text);
 }
 
-/** Utlity class for managing and matching a set of channel names and patterns. */
+/** Utility class for managing and matching a set of channel names and patterns. */
 export class ChannelWhitelist {
     private readonly patterns: string[] = [];
     private readonly channels = new Set<string>();

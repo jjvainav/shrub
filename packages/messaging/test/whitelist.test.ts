@@ -24,26 +24,27 @@ describe("channel whitelist", () => {
         expect(isChannelNameMatch("foo:*:1", "foo:bar:*")).toBe(false);
         expect(isChannelNameMatch("foo:*", "foo:*:*")).toBe(true);
         expect(isChannelNameMatch("*", "foo")).toBe(true);
+        expect(isChannelNameMatch("f**o", "foo")).toBe(true);
     });
 
     test("verify the text before the first and after the last wildcard is matched at the start and end", () => {
         expect(isChannelNameMatch("foo:*", "bar:foo:1")).toBe(false);
         expect(isChannelNameMatch("*:foo", "1:foo:bar")).toBe(false);
+        expect(isChannelNameMatch("*foo", "foo:foo")).toBe(true);
     });
 
-    test("verify the text between wildcards is matched in order and without overlapping", () => {
+    test("verify the text around the wildcards is matched in order and without overlapping", () => {
         expect(isChannelNameMatch("*foo*bar*", "a:foo:b:bar:c")).toBe(true);
         expect(isChannelNameMatch("*foo*bar*", "a:bar:b:foo:c")).toBe(false);
+        expect(isChannelNameMatch("*foo*bar*", "foo:bar:foo")).toBe(true);
         expect(isChannelNameMatch("*foo*foo*", "foo")).toBe(false);
         expect(isChannelNameMatch("fo*oo", "foo")).toBe(false);
         expect(isChannelNameMatch("*foo*o", "foo")).toBe(false);
-        expect(isChannelNameMatch("*foo", "foo:foo")).toBe(true);
-        expect(isChannelNameMatch("f**o", "foo")).toBe(true);
     });
 
     test("verify only the wildcard has a special meaning in a pattern", () => {
         expect(isChannelNameMatch("f.o", "foo")).toBe(false);
-        expect(isChannelNameMatch("f.o*", "f.o:bar")).toBe(true);
+        expect(isChannelNameMatch("f.o*", "foo:bar")).toBe(false);
         expect(isChannelNameMatch("[a-z]+*$", "[a-z]+:$")).toBe(true);
     });
 
@@ -58,7 +59,7 @@ describe("channel whitelist", () => {
         expect(isChannelNameMatch("*bar*", `foo${lineBreak}bar`)).toBe(false);
         expect(isChannelNameMatch("foo*bar", `foo${lineBreak}bar`)).toBe(false);
         expect(isChannelNameMatch(`foo${lineBreak}bar`, `foo${lineBreak}bar`)).toBe(true);
-        expect(isChannelNameMatch(`f*${lineBreak}*r`, `foo${lineBreak}bar`)).toBe(true);
+        expect(isChannelNameMatch(`foo${lineBreak}*${lineBreak}*${lineBreak}bar`, `foo${lineBreak}1${lineBreak}2${lineBreak}bar`)).toBe(true);
     });
 
     test("verify matching is fast when a pattern has many wildcards", () => {

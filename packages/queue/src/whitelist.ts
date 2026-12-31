@@ -3,29 +3,29 @@
  * Currently, queue name patterns only support wildcard (*), which matches any text without a line break.
  */
 export function isQueueNameMatch(queueNamePattern: string, queueName: string): boolean {
-    const [first, ...middle] = queueNamePattern.split("*");
-    const last = middle.pop();
-    if (last === undefined) {
+    if (!isQueueNamePattern(queueNamePattern)) {
         return queueName === queueNamePattern;
     }
 
-    const lastStart = queueName.length - last.length;
-    if (!queueName.startsWith(first) || !queueName.endsWith(last)) {
+    const parts = queueNamePattern.split("*");
+    const first = parts[0];
+    const last = parts[parts.length - 1];
+    if (queueName.length < first.length + last.length || !queueName.startsWith(first) || !queueName.endsWith(last)) {
         return false;
     }
 
-    let position = first.length;
-    for (const text of middle) {
-        // the first place the text is found leaves the most room for the rest, so no other place needs to be tried
-        const index = queueName.indexOf(text, position);
-        if (index === -1 || hasLineBreak(queueName.slice(position, index))) {
+    let rest = queueName.slice(first.length, queueName.length - last.length);
+    for (const part of parts.slice(1, -1)) {
+        // a later place would leave this wildcard more to match and the rest less room, so only the first is tried
+        const index = rest.indexOf(part);
+        if (index === -1 || hasLineBreak(rest.slice(0, index))) {
             return false;
         }
 
-        position = index + text.length;
+        rest = rest.slice(index + part.length);
     }
 
-    return position <= lastStart && !hasLineBreak(queueName.slice(position, lastStart));
+    return !hasLineBreak(rest);
 }
 
 /** Returns true if the provided queue name is a pattern containing one or more wildcards. */
@@ -43,7 +43,7 @@ function hasLineBreak(text: string): boolean {
     return /[\n\r\u2028\u2029]/.test(text);
 }
 
-/** Utlity class for managing and matching a set of queue names and patterns for queue adapters. */
+/** Utility class for managing and matching a set of queue names and patterns for queue adapters. */
 export class QueueAdapterWhitelist {
     private readonly patterns: string[] = [];
     private readonly queues = new Set<string>();
@@ -54,7 +54,7 @@ export class QueueAdapterWhitelist {
     }
 
     add(queueNamePattern: string): void {
-        //note: this will only add the pattern if it is not already covered by another pattern/channel
+        //note: this will only add the pattern if it is not already covered by another pattern/queue
 
         if (!this.allowAll) {
             queueNamePattern = this.normalizePattern(queueNamePattern);
