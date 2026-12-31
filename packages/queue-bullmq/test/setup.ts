@@ -1,6 +1,9 @@
 import { ModuleLoader } from "@shrub/core";
 import { IQueueService } from "@shrub/queue";
+import IORedis from "ioredis";
 import { IQueueBullMQConfiguration, IQueueBullMQOptions, QueueBullMQModule } from "../src/module";
+
+export const redisConnection = { host: "localhost", port: 6379 };
 
 export interface ITestContext {
     readonly done: () => Promise<void>;
@@ -13,10 +16,7 @@ export function setup(options?: Partial<IQueueBullMQOptions>): Promise<ITestCont
         dependencies: [QueueBullMQModule],
         configure: ({ config }) => {
             config.get(IQueueBullMQConfiguration).useQueue({                
-                connection: options && options.connection || {
-                    host: "localhost",
-                    port: 6379
-                },
+                connection: options && options.connection || redisConnection,
                 enableEvents: true,
                 queueNamePatterns: options && options.queueNamePatterns
             });
@@ -26,4 +26,29 @@ export function setup(options?: Partial<IQueueBullMQOptions>): Promise<ITestCont
         done: () => collection.dispose(),
         queueService: collection.services.get(IQueueService) 
     }));
+}
+
+/** Without Redis the queues keep trying to connect, so each test would time out without saying why. */
+export async function verifyRedisConnection(): Promise<void> {
+    const client = new IORedis({
+        ...redisConnection,
+        commandTimeout: 2000,
+        connectTimeout: 2000,
+        enableReadyCheck: false,
+        lazyConnect: true,
+        retryStrategy: () => null
+    });
+
+    // a failed connection gives its reason here, and connect() only says that the connection is closed
+    let connectionError: Error | undefined;
+    client.on("error", error => connectionError = error);
+
+    try {
+        await client.connect();
+        await client.ping().finally(() => client.disconnect());
+    }
+    catch (error) {
+        const reason = connectionError || <Error>error;
+        throw new Error(`The queue-bullmq tests need Redis on ${redisConnection.host}:${redisConnection.port}, and connecting to it failed: ${reason.message}`);
+    }
 }

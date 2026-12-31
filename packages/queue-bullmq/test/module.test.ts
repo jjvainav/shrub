@@ -1,6 +1,6 @@
 import { IJob, IQueue, IWorkerOptions } from "@shrub/queue";
 import createId from "@sprig/unique-id";
-import { ITestContext, setup } from "./setup";
+import { ITestContext, setup, verifyRedisConnection } from "./setup";
 import { delay, removeAllQueueData, waitUntil } from "./utils";
 
 /** Holds the running jobs until the worker has been asked to close, so the result doesn't depend on how fast jobs are added. */
@@ -48,12 +48,19 @@ describe("module", () => {
     let context: ITestContext;
     let queue: IQueue;
 
+    beforeAll(verifyRedisConnection);
+
     beforeEach(async () => {
         context = await setup();
         queue = context.queueService.getQueue("test-queue-" + createId());
     });
 
     afterEach(async () => {
+        // Jest gets here without a queue when Redis can't be reached
+        if (!queue) {
+            return;
+        }
+
         await queue.close();
         await context.done();
         await removeAllQueueData(queue.name);

@@ -1,11 +1,12 @@
 import IORedis from "ioredis";
+import { redisConnection } from "./setup";
 
 export function delay(ms: number): Promise<void> {
     return new Promise(resolve => setTimeout(resolve, ms));
 }
 
 export async function removeAllQueueData(queueName: string): Promise<void> {
-    const client = new IORedis();
+    const client = new IORedis(redisConnection);
     const pattern = `bull:${queueName}:*`;
     return new Promise<void>((resolve, reject) => {
         const stream = client.scanStream({ match: pattern });
