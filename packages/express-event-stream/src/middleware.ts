@@ -4,6 +4,7 @@ import { EventEmitter, IEvent } from "@sprig/event-emitter";
 import { Request, RequestHandler, Response } from "express";
 import { PathParams } from "express-serve-static-core";
 import { IEventStreamMessageFilter, IEventStreamProducerService } from "./services/producer";
+import { onceClosed } from "./utils";
 
 declare module "@shrub/express/dist/request-context" {
     interface IRequestContext {
@@ -16,21 +17,21 @@ declare module "@shrub/express/dist/request-context" {
 
 /** Provides access to the currently opened event stream. */
 export interface IEventStream {
-    /** Raised when the event stream has closed. */
+    /** Raised once when the event stream has closed. A stream can close right after it opens, so add the handler before opening it, or right after without awaiting anything. */
     readonly onClose: IEvent;
     /** Raised when the event stream has opened. */
     readonly onOpen: IEvent;
     /** Gets whether or not the event-stream is currently open. */
     isOpen(): boolean;
-    /** Opens the event stream. */
+    /** Opens the event stream, unless it has been opened before; a stream whose client has disconnected closes right after it opens. */
     open(): void;
-    /** Sends data to the current stream. */
+    /** Sends data to the current stream; data is kept until the stream opens and dropped once it has closed. */
     send(data: any): void;
 }
 
 /** Provides access to the subscribed consumer channel. */
 export interface IEventStreamChannel {
-    /** Raised when the consumer has unsubscribed and the event-stream has closed. */
+    /** Raised once when the consumer has unsubscribed and the event-stream has closed. A stream can close right after it opens, so add the handler before opening it, or right after without awaiting anything. */
     readonly onClose: IEvent;
     /** Raised when the consumer has subscribed. */
     readonly onOpen: IEvent;
@@ -40,7 +41,7 @@ export interface IEventStreamChannel {
     readonly subscriptionId: string;
     /** Gets whether or not the event-stream is currently open. */
     isOpen(): boolean;
-    /** Subscribe to the consumer channel. */
+    /** Subscribe to the consumer channel, unless it has been opened before; a channel whose consumer has disconnected closes right after it opens. */
     open(): void;
 }
 
@@ -59,6 +60,8 @@ export interface IEventStreamChannelOptions {
     readonly handlers?: RequestHandler[];
 }
 
+type StreamState = "unopened" | "open" | "closed";
+
 /** 
  * A controller function decorator that will open an event-stream with the requesting client. The server
  * can interact with the client via the req.context.eventStream objects that will be injected for the route.
@@ -72,13 +75,11 @@ export function EventStream(path: PathParams, ...handlers: RequestHandler[]): (t
         req.context.eventStream = eventStream;
 
         handler(req, res, (err?: any) => {
-            if (!err && !eventStream.isOpen()) {
-                eventStream.open();
-            }
-
             if (err) {
-                // only invoke next if there is an error
                 next(err);
+            }
+            else {
+                eventStream.open();
             }
         });
     }));
@@ -125,13 +126,11 @@ export function EventStreamChannel(path: PathParams, arg?: IEventStreamChannelPa
             req.context.eventStreamChannel = eventStreamChannel;
             
             handler(req, res, (err?: any) => {
-                if (!err && !eventStreamChannel.isOpen()) {
-                    eventStreamChannel.open();
-                }
-    
                 if (err) {
-                    // only invoke next if there is an error
                     next(err);
+                }
+                else {
+                    eventStreamChannel.open();
                 }
             });
         });
@@ -172,7 +171,7 @@ class EventStreamImplementation implements IEventStream {
     private readonly _close = new EventEmitter("event-stream-close");
     private readonly _open = new EventEmitter("event-stream-open");
     private pending: any[] = [];
-    private _isOpen = false;
+    private state: StreamState = "unopened";
 
     constructor(
         private readonly req: Request, 
@@ -188,11 +187,11 @@ class EventStreamImplementation implements IEventStream {
     }
 
     isOpen(): boolean {
-        return this._isOpen;
+        return this.state === "open";
     }
 
     open(): void {
-        if (!this._isOpen) {
+        if (this.state === "unopened") {
             this.res.status(200).set({
                 "connection": "keep-alive",
                 "cache-control": "no-cache",
@@ -203,14 +202,13 @@ class EventStreamImplementation implements IEventStream {
             this.req.socket.setNoDelay(true);
             this.req.socket.setTimeout(0);
 
-            this.req.on("close", () => {
-                this._isOpen = false;
+            this.state = "open";
+            onceClosed(this.req, this.res, () => {
+                this.state = "closed";
                 this._close.emit();
             });
             
             this.res.write(":go\n\n");
-
-            this._isOpen = true;
             this._open.emit();
 
             this.pending.forEach(data => this.send(data));
@@ -219,10 +217,10 @@ class EventStreamImplementation implements IEventStream {
     }
 
     send(data: any): void {
-        if (this._isOpen) {
+        if (this.state === "open") {
             this.res.write(`data: ${JSON.stringify(data)}\n\n`);
         }
-        else {
+        else if (this.state === "unopened") {
             this.pending.push(data);
         }
     }
@@ -231,7 +229,7 @@ class EventStreamImplementation implements IEventStream {
 class EventStreamChannelImplementation implements IEventStreamChannel {
     private readonly _close = new EventEmitter("event-stream-close");
     private readonly _open = new EventEmitter("event-stream-open");
-    private _isOpen = false;
+    private state: StreamState = "unopened";
 
     constructor(
         private readonly service: IEventStreamProducerService,
@@ -251,18 +249,18 @@ class EventStreamChannelImplementation implements IEventStreamChannel {
     }
 
     isOpen(): boolean {
-        return this._isOpen;
+        return this.state === "open";
     }
 
     open(): void {
-        if (!this._isOpen) {
+        if (this.state === "unopened") {
             const connection = this.service.openStream(this.channelNamePattern, this.subscriptionId, this.req, this.res, this.filter);
+            this.state = "open";
             connection.onClose(() => {
-                this._isOpen = false;
+                this.state = "closed";
                 this._close.emit();
             });
 
-            this._isOpen = true;
             this._open.emit();
         }
     }
