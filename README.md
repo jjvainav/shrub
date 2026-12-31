@@ -209,7 +209,15 @@ yarn build
 ```
 
 ```bash
+yarn build:esm
+```
+
+```bash
 yarn test
+```
+
+```bash
+yarn test:integration
 ```
 
 Build before testing, since the packages use each other's built code.
