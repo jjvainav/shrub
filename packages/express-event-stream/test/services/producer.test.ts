@@ -20,7 +20,7 @@ const regionError = new Error("No region.");
 
 /** Creates a request that captures the data of each message a producer sends to its consumer. */
 function createConsumerRequest(options: IRequestOptions = {}) {
-    return createRequest({ ...options, toReceived: envelope => envelope.msg.data });
+    return createRequest(options, envelope => envelope.msg.data);
 }
 
 async function setupTest() {

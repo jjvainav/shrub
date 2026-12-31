@@ -17,7 +17,7 @@ declare module "@shrub/express/dist/request-context" {
 
 /** Provides access to the currently opened event stream. */
 export interface IEventStream {
-    /** Raised when the event stream has closed. */
+    /** Raised once when the event stream has closed. A stream can close right after it opens, so add the handler before opening it, or right after without awaiting anything. */
     readonly onClose: IEvent;
     /** Raised when the event stream has opened. */
     readonly onOpen: IEvent;
@@ -31,7 +31,7 @@ export interface IEventStream {
 
 /** Provides access to the subscribed consumer channel. */
 export interface IEventStreamChannel {
-    /** Raised when the consumer has unsubscribed and the event-stream has closed. */
+    /** Raised once when the consumer has unsubscribed and the event-stream has closed. A stream can close right after it opens, so add the handler before opening it, or right after without awaiting anything. */
     readonly onClose: IEvent;
     /** Raised when the consumer has subscribed. */
     readonly onOpen: IEvent;
@@ -41,7 +41,7 @@ export interface IEventStreamChannel {
     readonly subscriptionId: string;
     /** Gets whether or not the event-stream is currently open. */
     isOpen(): boolean;
-    /** Subscribe to the consumer channel, unless it has been opened before; a channel whose client has disconnected closes right after it opens. */
+    /** Subscribe to the consumer channel, unless it has been opened before; a channel whose consumer has disconnected closes right after it opens. */
     open(): void;
 }
 
@@ -73,13 +73,11 @@ export function EventStream(path: PathParams, ...handlers: RequestHandler[]): (t
         req.context.eventStream = eventStream;
 
         handler(req, res, (err?: any) => {
-            if (!err) {
-                eventStream.open();
-            }
-
             if (err) {
-                // only invoke next if there is an error
                 next(err);
+            }
+            else {
+                eventStream.open();
             }
         });
     }));
@@ -126,13 +124,11 @@ export function EventStreamChannel(path: PathParams, arg?: IEventStreamChannelPa
             req.context.eventStreamChannel = eventStreamChannel;
             
             handler(req, res, (err?: any) => {
-                if (!err) {
-                    eventStreamChannel.open();
-                }
-    
                 if (err) {
-                    // only invoke next if there is an error
                     next(err);
+                }
+                else {
+                    eventStreamChannel.open();
                 }
             });
         });
@@ -206,14 +202,13 @@ class EventStreamImplementation implements IEventStream {
             this.req.socket.setNoDelay(true);
             this.req.socket.setTimeout(0);
 
+            this.state = "open";
             onceClosed(this.req, this.res, () => {
                 this.state = "closed";
                 this._close.emit();
             });
             
             this.res.write(":go\n\n");
-
-            this.state = "open";
             this._open.emit();
 
             this.pending.forEach(data => this.send(data));
@@ -260,12 +255,12 @@ class EventStreamChannelImplementation implements IEventStreamChannel {
     open(): void {
         if (this.state === "unopened") {
             const connection = this.service.openStream(this.channelNamePattern, this.subscriptionId, this.req, this.res, this.filter);
+            this.state = "open";
             connection.onClose(() => {
                 this.state = "closed";
                 this._close.emit();
             });
 
-            this.state = "open";
             this._open.emit();
         }
     }
