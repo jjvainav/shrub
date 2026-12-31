@@ -1,4 +1,4 @@
-# Kept the same as build-and-test.yml in sprig, apart from Redis and the ES module build.
+# Kept the same as build-and-test.yml in sprig, apart from Redis, the ES module build and the oldest-node job.
 name: Build and test
 
 on:
@@ -48,3 +48,20 @@ jobs:
       - run: yarn build:esm
       - run: yarn test
       - run: yarn test:integration
+
+  oldest-node:
+    name: Install and load on the oldest Node
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # This Node.js builds and packs. The check downloads the ones it tries the packages on.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: yarn install --frozen-lockfile
+      - run: yarn build
+      - run: yarn build:esm
+      - run: yarn check:oldest-node

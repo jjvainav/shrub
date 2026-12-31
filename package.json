@@ -16,6 +16,7 @@
         "bootstrap": "yarn install",
         "build": "./node_modules/.bin/lerna run build --stream",
         "build:esm": "./node_modules/.bin/lerna run build:esm --stream",
+        "check:oldest-node": "node ./scripts/check-oldest-node.js",
         "clean": "./node_modules/.bin/lerna run clean --stream --parallel",
         "publish": "node ./scripts/publish.js https://registry.npmjs.org/",
         "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --silent",
