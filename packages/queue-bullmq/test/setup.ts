@@ -3,11 +3,12 @@ import { IQueueService } from "@shrub/queue";
 import IORedis from "ioredis";
 import { IQueueBullMQConfiguration, IQueueBullMQOptions, QueueBullMQModule } from "../src/module";
 
-export const redisConnection = { host: "localhost", port: 6379 };
+const redisConnection = { host: "localhost", port: 6379 };
 
 export interface ITestContext {
     readonly done: () => Promise<void>;
     readonly queueService: IQueueService;
+    readonly removeAllQueueData: (queueName: string) => Promise<void>;
 }
 
 export function setup(options?: Partial<IQueueBullMQOptions>): Promise<ITestContext> {
@@ -24,7 +25,8 @@ export function setup(options?: Partial<IQueueBullMQOptions>): Promise<ITestCont
     }])
     .then(collection => ({ 
         done: () => collection.dispose(),
-        queueService: collection.services.get(IQueueService) 
+        queueService: collection.services.get(IQueueService),
+        removeAllQueueData
     }));
 }
 
@@ -52,4 +54,26 @@ export async function verifyRedisConnection(): Promise<void> {
         const reason = connectionError || <Error>error;
         throw new Error(`The queue-bullmq tests need Redis on ${redisConnection.host}:${redisConnection.port}, and checking it failed: ${reason.message}`);
     }
+}
+
+async function removeAllQueueData(queueName: string): Promise<void> {
+    const client = new IORedis(redisConnection);
+    const pattern = `bull:${queueName}:*`;
+    return new Promise<void>((resolve, reject) => {
+        const stream = client.scanStream({ match: pattern });
+        stream.on("data", async (keys: string[]) => {
+            if (keys.length) {
+                const pipeline = client.pipeline();
+                keys.forEach(key => pipeline.del(key));
+                pipeline.exec().catch(error => reject(error));
+            }
+        });
+        stream.on("end", () => resolve());
+        stream.on("error", error => reject(error));
+    })
+    .then(async () => { await client.quit() })
+    .catch(async err => {
+        await client.quit();
+        throw err;
+    });
 }

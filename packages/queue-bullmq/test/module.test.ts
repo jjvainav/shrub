@@ -1,7 +1,7 @@
 import { IJob, IQueue, IWorkerOptions } from "@shrub/queue";
 import createId from "@sprig/unique-id";
 import { ITestContext, setup, verifyRedisConnection } from "./setup";
-import { delay, removeAllQueueData, waitUntil } from "./utils";
+import { delay, waitUntil } from "./utils";
 
 /** Holds the running jobs until the worker has been asked to close, so the result doesn't depend on how fast jobs are added. */
 async function closeWorkerWithRunningJobs(queue: IQueue, jobValues: number[], { callback, concurrency }: Required<IWorkerOptions>) {
@@ -63,7 +63,7 @@ describe("module", () => {
 
         await queue.close();
         await context.done();
-        await removeAllQueueData(queue.name);
+        await context.removeAllQueueData(queue.name);
     });
 
     test("queue simple job before starting worker", async () => {
