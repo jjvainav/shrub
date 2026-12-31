@@ -2,15 +2,15 @@ import { Request, Response } from "express";
 import { IncomingMessage, ServerResponse } from "http";
 import { Socket } from "net";
 
-/** Waits for a close, which a stream raises after the call that caused it has returned. */
-export function settle(): Promise<void> {
-    return new Promise(resolve => setImmediate(resolve));
-}
-
 export interface IRequestOptions {
     /** Whether the response waits behind another one on its connection. */
     readonly isQueued?: boolean;
     readonly url?: string;
+}
+
+/** Waits for a close, which a stream raises after the call that caused it has returned. */
+export function settle(): Promise<void> {
+    return new Promise(resolve => setImmediate(resolve));
 }
 
 /** Creates a request that isn't sent over the network and captures what toReceived returns for each data line written to its response. */

@@ -5,7 +5,7 @@ import { ISpan } from "@shrub/tracing";
 import { EventEmitter, IEvent } from "@sprig/event-emitter";
 import createId from "@sprig/unique-id";
 import { Request, Response } from "express";
-import { onceClosed } from "../once-closed";
+import { onceClosed } from "../utils";
 
 /** @internal Manages event-stream producers for the module. */
 export interface IEventStreamProducerService {

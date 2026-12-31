@@ -3,8 +3,8 @@ import { isChannelNameMatch } from "@shrub/messaging";
 import { EventEmitter, IEvent } from "@sprig/event-emitter";
 import { Request, RequestHandler, Response } from "express";
 import { PathParams } from "express-serve-static-core";
-import { onceClosed } from "./once-closed";
 import { IEventStreamMessageFilter, IEventStreamProducerService } from "./services/producer";
+import { onceClosed } from "./utils";
 
 declare module "@shrub/express/dist/request-context" {
     interface IRequestContext {
@@ -59,6 +59,8 @@ export interface IEventStreamChannelOptions {
     /** A set of request handlers to execute before the event-stream request handler. */
     readonly handlers?: RequestHandler[];
 }
+
+type StreamState = "unopened" | "open" | "closed";
 
 /** 
  * A controller function decorator that will open an event-stream with the requesting client. The server
@@ -164,8 +166,6 @@ export const validateConsumerParams: (producerChannelPattern: string | undefined
 
     onValid(channel, subscriptionId);
 };
-
-type StreamState = "unopened" | "open" | "closed";
 
 class EventStreamImplementation implements IEventStream {
     private readonly _close = new EventEmitter("event-stream-close");
