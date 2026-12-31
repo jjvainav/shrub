@@ -94,8 +94,9 @@ class EventStreamMessageBrokerAdapter implements IMessageBrokerAdapter {
 
         if (options && options.routes) {
             for (const route of options.routes) {
-                this.producerService.whitelistChannel(route.channelNamePattern ?? "*");
-                this.app.use(route.path, (req, res, next) => validateConsumerParams(route.channelNamePattern, req, res, (channel, subscriptionId) => {
+                const channelNamePattern = route.channelNamePattern ?? "*";
+                this.producerService.whitelistChannel(channelNamePattern);
+                this.app.use(route.path, (req, res, next) => validateConsumerParams(channelNamePattern, req, res, (channel, subscriptionId) => {
                     this.producerService.openStream(channel, subscriptionId, req, res);
                     next();
                 }));

@@ -55,7 +55,7 @@ describe("EventStreamChannel decorator", () => {
 
         expect(match.status).toBe(200);
         expect(other.status).toBe(400);
-        expect(other.message).toBe("Invalid consumer channel (bar:1), name is not supported by this endpoint.");
+        expect(other.body.message).toBe("Invalid consumer channel (bar:1), name is not supported by this endpoint.");
     });
 
     describe.each<[string, EventStreamChannelDecorator]>([
@@ -72,7 +72,7 @@ describe("EventStreamChannel decorator", () => {
             const response = await subscribe(app, channel);
 
             expect(response.status).toBe(400);
-            expect(response.message).toBe(`Invalid consumer channel (${channel}), name is not supported by this endpoint.`);
+            expect(response.body.message).toBe(`Invalid consumer channel (${channel}), name is not supported by this endpoint.`);
         });
     });
 });

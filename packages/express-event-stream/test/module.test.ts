@@ -52,7 +52,7 @@ describe("producer route", () => {
 
         expect(match.status).toBe(200);
         expect(other.status).toBe(400);
-        expect(other.message).toBe("Invalid consumer channel (bar:1), name is not supported by this endpoint.");
+        expect(other.body.message).toBe("Invalid consumer channel (bar:1), name is not supported by this endpoint.");
     });
 
     test.each(["foo", "*", ""])("with an empty pattern refuses channel '%s'", async channel => {
@@ -61,10 +61,10 @@ describe("producer route", () => {
         const response = await subscribe(app, channel);
 
         expect(response.status).toBe(400);
-        expect(response.message).toBe(`Invalid consumer channel (${channel}), name is not supported by this endpoint.`);
+        expect(response.body.message).toBe(`Invalid consumer channel (${channel}), name is not supported by this endpoint.`);
     });
 
-    test("with an empty pattern keeps the producer to its own channel patterns", async () => {
+    test("with an empty pattern does not let the producer send on every channel", async () => {
         const { messageService } = await createContext({ channelNamePatterns: ["foo"], routes: [{ path: "/bind", channelNamePattern: "" }] });
 
         await expect(messageService.getProducer().send("foo", { data: {} })).resolves.toBeUndefined();

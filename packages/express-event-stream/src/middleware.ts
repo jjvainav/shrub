@@ -51,7 +51,7 @@ export interface IEventStreamChannelPatternBuilder {
 
 /** Defines options for the EventStreamChannel decorator. */
 export interface IEventStreamChannelOptions {
-    /** A channel name pattern builder used to build producer channel pattern names for a given request. */
+    /** A channel name pattern builder used to build producer channel pattern names for a given request; this is used in place of the pattern option when both are given. */
     readonly builder?: IEventStreamChannelPatternBuilder;
     /** A channel name pattern to restrict what channels consumers of the endpoint can subscribe to; the default is '*' and an empty pattern refuses every channel. */
     readonly pattern?: string;
@@ -119,7 +119,7 @@ export function EventStreamChannel(path: PathParams, arg?: IEventStreamChannelPa
     const handlers = options.handlers || [];
 
     return createRouteDecorator((router, handler) => router.get(path, ...handlers, (req, res, next) => {
-        const pattern = options.builder ? options.builder(req) || "" : options.pattern;
+        const pattern = options.builder ? options.builder(req) : options.pattern ?? "*";
         validateConsumerParams(pattern, req, res, (channel, subscriptionId) => {
             const eventStreamChannel = new EventStreamChannelImplementation(req.context.services.get(IEventStreamProducerService), req, res, channel, subscriptionId, filter);
             req.context.eventStreamChannel = eventStreamChannel;
@@ -160,7 +160,7 @@ export const validateConsumerParams: (producerChannelPattern: string | undefined
     }
 
     // an empty pattern matches an empty channel name so it needs its own check
-    if (producerChannelPattern !== undefined && (!producerChannelPattern || !isChannelNameMatch(producerChannelPattern, channel))) {
+    if (!producerChannelPattern || !isChannelNameMatch(producerChannelPattern, channel)) {
         res.status(400).json({ message: `Invalid consumer channel (${channel}), name is not supported by this endpoint.` });
         return;
     }
