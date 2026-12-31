@@ -39,8 +39,8 @@
     "dependencies": {
         "@shrub/core": "0.5.92",
         "@shrub/express": "0.5.92",
-        "@sprig/request-client": "0.2.22",
-        "@sprig/request-client-class": "0.2.22",
+        "@sprig/request-client": "0.2.23",
+        "@sprig/request-client-class": "0.2.23",
         "express": "4.18.2"
     }
 }

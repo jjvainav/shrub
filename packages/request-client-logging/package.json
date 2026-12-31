@@ -30,6 +30,6 @@
     "dependencies": {
         "@shrub/core": "0.5.92",
         "@shrub/logging": "0.5.92",
-        "@sprig/request-client": "0.2.22"
+        "@sprig/request-client": "0.2.23"
     }
 }

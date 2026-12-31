@@ -11,8 +11,8 @@ updates:
         applies-to: security-updates
         patterns: ["*"]
         # Every package from outside shrub in the dependencies of a package.json under packages/.
-        # Each gets a pull request of its own, because that file is published, so changing what it
-        # asks for needs a release.
+        # Each gets a pull request of its own, because that file is published with its exact version,
+        # so updating it needs a release.
         exclude-patterns:
           - "@sprig/*"
           - "@types/cookies"
