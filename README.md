@@ -220,7 +220,13 @@ yarn test
 yarn test:integration
 ```
 
+```bash
+yarn check:oldest-node
+```
+
 Build before testing, since the packages use each other's built code.
+
+`check:oldest-node` installs each package as it would be published, on the oldest Node.js version it names, and loads it. `test:integration` tries that check on made-up packages. Both download older Node.js versions from nodejs.org, and need Linux or macOS with `curl` and `tar`.
 
 To test one package, run its own script:
 
