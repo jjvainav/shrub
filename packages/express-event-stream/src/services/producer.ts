@@ -121,11 +121,11 @@ export class EventStreamProducerService implements IEventStreamProducerService {
             data: details.data
         };
         const subscriptions = new Map<string, IEventStream[]>();
-        const answers = new Map<IEventStreamMessageFilter, boolean>();
+        const acceptedByFilter = new Map<IEventStreamMessageFilter, boolean>();
         const isAcceptedBy = (filter: IEventStreamMessageFilter) => {
-            const answer = answers.get(filter) ?? this.invokeFilter(filter, channelName, message);
-            answers.set(filter, answer);
-            return answer;
+            const isAccepted = acceptedByFilter.get(filter) ?? this.invokeFilter(filter, channelName, message);
+            acceptedByFilter.set(filter, isAccepted);
+            return isAccepted;
         };
         const addIfAccepted = (stream: IEventStream) => {
             if (stream.filter && !isAcceptedBy(stream.filter)) {
@@ -165,12 +165,12 @@ export class EventStreamProducerService implements IEventStreamProducerService {
 
     private invokeFilter(filter: IEventStreamMessageFilter, channelName: string, message: IMessage): boolean {
         try {
-            const answer: unknown = filter(message);
-            if (typeof answer !== "boolean") {
-                throw new Error(`Expected the filter to return true or false, but the type it returned was ${typeof answer}.`);
+            const isAccepted: unknown = filter(message);
+            if (typeof isAccepted !== "boolean") {
+                throw new Error(`Expected the filter to return true or false, but the type it returned was ${typeof isAccepted}.`);
             }
 
-            return answer;
+            return isAccepted;
         }
         catch (error) {
             this.logger.logError({
