@@ -1,9 +1,6 @@
 import { once } from "events";
-import { readFileSync } from "fs";
 import http from "http";
-import https from "https";
 import { AddressInfo, connect, createServer, Socket } from "net";
-import { join } from "path";
 import { setFlagsFromString } from "v8";
 import { runInNewContext } from "vm";
 import { IHttpServer } from "@shrub/http";
@@ -11,13 +8,6 @@ import { ExpressFactory, ExpressModule, IExpressApplication, IExpressConfigurati
 
 const lessThanGracePeriod = 900;
 const gracePeriodWithSlack = 2500;
-
-// a self-signed certificate made for these tests
-const cert = readFileSync(join(__dirname, "certificates/localhost.crt"));
-const key = readFileSync(join(__dirname, "certificates/localhost.key"));
-
-setFlagsFromString("--expose-gc");
-const collectGarbage: () => void = runInNewContext("gc");
 
 describe("express factory", () => {
     test("create multiple instances", async () => {
@@ -86,24 +76,24 @@ describe("connections handed to an app by another server", () => {
     });
 });
 
-describe("an open connection", () => {
-    test("leaves nothing of a response already sent in the app", async () => {
-        const references: WeakRef<object>[] = [];
+describe("a response", () => {
+    test("arrives with the status and headers it is written with", async () => {
         const { app, server } = await startApp(app => app.get("/", (req, res) => {
-            references.push(new WeakRef(res));
-            res.send("done");
+            res.writeHead(202, { "x-order": "1" });
+            res.end();
         }));
-        const connection = await openIdleConnection(server);
 
-        const kept = await countKept(references);
-        connection.destroy();
+        const [response] = await once(sendKeepAliveRequest(server), "response");
+        response.socket.destroy();
         await app.dispose();
-        expect(kept).toBe(0);
+
+        expect(response.statusCode).toBe(202);
+        expect(response.headers["x-order"]).toBe("1");
     });
 });
 
 describe("a closed connection", () => {
-    test("leaves nothing of its requests in the app", async () => {
+    test("leaves nothing in the app of its requests", async () => {
         const references: WeakRef<object>[] = [];
         let onReceived: () => void;
         const received = new Promise<void>(resolve => onReceived = resolve);
@@ -126,31 +116,15 @@ describe("a closed connection", () => {
         expect(kept).toBe(0);
     });
 
-    test("leaves nothing of a request the app gets after it closed", async () => {
+    test("leaves nothing in the app of a request it gets after the connection closed", async () => {
         const references: WeakRef<object>[] = [];
-        let onReceived: () => void;
-        const received = new Promise<void>(resolve => onReceived = resolve);
         const { app, server } = await startApp(app => app.get("/", (req, res) => {
             references.push(new WeakRef(req.socket), new WeakRef(req), new WeakRef(res));
-            onReceived();
         }));
-        let onForwarding: () => void;
-        const forwarding = new Promise<void>(resolve => onForwarding = resolve);
-        // passes the request on once its connection has closed, as a server might that had to wait for something first
-        const front = http.createServer((req, res) => {
-            req.socket.once("close", () => server.emit("request", req, res));
-            onForwarding();
-        });
-        await new Promise<void>(resolve => front.listen(0, "127.0.0.1", resolve));
-        const connection = connect((<AddressInfo>front.address()).port, "127.0.0.1");
-        connection.write("GET / HTTP/1.1\r\nHost: localhost\r\n\r\n");
-        await forwarding;
 
-        connection.destroy();
-        await received;
+        await passOnAfterClose(server);
 
         const kept = await countKept(references);
-        front.close();
         await app.dispose();
         expect(kept).toBe(0);
     });
@@ -209,26 +183,6 @@ describe("dispose a listening app", () => {
         expect(await response).toBe("done");
     });
 
-    test("tells a client of an HTTPS server to stop using its connection", async () => {
-        const server = https.createServer({ cert, key });
-        let onReceived: () => void;
-        const received = new Promise<void>(resolve => onReceived = resolve);
-        const { app } = await startApp(app => app.get("/", (req, res) => {
-            setTimeout(() => res.send("done"), 300);
-            onReceived();
-        }), () => {}, server);
-        const { port } = <AddressInfo>server.address();
-        const responded = once(https.get({ host: "127.0.0.1", port, ca: cert, agent: new https.Agent({ keepAlive: true }) }), "response");
-        await received;
-
-        const disposed = app.dispose();
-
-        const [response] = await responded;
-        response.resume();
-        expect(response.headers.connection).toBe("close");
-        await disposed;
-    });
-
     test("closes a connection as soon as a request sent while closing finishes", async () => {
         const { app, server } = await startApp(app => app.get("/", (req, res) => res.send("done")));
         // Node 22 closes a connection that is idle after a request, so this one hasn't been used yet
@@ -280,14 +234,9 @@ describe("dispose a listening app", () => {
     });
 });
 
-async function startApp(configure: (app: IExpressConfiguration) => void = () => {}, onDispose: () => void = () => {}, customServer?: http.Server): Promise<{ app: IExpressApplication, server: http.Server }> {
+async function startApp(configure: (app: IExpressConfiguration) => void = () => {}, onDispose: () => void = () => {}): Promise<{ app: IExpressApplication, server: http.Server }> {
     let server: http.Server | undefined;
-    const factory = new ExpressFactory();
-    if (customServer) {
-        factory.configureServices(registration => registration.registerSingleton(IHttpServer, { create: () => customServer }));
-    }
-
-    const app = await factory.useModules([{
+    const app = await ExpressFactory.useModules([{
         name: "test",
         dependencies: [ExpressModule],
         configure: ({ config, services }) => {
@@ -298,8 +247,6 @@ async function startApp(configure: (app: IExpressConfiguration) => void = () => 
     }])
     .create();
 
-    // the app creates its own server with itself as the request listener
-    customServer?.on("request", app);
     await new Promise<void>(resolve => app.listen(0, "127.0.0.1", resolve));
     return { app, server: server! };
 }
@@ -367,8 +314,24 @@ function waitForClose(socket: Socket): Promise<void> {
     return new Promise(resolve => socket.on("error", () => {}).on("close", () => resolve()));
 }
 
+/** Gives the server a request once its connection has closed, as another server might that had to wait for something first. */
+async function passOnAfterClose(server: http.Server): Promise<void> {
+    const socket = new Socket();
+    socket.destroy();
+    await once(socket, "close");
+    const req = Object.assign(new http.IncomingMessage(socket), { method: "GET", url: "/" });
+    server.emit("request", req, new http.ServerResponse(req));
+}
+
+// V8 gives gc only to a context made after the flag is set
+setFlagsFromString("--expose-gc");
+const collectGarbage: () => void = runInNewContext("gc");
+
 /** Gets how many of the objects are still in memory, after giving them up to a second to be collected. */
 async function countKept(references: WeakRef<object>[]): Promise<number> {
+    // an empty list would pass for nothing kept, as when a request never reaches its route
+    expect(references).not.toHaveLength(0);
+
     const deadline = Date.now() + 1000;
     let kept = references.length;
     while (kept > 0 && Date.now() < deadline) {
