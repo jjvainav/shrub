@@ -1,6 +1,7 @@
 import { IModule, ModuleLoader } from "@shrub/core";
 import { IReactConfiguration } from "@shrub/react";
 import { act, createElement } from "react";
+
 import { AppRouter, IReactRouterConfiguration, IReactRouterService, ReactRouterModule } from "../src";
 
 const app: IModule = {

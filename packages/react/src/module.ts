@@ -1,6 +1,7 @@
 import { createConfig, IModule, IModuleConfigurator, IModuleInitializer } from "@shrub/core";
 import { createElement, ReactNode } from "react";
 import { createRoot, Root } from "react-dom/client";
+
 import { ServicesContext } from "./use-service";
 
 export interface IReactConfiguration {
@@ -15,8 +16,12 @@ export interface IReactModuleSettings {
 
 export const IReactConfiguration = createConfig<IReactConfiguration>();
 
+interface IRenderedApp {
+    readonly node: ReactNode;
+}
+
 export class ReactModule implements IModule {
-    private app?: { readonly node: ReactNode };
+    private app?: IRenderedApp;
     private root?: Root;
 
     readonly name = "react";

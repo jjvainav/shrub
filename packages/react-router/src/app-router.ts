@@ -1,6 +1,7 @@
 import { useService } from "@shrub/react";
 import { createElement, ReactElement } from "react";
 import { RouterProvider } from "react-router/dom";
+
 import { IReactRouterService } from "./module";
 
 /** Shows the route for the current address. */

@@ -1,5 +1,6 @@
 import { EventEmitter } from "@sprig/event-emitter";
 import { act, createElement, Fragment, useEffect } from "react";
+
 import { IObservableValue, useObservableValue } from "../src";
 import { render } from "./render";
 
@@ -21,7 +22,11 @@ class ObservableName implements IObservableValue<string> {
     }
 }
 
-function Name({ name }: { name: IObservableValue<string> }) {
+interface INameProps {
+    readonly name: IObservableValue<string>;
+}
+
+function Name({ name }: INameProps) {
     return useObservableValue(name);
 }
 

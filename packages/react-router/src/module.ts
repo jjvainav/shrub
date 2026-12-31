@@ -2,9 +2,14 @@ import { createConfig, createService, IModule, IModuleConfigurator, IModuleIniti
 import { ReactModule } from "@shrub/react";
 import { createBrowserRouter, DataRouter, RouteObject } from "react-router";
 
+/** The id that child routes are added to a route by. */
+export interface IRouteIdentity {
+    readonly id: string;
+}
+
 export interface IReactRouterConfiguration {
     /** Adds a route. Its id has to be unique, and is what child routes are added to. */
-    addRoute(route: RouteObject & { id: string }): void;
+    addRoute(route: RouteObject & IRouteIdentity): void;
     /** Adds a route inside one from addRoute, which can be added before or after this one. */
     addChildRoute(parentId: string, route: RouteObject): void;
 }
@@ -22,13 +27,18 @@ export interface IReactRouterService {
 export const IReactRouterConfiguration = createConfig<IReactRouterConfiguration>();
 export const IReactRouterService = createService<IReactRouterService>("react-router-service");
 
+interface IChildRoute {
+    readonly parentId: string;
+    readonly route: RouteObject;
+}
+
 function describePath({ path }: RouteObject): string {
     return path === undefined ? "without a path" : `with path (${path})`;
 }
 
 export class ReactRouterModule implements IModule {
     private readonly routes = new Map<string, RouteObject>();
-    private readonly childRoutes: { readonly parentId: string, readonly route: RouteObject }[] = [];
+    private readonly childRoutes: IChildRoute[] = [];
     private router?: DataRouter;
 
     readonly dependencies = [ReactModule];

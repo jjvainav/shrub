@@ -2,6 +2,7 @@ import { IModule, IModuleCollection, IModuleConfigurator, IModuleSettingsCollect
 import { IReactConfiguration } from "@shrub/react";
 import { act, createElement } from "react";
 import { Outlet } from "react-router";
+
 import { AppRouter, IReactRouterConfiguration, IReactRouterService, ReactRouterModule } from "../src";
 
 function Shell() {

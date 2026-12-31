@@ -1,5 +1,6 @@
 import { createService, IModule, IModuleCollection, IModuleSettingsCollection, ModuleLoader } from "@shrub/core";
 import { act, createElement, ReactNode } from "react";
+
 import { IReactConfiguration, ReactModule, useService } from "../src";
 
 const IGreetingService = createService<IGreetingService>("greeting-service");
