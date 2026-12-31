@@ -1,7 +1,48 @@
-import { IJob, IQueue } from "@shrub/queue";
+import { IJob, IQueue, IWorkerOptions } from "@shrub/queue";
 import createId from "@sprig/unique-id";
 import { ITestContext, setup } from "./setup";
-import { removeAllQueueData } from "./utils";
+import { delay, removeAllQueueData, waitUntil } from "./utils";
+
+/** Holds the running jobs until the worker has been asked to close, so the result doesn't depend on how fast jobs are added. */
+async function closeWorkerWithRunningJobs(queue: IQueue, jobValues: number[], { callback, concurrency }: Required<IWorkerOptions>) {
+    let startedCount = 0;
+    const results: any[] = [];
+    let releaseJobs!: () => void;
+    const jobsReleased = new Promise<void>(resolve => releaseJobs = resolve);
+
+    const worker = queue.createWorker({
+        callback: async job => {
+            startedCount++;
+            await jobsReleased;
+            return callback(job);
+        },
+        concurrency
+    });
+    worker.onJobCompleted(({ returnValue }) => results.push(returnValue));
+
+    try {
+        await worker.waitUntilReady();
+
+        for (const value of jobValues) {
+            await queue.add({ name: "test-job", data: { value } });
+        }
+
+        await waitUntil(() => startedCount >= concurrency);
+        // give a worker that ignores its concurrency time to start more
+        await delay(100);
+
+        const closing = worker.close();
+        const closedBeforeJobsFinished = await Promise.race([closing.then(() => true), delay(100).then(() => false)]);
+        releaseJobs();
+        await closing;
+
+        return { startedCount, results, closedBeforeJobsFinished };
+    }
+    finally {
+        // a failure above would otherwise leave the queue waiting for the held jobs when it closes
+        releaseJobs();
+    }
+}
 
 describe("module", () => {
     let context: ITestContext;
@@ -105,48 +146,25 @@ describe("module", () => {
     });
 
     test("queue multiple jobs that return a value with custom concurrency and wait for close", async () => {
-        const worker = queue.createWorker({
-            callback: job => new Promise(resolve => setTimeout(() => resolve(job.data.value), 10)),
+        const { startedCount, results, closedBeforeJobsFinished } = await closeWorkerWithRunningJobs(queue, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], {
+            callback: async job => job.data.value,
             concurrency: 5
         });
 
-        let count = 0;
-        worker.onJobCompleted(() => count++);
-
-        await worker.waitUntilReady();
-
-        for (let i = 0; i < 10; i++) {
-            await queue.add({ name: "test-job", data: { value: 1 } });
-        }
-
-        await worker.close();
-
-        // the worker will queue up 5 jobs that will process before closing the worker
-        expect(count).toBe(5);
+        expect(startedCount).toBe(5);
+        expect(closedBeforeJobsFinished).toBe(false);
+        expect(results.sort()).toEqual([1, 2, 3, 4, 5]);
     });
 
     test("queue multiple jobs that return void with custom concurrency and wait for close", async () => {
-        const worker = queue.createWorker({
-            callback: () => {
-                const promise = new Promise<void>(resolve => setTimeout(() => resolve(), 10));
-                return promise.then(() => {});
-            },
+        const { startedCount, results, closedBeforeJobsFinished } = await closeWorkerWithRunningJobs(queue, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], {
+            callback: async () => {},
             concurrency: 5
         });
 
-        let count = 0;
-        worker.onJobCompleted(() => count++);
-
-        await worker.waitUntilReady();
-
-        for (let i = 0; i < 10; i++) {
-            await queue.add({ name: "test-job", data: {} });
-        }
-
-        await worker.close();
-
-        // the worker will queue up 5 jobs that will process before closing the worker
-        expect(count).toBe(5);
+        expect(startedCount).toBe(5);
+        expect(closedBeforeJobsFinished).toBe(false);
+        expect(results).toEqual([undefined, undefined, undefined, undefined, undefined]);
     });
 
     test("queue multiple simple jobs with the same job name before starting worker", async () => {
