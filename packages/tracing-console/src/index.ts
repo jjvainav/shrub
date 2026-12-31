@@ -45,7 +45,9 @@ export class TracingConsoleModule implements IModule {
             addFilter: filter => {
                 const base = this.filter;
                 this.filter = !base ? filter : {
-                    ...base,
+                    printTag: (span, key, value) =>
+                        (!base.printTag || base.printTag(span, key, value)) &&
+                        (!filter.printTag || filter.printTag(span, key, value)),
                     printLog: (span, log) => {
                         if (base.printLog && !base.printLog(span, log)) {
                             return false;
