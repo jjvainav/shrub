@@ -6,11 +6,12 @@ import { NextFunction, Request, Response } from "express";
 import { IncomingMessage, ServerResponse } from "http";
 import { Socket } from "net";
 import { EventStreamChannel, ExpressEventStreamModule, IEventStreamMessageFilter, IExpressEventStreamConfiguration } from "../../src";
-import { IEventStreamProducerService } from "../../src/services/producer";
+import { EventStreamProducerService, IEventStreamProducerService } from "../../src/services/producer";
 
 interface IConsumerOptions {
     readonly channel?: string;
     readonly filter?: IEventStreamMessageFilter;
+    readonly request?: ReturnType<typeof createRequest>;
     readonly subscriptionId: string;
 }
 
@@ -35,27 +36,47 @@ async function setupTest() {
 
     return {
         app,
+        countNamesAndPatternsKept: () => {
+            const service = <EventStreamProducerService>services.get(IEventStreamProducerService);
+            return service["streams"].size + service["patterns"].size;
+        },
         logs,
         send: (data: any) => services.get(IMessageService).getProducer().send("orders", { data }),
-        subscribe: ({ channel = "orders", filter, subscriptionId }: IConsumerOptions) => {
-            const { received, req, res } = createRequest();
+        subscribe: ({ channel = "orders", filter, request = createRequest(), subscriptionId }: IConsumerOptions) => {
+            const { disconnect, received, req, res } = request;
+            const onClose = jest.fn();
             const service = services.get(IEventStreamProducerService);
 
             // express adds these to a response when it handles the request
             res.status = () => res;
             res.set = () => res;
-            service.openStream(channel, subscriptionId, Object.assign(req, { context: {} }), res, filter);
-            return { received };
+            service.openStream(channel, subscriptionId, Object.assign(req, { context: {} }), res, filter).onClose(onClose);
+            return { disconnect, onClose, received };
         }
     };
 }
 
 /** Creates a request that isn't sent over the network and captures the data of each message written to its response. */
-function createRequest(url = "/") {
+function createRequest({ url = "/", isQueued = false } = {}) {
     const received: any[] = [];
     const socket = new Socket();
     const req = <Request>Object.assign(new IncomingMessage(socket), { method: "GET", url });
     const res = <Response>new ServerResponse(req);
+    // a server gives a response the socket once the responses ahead of it on the connection have ended
+    if (!isQueued) {
+        res.assignSocket(socket);
+    }
+
+    /** Disconnects the consumer and waits for the connection to close. */
+    const disconnect = () => new Promise<void>(resolve => {
+        socket.once("close", () => resolve());
+        req.destroy();
+    });
+    /** Closes the response and keeps the connection open, as a server does once a response has ended. */
+    const endResponse = () => {
+        res.emit("finish");
+        res.emit("close");
+    };
     const opened = new Promise<void>(resolve => {
         res.write = (chunk: string) => {
             if (chunk.startsWith("data: ")) {
@@ -67,7 +88,7 @@ function createRequest(url = "/") {
         };
     });
 
-    return { opened, received, req, res };
+    return { disconnect, endResponse, opened, received, req, res, socket };
 }
 
 describe("producer service", () => {
@@ -106,7 +127,7 @@ describe("producer service", () => {
         }
 
         app.use(controller(TestController));
-        const { opened, received, req, res } = createRequest("/bind?channel=orders&subscriptionId=a");
+        const { opened, received, req, res } = createRequest({ url: "/bind?channel=orders&subscriptionId=a" });
         app(req, res);
         await opened;
 
@@ -216,5 +237,72 @@ describe("producer service", () => {
                 "error.stack": errorStack
             }
         }]);
+    });
+
+    describe.each([
+        ["a connection of its own", false],
+        ["a connection where another response is ahead of it", true]
+    ])("with a response on %s", (_, isQueued) => {
+        test.each(["orders", "ord*"])("keeps the channel '%s' only until its last consumer disconnects", async channel => {
+            const { countNamesAndPatternsKept, send, subscribe } = await setupTest();
+            const first = subscribe({ channel, request: createRequest({ isQueued }), subscriptionId: "a" });
+            const second = subscribe({ channel, request: createRequest({ isQueued }), subscriptionId: "b" });
+
+            await first.disconnect();
+            await send({ id: 1 });
+
+            expect(first.received).toEqual([]);
+            expect(second.received).toEqual([{ id: 1 }]);
+            expect(countNamesAndPatternsKept()).toBe(1);
+
+            await second.disconnect();
+
+            expect(countNamesAndPatternsKept()).toBe(0);
+        });
+
+        test.each(["orders", "ord*"])("closes the stream of a consumer of '%s' that disconnected before it opened", async channel => {
+            // picks the first consumer of a subscription id
+            jest.spyOn(Math, "random").mockReturnValue(0);
+            const { countNamesAndPatternsKept, send, subscribe } = await setupTest();
+            const request = createRequest({ isQueued });
+            await request.disconnect();
+
+            const disconnected = subscribe({ channel, request, subscriptionId: "shared" });
+            const connected = subscribe({ channel, subscriptionId: "shared" });
+            // the stream closes after openStream returns
+            await new Promise(resolve => setImmediate(resolve));
+            await send({ id: 1 });
+
+            expect(disconnected.onClose).toHaveBeenCalledTimes(1);
+            expect(connected.received).toEqual([{ id: 1 }]);
+
+            await connected.disconnect();
+
+            expect(countNamesAndPatternsKept()).toBe(0);
+        });
+    });
+
+    test("sends messages to a consumer that subscribes after the last one disconnected", async () => {
+        const { send, subscribe } = await setupTest();
+        await subscribe({ subscriptionId: "a" }).disconnect();
+        const consumer = subscribe({ subscriptionId: "a" });
+
+        await send({ id: 1 });
+
+        expect(consumer.received).toEqual([{ id: 1 }]);
+    });
+
+    test("closes the stream and stops watching the connection when the server ends the response", async () => {
+        const { countNamesAndPatternsKept, subscribe } = await setupTest();
+        const request = createRequest();
+        const countListeners = () => request.socket.eventNames().map(name => [name, request.socket.listenerCount(name)]);
+        const listenersBefore = countListeners();
+        const consumer = subscribe({ request, subscriptionId: "a" });
+
+        request.endResponse();
+
+        expect(consumer.onClose).toHaveBeenCalledTimes(1);
+        expect(countNamesAndPatternsKept()).toBe(0);
+        expect(countListeners()).toEqual(listenersBefore);
     });
 });

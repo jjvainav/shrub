@@ -12,7 +12,9 @@ declare module "@shrub/express/dist/request-context" {
 interface ITypeboxSchema {
     parse<const Schema extends Schema.XSchema>(schema: Schema, value: unknown): Type.Static<Schema>;
     parse<const Schema extends Schema.XSchema>(context: Record<PropertyKey, Schema.XSchema>, schema: Schema, value: unknown): Type.Static<Schema>;
+    /** Sends a 400 response and returns undefined when the value doesn't match the schema. */
     tryParse<const Schema extends Schema.XSchema>(schema: Schema, value: unknown): Type.Static<Schema> | undefined;
+    /** Sends a 400 response and returns undefined when the value doesn't match the schema. */
     tryParse<const Schema extends Schema.XSchema>(context: Record<PropertyKey, Schema.XSchema>, schema: Schema, value: unknown): Type.Static<Schema> | undefined;
 }
 
@@ -38,6 +40,7 @@ export const typeboxMiddleware = (): RequestHandler => {
                 if (!Schema.Check(context, schema, value)) {
                     const [_result, errors] = Schema.Errors(context, schema, value);
                     sendErrors(res, errors);
+                    return undefined;
                 }
 
                 return value;
