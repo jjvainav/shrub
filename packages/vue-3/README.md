@@ -66,7 +66,9 @@ The page needs an element with the id `app` for the component to mount to:
 
 A component from a `.vue` file works the same way. In a template, `$services` gives the service collection.
 
-Only one component can be mounted. It is mounted after every module has been configured, so other modules can add to the app first.
+A component has to be mounted, and only one can be. It is mounted after every module has been configured, so other modules can add to the app first.
+
+Loading `VueModule` without mounting a component fails. In an app whose shell is made with another framework, use the router made for that framework rather than [vue-3-router](https://github.com/jjvainav/shrub/tree/master/packages/vue-3-router), which loads Vue.
 
 ## Add to the Vue app from a module
 

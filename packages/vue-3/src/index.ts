@@ -115,8 +115,7 @@ export class VueModule implements IModule {
         await next();
 
         if (!this.component) {
-            // TODO: write a warning to the console
-            return Promise.resolve();
+            throw new Error("The vue module is loaded, but no module mounted a Vue component. A shell made with another framework needs the packages for that framework.");
         }
 
         const component = this.component;
