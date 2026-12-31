@@ -32,6 +32,6 @@
     },
     "dependencies": {
         "@shrub/core": "0.5.92",
-        "@sprig/serialization": "0.2.22"
+        "@sprig/serialization": "0.2.23"
     }
 }

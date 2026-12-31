@@ -38,6 +38,6 @@
     "dependencies": {
         "@shrub/core": "0.5.92",
         "@shrub/logging": "0.5.92",
-        "@sprig/event-emitter": "0.2.22"
+        "@sprig/event-emitter": "0.2.23"
     }
 }
