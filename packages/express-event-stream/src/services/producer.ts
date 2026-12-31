@@ -5,6 +5,7 @@ import { ISpan } from "@shrub/tracing";
 import { EventEmitter, IEvent } from "@sprig/event-emitter";
 import createId from "@sprig/unique-id";
 import { Request, Response } from "express";
+import { finished } from "stream";
 
 /** @internal Manages event-stream producers for the module. */
 export interface IEventStreamProducerService {
@@ -40,7 +41,6 @@ export interface IEventStreamMessageFilter {
 }
 
 interface IEventStream {
-    readonly id: number;
     readonly subscriptionId: string;
     readonly filter?: IEventStreamMessageFilter;
     close(): void;
@@ -49,6 +49,21 @@ interface IEventStream {
 
 /** @internal */
 export const IEventStreamProducerService = createService<IEventStreamProducerService>("express-event-stream-producer-service");
+
+/** 
+ * Calls back once, when the response or its connection closes, even if that has already happened. 
+ * On Node 22 and earlier, a response waiting behind another on its connection doesn't close, so the connection is watched too.
+ */
+function onceClosed(req: Request, res: Response, callback: () => void): void {
+    let isClosed = false;
+    const stopWatching = [req.socket, res].map(source => finished(source, () => {
+        if (!isClosed) {
+            isClosed = true;
+            stopWatching.forEach(stop => stop());
+            callback();
+        }
+    }));
+}
 
 /** @internal */
 @Singleton
@@ -84,7 +99,7 @@ export class EventStreamProducerService implements IEventStreamProducerService {
         req.socket.setKeepAlive(true);
         req.socket.setNoDelay(true);
         req.socket.setTimeout(0);
-        req.on("close", () => {
+        onceClosed(req, res, () => {
             stream.close();
             if (span) {
                 span.logInfo({
@@ -193,7 +208,7 @@ export class EventStreamProducerService implements IEventStreamProducerService {
 
         if (isChannelNamePattern(channelNamePattern)) {
             const id = this.nextId++;
-            const stream: IEventStream = { id, subscriptionId, filter, send, close: () => this.patterns.delete(id) };
+            const stream: IEventStream = { subscriptionId, filter, send, close: () => this.patterns.delete(id) };
             this.patterns.set(id, [channelNamePattern, stream]);
             return stream;
         }
@@ -206,20 +221,19 @@ export class EventStreamProducerService implements IEventStreamProducerService {
 
         const id = this.nextId++;
         const stream: IEventStream = {
-            id,
             subscriptionId,
             filter,
             send,
             close: () => {
                 const items = this.streams.get(channelNamePattern);
 
-                if (items) {
-                    items.delete(stream.id);
+                if (items && items.delete(id) && items.size === 0) {
+                    this.streams.delete(channelNamePattern);
                 }
             }
         };
 
-        items.set(stream.id, stream);
+        items.set(id, stream);
 
         return stream;
     }
