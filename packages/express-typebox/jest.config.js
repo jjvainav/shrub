@@ -1,8 +1,8 @@
 const base = require("../../jest.config.base.js");
 const pack = require("./package");
 
-// typebox is only published as ES modules, so the tests have to run as ES modules too.
-// Jest needs Node's --experimental-vm-modules flag for that.
+// Jest can't require an ES module, and typebox is only published as one, so these tests run as ES modules.
+// That needs Node's --experimental-vm-modules flag, which the test scripts pass.
 module.exports = {
     ...base,
     displayName: pack.name,
