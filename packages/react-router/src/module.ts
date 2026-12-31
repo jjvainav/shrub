@@ -3,13 +3,13 @@ import { ReactModule } from "@shrub/react";
 import { createBrowserRouter, DataRouter, RouteObject } from "react-router";
 
 /** The id that child routes are added to a route by. */
-export interface IRouteIdentity {
+export interface IRouteWithId {
     readonly id: string;
 }
 
 export interface IReactRouterConfiguration {
     /** Adds a route. Its id has to be unique, and is what child routes are added to. */
-    addRoute(route: RouteObject & IRouteIdentity): void;
+    addRoute(route: RouteObject & IRouteWithId): void;
     /** Adds a route inside one from addRoute, which can be added before or after this one. */
     addChildRoute(parentId: string, route: RouteObject): void;
 }
