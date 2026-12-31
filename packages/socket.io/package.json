@@ -35,6 +35,5 @@
         "@shrub/core": "0.5.92",
         "@shrub/http": "0.5.92",
         "socket.io": "4.6.2"
-    },
-    "gitHead": "7930508995db8f294b385f8b507e36d7de513f05"
+    }
 }

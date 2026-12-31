@@ -17,8 +17,9 @@
         "build": "./node_modules/.bin/lerna run build --stream",
         "build:esm": "./node_modules/.bin/lerna run build:esm --stream",
         "clean": "./node_modules/.bin/lerna run clean --stream --parallel",
-        "publish": "yarn run build && yarn run build:esm && ./node_modules/.bin/lerna publish --force-publish --exact -m \"chore(release): publish %s\"",
-        "test": "./node_modules/.bin/jest --silent"
+        "publish": "node ./scripts/publish.js https://registry.npmjs.org/",
+        "test": "./node_modules/.bin/jest --silent",
+        "test:integration": "./node_modules/.bin/jest --config ./scripts/jest.config.js"
     },
     "devDependencies": {
         "@types/jest": "29.5.2",

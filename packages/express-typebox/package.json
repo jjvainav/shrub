@@ -42,6 +42,5 @@
         "@shrub/express": "0.5.92",
         "express": "4.18.2",
         "typebox": "1.1.28"
-    },
-    "gitHead": "7930508995db8f294b385f8b507e36d7de513f05"
+    }
 }
