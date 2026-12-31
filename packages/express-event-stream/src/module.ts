@@ -1,5 +1,6 @@
 import { createConfig, IModule, IModuleConfiguration, IModuleConfigurator, IModuleInitializer, IServiceCollection, IServiceRegistration } from "@shrub/core";
 import { ExpressModule, IExpressConfiguration } from "@shrub/express";
+import { LoggingModule } from "@shrub/logging";
 import { IMessageBrokerAdapter, IMessageChannelConsumer, IMessageChannelProducer, IMessagingConfiguration, MessagingModule } from "@shrub/messaging";
 import { PathParams } from "express-serve-static-core";
 import { validateConsumerParams } from "./middleware";
@@ -44,6 +45,7 @@ export class ExpressEventStreamModule implements IModule {
     readonly name = "express-event-stream";
     readonly dependencies = [
         ExpressModule,
+        LoggingModule,
         MessagingModule
     ];
 
