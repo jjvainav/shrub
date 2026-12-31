@@ -21,9 +21,10 @@ export class ServerConnections {
 
         // run before the other listeners, since one may send the response right away
         server.prependListener("request", (request: IncomingMessage, response: ServerResponse) => {
+            // Node raises no event before it writes a response's headers, so writeHead is replaced. Node calls it
+            // as it writes the headers of any response, so none has to be kept until closing starts.
             const writeHead = response.writeHead;
             response.writeHead = (...args: any) => {
-                // called just before the headers are written, which is the last moment to tell the client
                 if (this.closing) {
                     response.shouldKeepAlive = false;
                 }

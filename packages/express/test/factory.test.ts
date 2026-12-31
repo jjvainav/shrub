@@ -79,8 +79,7 @@ describe("connections handed to an app by another server", () => {
 describe("a response", () => {
     test("arrives with the status and headers it is written with", async () => {
         const { app, server } = await startApp(app => app.get("/", (req, res) => {
-            res.writeHead(202, { "x-order": "1" });
-            res.end();
+            res.writeHead(202, { "x-order": "1" }).end();
         }));
 
         const [response] = await once(sendKeepAliveRequest(server), "response");
@@ -116,10 +115,10 @@ describe("a closed connection", () => {
         expect(kept).toBe(0);
     });
 
-    test("leaves nothing in the app of a request it gets after the connection closed", async () => {
+    test("leaves nothing in the app of a request that arrives after its connection closed", async () => {
         const references: WeakRef<object>[] = [];
         const { app, server } = await startApp(app => app.get("/", (req, res) => {
-            references.push(new WeakRef(req.socket), new WeakRef(req), new WeakRef(res));
+            references.push(new WeakRef(req.socket), new WeakRef(req), new WeakRef(res), new WeakRef(req.context));
         }));
 
         await passOnAfterClose(server);
@@ -314,7 +313,10 @@ function waitForClose(socket: Socket): Promise<void> {
     return new Promise(resolve => socket.on("error", () => {}).on("close", () => resolve()));
 }
 
-/** Gives the server a request once its connection has closed, as another server might that had to wait for something first. */
+/** 
+ * Gives the server a request once its connection has closed, as another server might that had to wait for something first.
+ * This is apart from its test, whose own variables would keep the request in memory.
+ */
 async function passOnAfterClose(server: http.Server): Promise<void> {
     const socket = new Socket();
     socket.destroy();
