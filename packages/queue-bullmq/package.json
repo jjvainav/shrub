@@ -43,6 +43,7 @@
         "bullmq": "3.15.0"
     },
     "devDependencies": {
-        "@sprig/unique-id": "0.2.23"
+        "@sprig/unique-id": "0.2.23",
+        "ioredis": "5.3.2"
     }
 }
