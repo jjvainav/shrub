@@ -160,13 +160,12 @@ class BullMQWrapper implements IQueue {
     }
 
     private async closeWorker(worker: Worker): Promise<void> {
-        if (this.workers.has(worker)) {
-            try {
-                // BullMQ shares the pending close promise across calls.
-                await worker.close();
-            } finally {
-                this.workers.delete(worker);
-            }
+        try {
+            // Keep the worker registered so overlapping queue closes wait for it too.
+            await worker.close();
+        }
+        finally {
+            this.workers.delete(worker);
         }
     }
 
