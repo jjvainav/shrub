@@ -1,3 +1,4 @@
+// Kept the same as scripts/publish.js in sprig, apart from the ES module build.
 const { execFile, execFileSync } = require("child_process");
 const { copyFileSync, readFileSync } = require("fs");
 const { join, relative } = require("path");
