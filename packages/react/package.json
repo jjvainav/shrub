@@ -1,0 +1,49 @@
+{
+    "name": "@shrub/react",
+    "description": "A module that adds support for React based apps.",
+    "keywords": [
+        "shrub",
+        "react",
+        "modules",
+        "modular",
+        "dependency-injection",
+        "hooks",
+        "framework"
+    ],
+    "version": "0.5.92",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/jjvainav/shrub.git"
+    },
+    "main": "dist/index.js",
+    "module": "dist/esm/index.js",
+    "typings": "dist/index.d.ts",
+    "files": [
+        "dist"
+    ],
+    "publishConfig": {
+        "access": "public"
+    },
+    "scripts": {
+        "build": "tsc -b .",
+        "build:esm": "tsc -p tsconfig.esm.json",
+        "clean": "rimraf ./dist && rimraf tsconfig.tsbuildinfo",
+        "test": "jest"
+    },
+    "dependencies": {
+        "@shrub/core": "0.5.92"
+    },
+    "peerDependencies": {
+        "react": "^19.0.0",
+        "react-dom": "^19.0.0"
+    },
+    "devDependencies": {
+        "@sprig/event-emitter": "0.2.23",
+        "@types/react": "19.3.4",
+        "@types/react-dom": "19.3.0",
+        "jest-environment-jsdom": "^29.5.0",
+        "react": "19.3.1",
+        "react-dom": "19.3.1"
+    }
+}

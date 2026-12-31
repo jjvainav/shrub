@@ -1,0 +1,14 @@
+{
+    "extends": "../../tsconfig.base.json",
+    "compilerOptions": {
+        "composite": false,
+        "declaration": false,
+        "types": [
+            "jest"
+        ]
+    },
+    "include": [
+        ".",
+        "../src"
+    ]
+}

@@ -1,0 +1,10 @@
+{
+    "extends": "../tsconfig.esm.base.json",
+    "compilerOptions": {
+        "outDir": "dist/esm",
+        "rootDir": "src"
+    },
+    "include": [
+        "src"
+    ]
+}
