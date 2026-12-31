@@ -1,7 +1,7 @@
 import { ModuleLoader } from "@shrub/core";
 import { IQueueService } from "@shrub/queue";
 import IORedis from "ioredis";
-import { IQueueBullMQConfiguration, IQueueBullMQOptions, QueueBullMQModule } from "../src/module";
+import { IQueueBullMQConfiguration, QueueBullMQModule } from "../src/module";
 
 const redisConnection = { host: "localhost", port: 6379 };
 
@@ -11,15 +11,14 @@ export interface ITestContext {
     readonly removeAllQueueData: (queueName: string) => Promise<void>;
 }
 
-export function setup(options?: Partial<IQueueBullMQOptions>): Promise<ITestContext> {
+export function setup(): Promise<ITestContext> {
     return ModuleLoader.load([{
         name: "Test Module",
         dependencies: [QueueBullMQModule],
         configure: ({ config }) => {
-            config.get(IQueueBullMQConfiguration).useQueue({                
-                connection: options && options.connection || redisConnection,
-                enableEvents: true,
-                queueNamePatterns: options && options.queueNamePatterns
+            config.get(IQueueBullMQConfiguration).useQueue({
+                connection: redisConnection,
+                enableEvents: true
             });
         }
     }])
@@ -34,6 +33,7 @@ export function setup(options?: Partial<IQueueBullMQOptions>): Promise<ITestCont
 export async function verifyRedisConnection(): Promise<void> {
     const client = new IORedis({
         ...redisConnection,
+        // the two limits together stay under Jest's 5 seconds, or the reason would be lost
         commandTimeout: 2000,
         connectTimeout: 2000,
         // the ready check would wait for as long as Redis is loading its data, and the reason would be lost
