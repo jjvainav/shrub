@@ -1,16 +1,37 @@
 /** 
  * A utility to validate if a queue name matches the specified pattern. 
- * Currently, queue name patterns only support wildcard (*).
+ * Currently, queue name patterns only support wildcard (*), which matches any text without a line break.
  */
- export function isQueueNameMatch(queueNamePattern: string, channelName: string): boolean {
-    const regex = toRegExp(queueNamePattern);
-    return regex.test(channelName);
+export function isQueueNameMatch(queueNamePattern: string, queueName: string): boolean {
+    if (!isQueueNamePattern(queueNamePattern)) {
+        return queueName === queueNamePattern;
+    }
+
+    const parts = queueNamePattern.split("*");
+    const start = parts[0];
+    const end = parts[parts.length - 1];
+    if (queueName.length < start.length + end.length || !queueName.startsWith(start) || !queueName.endsWith(end)) {
+        return false;
+    }
+
+    let rest = queueName.slice(start.length, queueName.length - end.length);
+    for (const part of parts.slice(1, -1)) {
+        // if a later place would match, the first one does too, so only that is tried
+        const index = rest.indexOf(part);
+        if (index === -1 || hasLineBreak(rest.slice(0, index))) {
+            return false;
+        }
+
+        rest = rest.slice(index + part.length);
+    }
+
+    return !hasLineBreak(rest);
 }
 
 /** Returns true if the provided queue name is a pattern containing one or more wildcards. */
-export function isQueueNamePattern(channelName: string): boolean {
-    for (let i = 0; i < channelName.length; i++) {
-        if (channelName[i] === "*") {
+export function isQueueNamePattern(queueName: string): boolean {
+    for (let i = 0; i < queueName.length; i++) {
+        if (queueName[i] === "*") {
             return true;
         }
     }
@@ -18,13 +39,11 @@ export function isQueueNamePattern(channelName: string): boolean {
     return false;
 }
 
-function toRegExp(pattern: string): RegExp {
-    const escapeRegex = (str: string) => str.replace(/([.*+?^=!:${}()|\[\]\/\\])/g, "\\$1");
-    pattern = "^" + pattern.split("*").map(escapeRegex).join(".*") + "$";
-    return new RegExp(pattern);
+function hasLineBreak(text: string): boolean {
+    return /[\n\r\u2028\u2029]/.test(text);
 }
 
-/** Utlity class for managing and matching a set of queue names and patterns for queue adapters. */
+/** Utility class for managing and matching a set of queue names and patterns for queue adapters. */
 export class QueueAdapterWhitelist {
     private readonly patterns: string[] = [];
     private readonly queues = new Set<string>();
@@ -35,7 +54,7 @@ export class QueueAdapterWhitelist {
     }
 
     add(queueNamePattern: string): void {
-        //note: this will only add the pattern if it is not already covered by another pattern/channel
+        //note: this will only add the pattern if it is not already covered by another pattern/queue
 
         if (!this.allowAll) {
             queueNamePattern = this.normalizePattern(queueNamePattern);
@@ -56,13 +75,13 @@ export class QueueAdapterWhitelist {
         }
     }
 
-    isQueueSupported(channelName: string): boolean {
-        if (this.allowAll || this.queues.has(channelName)) {
+    isQueueSupported(queueName: string): boolean {
+        if (this.allowAll || this.queues.has(queueName)) {
             return true;
         }
 
         for (const pattern of this.patterns) {
-            if (isQueueNameMatch(pattern, channelName)) {
+            if (isQueueNameMatch(pattern, queueName)) {
                 return true;
             }
         }
