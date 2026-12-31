@@ -1,0 +1,50 @@
+# Kept the same as build-and-test.yml in sprig, apart from Redis and the ES module build.
+name: Build and test
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and test (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24, 26]
+    services:
+      redis:
+        image: redis:8
+        ports:
+          - 6379:6379
+        # The steps wait until Redis answers
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      # Yarn 1 --frozen-lockfile misses changes to a workspace's package.json
+      - run: yarn install
+      - name: Check that yarn.lock is up to date
+        run: |
+          if ! git diff --exit-code yarn.lock; then
+            echo "::error::yarn.lock doesn't match the package.json files. Run 'yarn install' and commit yarn.lock."
+            exit 1
+          fi
+      - run: yarn build
+      - run: yarn build:esm
+      - run: yarn test
+      - run: yarn test:integration
