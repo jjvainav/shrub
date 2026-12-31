@@ -34,6 +34,7 @@ export async function verifyRedisConnection(): Promise<void> {
         ...redisConnection,
         commandTimeout: 2000,
         connectTimeout: 2000,
+        // the ready check would wait for as long as Redis is loading its data, and the reason would be lost
         enableReadyCheck: false,
         lazyConnect: true,
         retryStrategy: () => null
@@ -49,6 +50,6 @@ export async function verifyRedisConnection(): Promise<void> {
     }
     catch (error) {
         const reason = connectionError || <Error>error;
-        throw new Error(`The queue-bullmq tests need Redis on ${redisConnection.host}:${redisConnection.port}, and connecting to it failed: ${reason.message}`);
+        throw new Error(`The queue-bullmq tests need Redis on ${redisConnection.host}:${redisConnection.port}, and checking it failed: ${reason.message}`);
     }
 }
