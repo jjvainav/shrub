@@ -213,8 +213,8 @@ export class EventStreamProducerService implements IEventStreamProducerService {
             close: () => {
                 const items = this.streams.get(channelNamePattern);
 
-                if (items) {
-                    items.delete(stream.id);
+                if (items && items.delete(id) && items.size === 0) {
+                    this.streams.delete(channelNamePattern);
                 }
             }
         };

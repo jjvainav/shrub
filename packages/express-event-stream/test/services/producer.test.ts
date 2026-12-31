@@ -5,12 +5,14 @@ import { IMessage, IMessageService } from "@shrub/messaging";
 import { NextFunction, Request, Response } from "express";
 import { IncomingMessage, ServerResponse } from "http";
 import { Socket } from "net";
+import { finished } from "stream";
 import { EventStreamChannel, ExpressEventStreamModule, IEventStreamMessageFilter, IExpressEventStreamConfiguration } from "../../src";
-import { IEventStreamProducerService } from "../../src/services/producer";
+import { EventStreamProducerService, IEventStreamProducerService } from "../../src/services/producer";
 
 interface IConsumerOptions {
     readonly channel?: string;
     readonly filter?: IEventStreamMessageFilter;
+    readonly request?: ReturnType<typeof createRequest>;
     readonly subscriptionId: string;
 }
 
@@ -35,17 +37,22 @@ async function setupTest() {
 
     return {
         app,
+        countChannelsKept: () => {
+            const service = <EventStreamProducerService>services.get(IEventStreamProducerService);
+            return service["streams"].size + service["patterns"].size;
+        },
         logs,
         send: (data: any) => services.get(IMessageService).getProducer().send("orders", { data }),
-        subscribe: ({ channel = "orders", filter, subscriptionId }: IConsumerOptions) => {
-            const { received, req, res } = createRequest();
+        subscribe: ({ channel = "orders", filter, request = createRequest(), subscriptionId }: IConsumerOptions) => {
+            const { leave, received, req, res } = request;
+            const onClose = jest.fn();
             const service = services.get(IEventStreamProducerService);
 
             // express adds these to a response when it handles the request
             res.status = () => res;
             res.set = () => res;
-            service.openStream(channel, subscriptionId, Object.assign(req, { context: {} }), res, filter);
-            return { received };
+            service.openStream(channel, subscriptionId, Object.assign(req, { context: {} }), res, filter).onClose(onClose);
+            return { leave, onClose, received };
         }
     };
 }
@@ -56,6 +63,14 @@ function createRequest(url = "/") {
     const socket = new Socket();
     const req = <Request>Object.assign(new IncomingMessage(socket), { method: "GET", url });
     const res = <Response>new ServerResponse(req);
+    // closes the response when the socket closes, as a server does
+    res.assignSocket(socket);
+    /** Disconnects the consumer and waits for the response to close. */
+    const leave = () => new Promise<void>(resolve => {
+        req.destroy();
+        socket.destroy();
+        finished(res, () => resolve());
+    });
     const opened = new Promise<void>(resolve => {
         res.write = (chunk: string) => {
             if (chunk.startsWith("data: ")) {
@@ -67,7 +82,7 @@ function createRequest(url = "/") {
         };
     });
 
-    return { opened, received, req, res };
+    return { leave, opened, received, req, res };
 }
 
 describe("producer service", () => {
@@ -217,4 +232,31 @@ describe("producer service", () => {
             }
         }]);
     });
+
+    test.each(["orders", "ord*"])("keeps the channel '%s' only until its last consumer leaves", async channel => {
+        const { countChannelsKept, send, subscribe } = await setupTest();
+        const first = subscribe({ channel, subscriptionId: "a" });
+        const second = subscribe({ channel, subscriptionId: "b" });
+
+        await first.leave();
+        await send({ id: 1 });
+
+        expect(first.received).toEqual([]);
+        expect(second.received).toEqual([{ id: 1 }]);
+
+        await second.leave();
+
+        expect(countChannelsKept()).toBe(0);
+    });
+
+    test("sends messages to a consumer that subscribes after the last one left", async () => {
+        const { send, subscribe } = await setupTest();
+        await subscribe({ subscriptionId: "a" }).leave();
+        const consumer = subscribe({ subscriptionId: "a" });
+
+        await send({ id: 1 });
+
+        expect(consumer.received).toEqual([{ id: 1 }]);
+    });
+
 });
