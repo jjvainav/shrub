@@ -36,14 +36,14 @@ async function setupTest() {
 
     return {
         app,
-        countEntriesKept: () => {
+        countNamesAndPatternsKept: () => {
             const service = <EventStreamProducerService>services.get(IEventStreamProducerService);
             return service["streams"].size + service["patterns"].size;
         },
         logs,
         send: (data: any) => services.get(IMessageService).getProducer().send("orders", { data }),
         subscribe: ({ channel = "orders", filter, request = createRequest(), subscriptionId }: IConsumerOptions) => {
-            const { leave, received, req, res } = request;
+            const { disconnect, received, req, res } = request;
             const onClose = jest.fn();
             const service = services.get(IEventStreamProducerService);
 
@@ -51,13 +51,13 @@ async function setupTest() {
             res.status = () => res;
             res.set = () => res;
             service.openStream(channel, subscriptionId, Object.assign(req, { context: {} }), res, filter).onClose(onClose);
-            return { leave, onClose, received };
+            return { disconnect, onClose, received };
         }
     };
 }
 
 /** Creates a request that isn't sent over the network and captures the data of each message written to its response. */
-function createRequest(url = "/", { isQueued = false } = {}) {
+function createRequest({ url = "/", isQueued = false } = {}) {
     const received: any[] = [];
     const socket = new Socket();
     const req = <Request>Object.assign(new IncomingMessage(socket), { method: "GET", url });
@@ -68,13 +68,12 @@ function createRequest(url = "/", { isQueued = false } = {}) {
     }
 
     /** Disconnects the consumer and waits for the connection to close. */
-    const leave = () => new Promise<void>(resolve => {
-        req.destroy();
+    const disconnect = () => new Promise<void>(resolve => {
         socket.once("close", () => resolve());
-        socket.destroy();
+        req.destroy();
     });
     /** Closes the response and keeps the connection open, as a server does once a response has ended. */
-    const end = () => {
+    const endResponse = () => {
         res.emit("finish");
         res.emit("close");
     };
@@ -89,7 +88,7 @@ function createRequest(url = "/", { isQueued = false } = {}) {
         };
     });
 
-    return { end, leave, opened, received, req, res };
+    return { disconnect, endResponse, opened, received, req, res, socket };
 }
 
 describe("producer service", () => {
@@ -128,7 +127,7 @@ describe("producer service", () => {
         }
 
         app.use(controller(TestController));
-        const { opened, received, req, res } = createRequest("/bind?channel=orders&subscriptionId=a");
+        const { opened, received, req, res } = createRequest({ url: "/bind?channel=orders&subscriptionId=a" });
         app(req, res);
         await opened;
 
@@ -240,30 +239,52 @@ describe("producer service", () => {
         }]);
     });
 
-    test.each([
-        ["orders", false],
-        ["ord*", false],
-        ["orders", true],
-        ["ord*", true]
-    ])("keeps the channel '%s' only until its last consumer leaves, with queued responses: %s", async (channel, isQueued) => {
-        const { countEntriesKept, send, subscribe } = await setupTest();
-        const first = subscribe({ channel, request: createRequest("/", { isQueued }), subscriptionId: "a" });
-        const second = subscribe({ channel, request: createRequest("/", { isQueued }), subscriptionId: "b" });
+    describe.each([
+        ["a connection of its own", false],
+        ["a connection where another response is ahead of it", true]
+    ])("with a response on %s", (_, isQueued) => {
+        test.each(["orders", "ord*"])("keeps the channel '%s' only until its last consumer disconnects", async channel => {
+            const { countNamesAndPatternsKept, send, subscribe } = await setupTest();
+            const first = subscribe({ channel, request: createRequest({ isQueued }), subscriptionId: "a" });
+            const second = subscribe({ channel, request: createRequest({ isQueued }), subscriptionId: "b" });
 
-        await first.leave();
-        await send({ id: 1 });
+            await first.disconnect();
+            await send({ id: 1 });
 
-        expect(first.received).toEqual([]);
-        expect(second.received).toEqual([{ id: 1 }]);
+            expect(first.received).toEqual([]);
+            expect(second.received).toEqual([{ id: 1 }]);
+            expect(countNamesAndPatternsKept()).toBe(1);
 
-        await second.leave();
+            await second.disconnect();
 
-        expect(countEntriesKept()).toBe(0);
+            expect(countNamesAndPatternsKept()).toBe(0);
+        });
+
+        test.each(["orders", "ord*"])("closes the stream of a consumer of '%s' that disconnected before it opened", async channel => {
+            // picks the first consumer of a subscription id
+            jest.spyOn(Math, "random").mockReturnValue(0);
+            const { countNamesAndPatternsKept, send, subscribe } = await setupTest();
+            const request = createRequest({ isQueued });
+            await request.disconnect();
+
+            const disconnected = subscribe({ channel, request, subscriptionId: "shared" });
+            const connected = subscribe({ channel, subscriptionId: "shared" });
+            // the stream closes after openStream returns
+            await new Promise(resolve => setImmediate(resolve));
+            await send({ id: 1 });
+
+            expect(disconnected.onClose).toHaveBeenCalledTimes(1);
+            expect(connected.received).toEqual([{ id: 1 }]);
+
+            await connected.disconnect();
+
+            expect(countNamesAndPatternsKept()).toBe(0);
+        });
     });
 
-    test("sends messages to a consumer that subscribes after the last one left", async () => {
+    test("sends messages to a consumer that subscribes after the last one disconnected", async () => {
         const { send, subscribe } = await setupTest();
-        await subscribe({ subscriptionId: "a" }).leave();
+        await subscribe({ subscriptionId: "a" }).disconnect();
         const consumer = subscribe({ subscriptionId: "a" });
 
         await send({ id: 1 });
@@ -271,41 +292,17 @@ describe("producer service", () => {
         expect(consumer.received).toEqual([{ id: 1 }]);
     });
 
-    test.each([
-        ["orders", false],
-        ["ord*", false],
-        ["orders", true],
-        ["ord*", true]
-    ])("closes the stream of a consumer of '%s' that left before it opened, with a queued response: %s", async (channel, isQueued) => {
-        // picks the first consumer of a subscription id
-        jest.spyOn(Math, "random").mockReturnValue(0);
-        const { countEntriesKept, send, subscribe } = await setupTest();
-        const request = createRequest("/", { isQueued });
-        await request.leave();
-
-        const gone = subscribe({ channel, request, subscriptionId: "shared" });
-        const connected = subscribe({ subscriptionId: "shared" });
-        // the stream closes after openStream returns
-        await new Promise(resolve => setImmediate(resolve));
-        await send({ id: 1 });
-
-        expect(gone.onClose).toHaveBeenCalledTimes(1);
-        expect(connected.received).toEqual([{ id: 1 }]);
-
-        await connected.leave();
-
-        expect(countEntriesKept()).toBe(0);
-    });
-
-    test("closes the stream when the server ends the response", async () => {
-        const { countEntriesKept, subscribe } = await setupTest();
+    test("closes the stream and stops watching the connection when the server ends the response", async () => {
+        const { countNamesAndPatternsKept, subscribe } = await setupTest();
         const request = createRequest();
+        const countListeners = () => request.socket.eventNames().map(name => [name, request.socket.listenerCount(name)]);
+        const listenersBefore = countListeners();
         const consumer = subscribe({ request, subscriptionId: "a" });
 
-        request.end();
-        await new Promise(resolve => setImmediate(resolve));
+        request.endResponse();
 
         expect(consumer.onClose).toHaveBeenCalledTimes(1);
-        expect(countEntriesKept()).toBe(0);
+        expect(countNamesAndPatternsKept()).toBe(0);
+        expect(countListeners()).toEqual(listenersBefore);
     });
 });

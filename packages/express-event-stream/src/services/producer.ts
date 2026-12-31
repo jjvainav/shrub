@@ -41,16 +41,18 @@ export interface IEventStreamMessageFilter {
 }
 
 interface IEventStream {
-    readonly id: number;
     readonly subscriptionId: string;
     readonly filter?: IEventStreamMessageFilter;
     close(): void;
     send(envelope: IMessageEnvelope): void;
 }
 
+/** @internal */
+export const IEventStreamProducerService = createService<IEventStreamProducerService>("express-event-stream-producer-service");
+
 /** 
  * Calls back once, when the response or its connection closes, even if that has already happened. 
- * A response waiting behind another on its connection doesn't close, so the connection is watched too.
+ * On Node 22 and earlier, a response waiting behind another on its connection doesn't close, so the connection is watched too.
  */
 function onceClosed(req: Request, res: Response, callback: () => void): void {
     let isClosed = false;
@@ -62,9 +64,6 @@ function onceClosed(req: Request, res: Response, callback: () => void): void {
         }
     }));
 }
-
-/** @internal */
-export const IEventStreamProducerService = createService<IEventStreamProducerService>("express-event-stream-producer-service");
 
 /** @internal */
 @Singleton
@@ -209,7 +208,7 @@ export class EventStreamProducerService implements IEventStreamProducerService {
 
         if (isChannelNamePattern(channelNamePattern)) {
             const id = this.nextId++;
-            const stream: IEventStream = { id, subscriptionId, filter, send, close: () => this.patterns.delete(id) };
+            const stream: IEventStream = { subscriptionId, filter, send, close: () => this.patterns.delete(id) };
             this.patterns.set(id, [channelNamePattern, stream]);
             return stream;
         }
@@ -222,7 +221,6 @@ export class EventStreamProducerService implements IEventStreamProducerService {
 
         const id = this.nextId++;
         const stream: IEventStream = {
-            id,
             subscriptionId,
             filter,
             send,
@@ -235,7 +233,7 @@ export class EventStreamProducerService implements IEventStreamProducerService {
             }
         };
 
-        items.set(stream.id, stream);
+        items.set(id, stream);
 
         return stream;
     }
