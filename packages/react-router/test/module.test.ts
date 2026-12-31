@@ -55,7 +55,7 @@ describe("ReactRouterModule", () => {
         expect(window.location.pathname).toBe("/about");
     });
 
-    test("follows the visitor back and forward", async () => {
+    test("follows the address when the browser changes it", async () => {
         await load([app, shell, about]);
 
         window.history.pushState(null, "", "/about");
@@ -182,8 +182,8 @@ describe("ReactRouterModule", () => {
 
         const { services } = await load([app, early, shell]);
 
-        expect(errors).toHaveLength(2);
-        expect(String(errors[0])).toContain("The router is created after every module has been configured.");
+        const error = expect.objectContaining({ message: expect.stringContaining("The router is created after every module has been configured.") });
+        expect(errors).toEqual([error, error]);
         expect(services.get(IReactRouterService).router.state.location.pathname).toBe("/");
     });
 

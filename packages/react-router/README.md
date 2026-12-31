@@ -10,7 +10,15 @@ npm install --save-exact @shrub/core @shrub/react @shrub/react-router react@19 r
 
 Keep the shrub packages at the same version as each other. Otherwise the app gets two copies of `@shrub/react`, and components can't find their services.
 
-It works in the browser, and rendering on the server isn't supported. Install and build with Node 22.22 or later, which React Router needs. In TypeScript, add `@types/react` and `@types/react-dom`, and set `moduleResolution` to `bundler` or `nodenext`, which React Router's types need.
+It works in the browser, and rendering on the server isn't supported. Install and build with Node 22.22 or later, which React Router needs.
+
+In TypeScript, also install React's types:
+
+```bash
+npm install --save-dev @types/react@19 @types/react-dom@19
+```
+
+Set `moduleResolution` to `bundler` or `nodenext`, which React Router's types need, and `jsx` to `react-jsx` for the examples.
 
 ## Add pages from several modules
 
@@ -80,6 +88,8 @@ import { ShellModule } from "./shell.js";
 
 ModuleLoader.load([AboutModule, ShellModule]);
 ```
+
+The `.js` endings are what `nodenext` needs. Leave them out with webpack, which looks for a file with exactly that name unless it is set up otherwise.
 
 The page needs an element with the id `root` for the app to render into:
 

@@ -17,7 +17,7 @@
         "target": "ESNext",
         "lib": ["dom", "ESNext"],
         "types": ["node"],
-        // without their entries, imports of react, react-router and vue find the packages in this folder
+        // the paths for react, react-router and vue needn't exist: they keep an import of one from finding shrub's package in this folder
         "paths": {
             "express": ["../../node_modules/express"],
             "http": ["../../node_modules/@types/node/http"],

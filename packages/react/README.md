@@ -8,7 +8,13 @@ Use it when a React app is growing into several parts that share services. If yo
 npm install --save-exact @shrub/core @shrub/react react@19 react-dom@19
 ```
 
-It works in the browser, and rendering on the server isn't supported. The examples are TypeScript with JSX, and need `@types/react`, `@types/react-dom` and the `experimentalDecorators` option.
+It works in the browser, and rendering on the server isn't supported. The examples are TypeScript, which also needs React's types:
+
+```bash
+npm install --save-dev @types/react@19 @types/react-dom@19
+```
+
+In `tsconfig.json`, set `experimentalDecorators` to `true` and `jsx` to `react-jsx`.
 
 ## Render an app that uses a service
 
@@ -66,7 +72,7 @@ Only one app can be rendered. It appears once every module has been configured, 
 
 ## Follow a value as it changes
 
-`useObservableValue` renders a component again each time a value changes, so several components can show what one service holds. It takes any object with a `value` and an `onChanged` function. This service is one, made with `EventEmitter` from `@sprig/event-emitter`:
+`useObservableValue` renders a component again each time a value changes, so several components can show what one service holds. It takes any object with a `value` and an `onChanged` function, which adds a callback and returns an object with a `remove` function. This service is one, made with `EventEmitter` from `@sprig/event-emitter`:
 
 ```bash
 npm install @sprig/event-emitter
@@ -120,7 +126,7 @@ class ScoreModule implements IModule {
 ModuleLoader.load([ScoreModule]);
 ```
 
-When the value is an object or an array, change it by setting a new one. React doesn't render again for a change inside the same one.
+When the value is an object or an array, keep giving the same one until it changes, and a new one when it does. React only compares which object it is, and not what is inside.
 
 ## Settings
 

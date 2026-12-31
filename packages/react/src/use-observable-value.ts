@@ -2,7 +2,7 @@ import { useCallback, useSyncExternalStore } from "react";
 
 /** A value that says when it changes. */
 export interface IObservableValue<T> {
-    /** Has to be a new object or array when it changes, since React doesn't notice a change inside the same one. */
+    /** The same object or array until it changes, and a new one when it does, since React only compares which one it is. */
     readonly value: T;
     /** Calls back each time value has changed. */
     onChanged(callback: () => void): { remove(): void };
