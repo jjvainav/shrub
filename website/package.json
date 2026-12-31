@@ -6,7 +6,8 @@
     "scripts": {
         "build": "tsc -b . && vite build",
         "clean": "rimraf ./dist && rimraf tsconfig.tsbuildinfo",
-        "start": "tsc -b . && vite"
+        "start": "tsc -b . && vite",
+        "test": "tsc -p test && jest"
     },
     "dependencies": {
         "@shrub/core": "0.5.92",

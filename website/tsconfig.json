@@ -4,6 +4,8 @@
         "composite": false,
         "declaration": false,
         "inlineSourceMap": false,
+        "jsx": "preserve",
+        "jsxImportSource": "vue",
         "module": "ESNext",
         "moduleResolution": "bundler",
         "noEmit": true,

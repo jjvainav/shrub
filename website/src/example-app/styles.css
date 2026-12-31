@@ -1,0 +1,122 @@
+.shell, .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+}
+
+.shell.outlined, .panel.outlined {
+    outline: 3px solid var(--accent);
+    outline-offset: -1px;
+}
+
+.shell header {
+    align-items: baseline;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    justify-content: space-between;
+    padding: 0.5rem 1rem;
+}
+
+.shell header a {
+    font-size: 0.875rem;
+}
+
+.panels {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 1rem;
+}
+
+@media (min-width: 40rem) {
+    .panels {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .panel:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
+}
+
+.panel > :not(header) {
+    margin: 1rem;
+}
+
+.tasks {
+    list-style: none;
+}
+
+.tasks label {
+    align-items: baseline;
+    display: flex;
+    gap: 0.5rem;
+    overflow-wrap: anywhere;
+    padding: 0.25rem 0;
+}
+
+.tasks input {
+    accent-color: var(--accent);
+}
+
+.tasks input:checked + span {
+    color: var(--muted);
+    text-decoration: line-through;
+}
+
+.new-task {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.new-task input, .note {
+    background: var(--background);
+    border: 1px solid var(--muted);
+    border-radius: 0.375rem;
+    min-width: 0;
+    padding: 0.375rem 0.5rem;
+}
+
+.new-task input {
+    flex: 1;
+}
+
+.new-task button {
+    background: var(--accent);
+    border: 0;
+    border-radius: 0.375rem;
+    color: var(--accent-text);
+    padding: 0.375rem 0.875rem;
+}
+
+.new-task button:disabled {
+    cursor: default;
+    opacity: 0.5;
+}
+
+.summary {
+    display: flex;
+    gap: 2rem;
+}
+
+.summary div {
+    display: flex;
+    flex-direction: column-reverse;
+}
+
+.summary dt {
+    color: var(--muted);
+}
+
+.summary dd {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.panel > .note {
+    display: block;
+    resize: vertical;
+    width: calc(100% - 2rem);
+}
