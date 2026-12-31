@@ -1,3 +1,4 @@
+/** @jest-environment jsdom */
 import { AppRunner } from "../src/home/app-runner";
 import { HomeModel } from "../src/home/home-model";
 import { exampleModules } from "../src/home/modules";
@@ -11,7 +12,8 @@ describe("home model", () => {
     let model: HomeModel;
 
     beforeEach(async () => {
-        model = new HomeModel(new AppRunner({ isServer: true }));
+        document.body.innerHTML = `<div id="example-app"></div>`;
+        model = new HomeModel(new AppRunner({ el: "example-app" }));
         await model.start();
     });
 

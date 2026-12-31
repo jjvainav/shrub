@@ -20,7 +20,7 @@ export const ModuleMap = defineComponent({
     setup: ({ model }) => () => (
         <section class="module-map">
             <h2>Module map</h2>
-            <p>Each module is joined to the one below that it needs. Pick one to see what it does.</p>
+            <p>Each module is joined to the ones below that it needs. Pick one to see what it does.</p>
             <div class="map">
                 <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
                     {exampleModules.flatMap(module => module.dependencies.map(dependency => {

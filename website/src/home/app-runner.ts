@@ -10,8 +10,8 @@ export class AppRunner {
     constructor(private readonly vueSettings: IVueModuleSettings) {
     }
 
-    /** Starts the app, or starts it again when it is running, because a loaded set of modules can't change. */
-    async start(features: ReadonlyArray<string>): Promise<void> {
+    /** Starts the app with the named modules added to the shell. A running app starts again, because a loaded set of modules can't change. */
+    async start(names: ReadonlyArray<string>): Promise<void> {
         if (this.modules) {
             this.modules.services.get(IVueAppService).app.unmount();
             await this.modules.dispose();
@@ -19,7 +19,7 @@ export class AppRunner {
 
         const shellSettings: IShellModuleSettings = { getSourceUrl: name => getModule(name).sourceUrl };
         this.modules = await ModuleLoader.load({
-            modules: [ShellModule, ...features.map(name => getModule(name).type)],
+            modules: [ShellModule, ...names.map(name => getModule(name).type)],
             settings: { vue: this.vueSettings, shell: shellSettings }
         });
     }
@@ -27,7 +27,7 @@ export class AppRunner {
     /** Gets the names of the loaded modules in the order they were configured. */
     getLoadOrder(): string[] {
         // the loader doesn't say what it loaded, but every feature adds a panel when it is configured
-        const alwaysOn = exampleModules.filter(module => !module.isFeature).map(module => module.name);
+        const alwaysOn = exampleModules.filter(module => !module.canSwitchOff).map(module => module.name);
         return [...alwaysOn, ...this.shell.panels.map(panel => panel.module)];
     }
 

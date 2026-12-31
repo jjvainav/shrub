@@ -9,13 +9,11 @@ module.exports = {
     moduleNameMapper: {
         "^vue$": "<rootDir>/node_modules/vue"
     },
-    // jsdom would otherwise select the browser builds, which are ES modules
-    testEnvironmentOptions: { customExportConditions: ["node"] },
     transform: {
         "^.+\\.tsx?$": ["ts-jest", {
-            // this version of Vue has no types for JSX that TypeScript compiles, so the test script checks the types
+            // this version of Vue has no types for JSX that TypeScript compiles, so only the test script in package.json checks the types
             isolatedModules: true,
-            tsconfig: { esModuleInterop: true, experimentalDecorators: true, jsx: "react-jsx", jsxImportSource: "vue", module: "commonjs", moduleResolution: "node", target: "ESNext" }
+            tsconfig: { experimentalDecorators: true, jsx: "react-jsx", jsxImportSource: "vue", module: "commonjs", moduleResolution: "node", target: "ESNext" }
         }]
     }
 };

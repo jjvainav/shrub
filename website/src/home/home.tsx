@@ -6,6 +6,7 @@ import { HomeModel } from "./home-model";
 import { LoadOrder } from "./load-order";
 import { ModuleDetails } from "./module-details";
 import { ModuleMap } from "./module-map";
+import { repositoryUrl } from "./modules";
 
 const Home = defineComponent({
     setup: () => {
@@ -16,7 +17,7 @@ const Home = defineComponent({
         return () => <>
             <header class="page-header">
                 <span>Shrub</span>
-                <a href="https://github.com/jjvainav/shrub">GitHub</a>
+                <a href={repositoryUrl}>GitHub</a>
             </header>
             <div class="page">
                 <main>
@@ -27,7 +28,7 @@ const Home = defineComponent({
                     </p>
                     <p class="message" role="status">{model.message}</p>
                     <div id="example-app" />
-                    <a class="get-started" href="https://github.com/jjvainav/shrub#get-started">Get started</a>
+                    <a class="get-started" href={`${repositoryUrl}#get-started`}>Get started</a>
                 </main>
                 <aside aria-label="Modules">
                     <ModuleMap model={model} />

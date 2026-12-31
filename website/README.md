@@ -14,7 +14,7 @@ Open the address it prints. A change to the site or to a shrub package shows rig
 
 ## Add a module to the example app
 
-Write the module in `src/example-app`, and have it add a panel to the shell when it is configured. The page finds out from the panels what has loaded, so each module needs one. Then describe the module in `src/home/modules.ts`, which puts it on the map and in the load order.
+Write the module in `src/example-app`, and have it add a panel to the shell when it is configured. The page finds out from the panels what has loaded, so each module needs one. `notes.tsx` is the shortest example. Then describe the module in `src/home/modules.ts`, after the modules it needs, which puts it on the map and in the load order.
 
 ## Use another shrub package
 

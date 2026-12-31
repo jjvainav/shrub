@@ -1,22 +1,23 @@
 /** @jest-environment jsdom */
 import { ModuleLoader } from "@shrub/core";
-import { nextTick } from "vue";
 import { HomeModule } from "../src/home/home";
 
 const getText = (selector: string) => Array.from(document.querySelectorAll(selector), element => element.textContent);
 
-async function click(selector: string): Promise<void> {
-    document.querySelector<HTMLElement>(selector)!.click();
-    // starting the app again takes several steps
-    await new Promise(resolve => setTimeout(resolve));
-    await nextTick();
+/** Waits until the example app has started and the page shows it. */
+const waitForPage = () => new Promise(resolve => setTimeout(resolve));
+
+async function click(selector: string, text = ""): Promise<void> {
+    const elements = Array.from(document.querySelectorAll<HTMLElement>(selector));
+    elements.find(element => element.textContent!.includes(text))!.click();
+    await waitForPage();
 }
 
 describe("home page", () => {
     beforeEach(async () => {
         document.body.innerHTML = `<div id="app"></div>`;
         await ModuleLoader.load([HomeModule]);
-        await new Promise(resolve => setTimeout(resolve));
+        await waitForPage();
     });
 
     test("switching a module takes its panel away and brings it back", async () => {
@@ -29,6 +30,14 @@ describe("home page", () => {
         expect(getText(".panel h3")).toEqual(["Tasks", "Summary", "Notes"]);
     });
 
+    test("switching a module unmounts the app that was running", async () => {
+        // Vue warns when an app is mounted where another one still is
+        const warn = jest.spyOn(console, "warn");
+
+        await click("[role=switch][aria-label=tasks]");
+        expect(warn).not.toHaveBeenCalled();
+    });
+
     test("finishing a task changes the summary", async () => {
         const [open, finished] = getText(".summary dd").map(Number);
 
@@ -37,7 +46,7 @@ describe("home page", () => {
     });
 
     test("picking a module outlines its panel, also after a switch", async () => {
-        await click(".map button:last-child");
+        await click(".map button", "notes");
         expect(getText(".outlined h3")).toEqual(["Notes"]);
 
         await click("[role=switch][aria-label=tasks]");

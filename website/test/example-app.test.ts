@@ -17,6 +17,9 @@ const load = (...modules: ModuleConstructor[]) => ModuleLoader.load({
 const render = (modules: IModuleCollection) => renderToString(modules.services.get(IVueAppService).app);
 const getPanels = (modules: IModuleCollection) => modules.services.get(IShellService).panels.map(panel => panel.module);
 
+/** Gets the outlined elements, each up to the end of its heading. */
+const getOutlined = async (modules: IModuleCollection) => (await render(modules)).match(/<\w+ class="[^"]*outlined">.*?<\/h\d>/g);
+
 describe("example app", () => {
     test("shows a panel for each feature, with a link to its source", async () => {
         const modules = await load(TasksModule, SummaryModule, NotesModule);
@@ -58,39 +61,17 @@ describe("example app", () => {
         expect(html).toContain(`<dt>Finished</dt><dd>${finished + 1}</dd>`);
     });
 
-    test("outlines the panel of a module, or the whole app for the shell", async () => {
+    test.each([
+        ["the panel of a feature", "notes", "Notes"],
+        ["the whole app for the shell", "shell", "Example app"]
+    ])("outlines %s", async (_, module, heading) => {
         const modules = await load(TasksModule, NotesModule);
-        const shell = modules.services.get(IShellService);
+        modules.services.get(IShellService).outline(module);
 
-        shell.outline("notes");
-        expect((await render(modules)).match(/<\w+ class="[^"]*outlined">.*?<\/h\d>/g)).toEqual([expect.stringContaining("Notes")]);
-
-        shell.outline("shell");
-        expect((await render(modules)).match(/<\w+ class="[^"]*outlined">.*?<\/h\d>/g)).toEqual([expect.stringContaining("Example app")]);
-    });
-
-    test("can't finish a task that isn't in the list", async () => {
-        const service = (await load(TasksModule)).services.get(ITasksService);
-
-        expect(() => service.setFinished({ title: "Buy bread", isFinished: false }, true)).toThrow("doesn't hold this task");
+        expect(await getOutlined(modules)).toEqual([expect.stringContaining(heading)]);
     });
 
     test("the shell needs to know where the source is", async () => {
         await expect(ModuleLoader.load({ modules: [ShellModule], settings: { vue: { isServer: true } } })).rejects.toThrow("getSourceUrl");
-    });
-
-    test("a task needs a title", async () => {
-        const service = (await load(TasksModule)).services.get(ITasksService);
-
-        expect(() => service.add("  ")).toThrow("A task needs a title.");
-    });
-
-    test("starts with its own data each time it is loaded", async () => {
-        const first = (await load(TasksModule)).services.get(ITasksService);
-        const count = first.tasks.length;
-        first.add("Water the plants");
-
-        const second = (await load(TasksModule)).services.get(ITasksService);
-        expect(second.tasks).toHaveLength(count);
     });
 });

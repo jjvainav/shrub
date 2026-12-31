@@ -34,7 +34,7 @@ body {
     margin: 0;
 }
 
-h1, h2, h3, p, ul, dl, dd {
+h1, h2, h3, p, ol, ul, dl, dd {
     margin: 0;
     padding: 0;
 }
@@ -209,7 +209,7 @@ button {
     font-weight: 700;
 }
 
-/* The details of the picked module */
+/* The details of the picked module. The descriptions overlap, so the height stays that of the longest. */
 
 .module-details {
     display: grid;
@@ -238,7 +238,7 @@ button {
 
 /* The load order */
 
-.load-order ul {
+.load-order ol {
     list-style: none;
 }
 
@@ -260,6 +260,10 @@ button {
 
 .load-order .needs, .load-order .always-on {
     font-size: 0.875rem;
+}
+
+.load-order .needs {
+    text-align: end;
 }
 
 .load-order .always-on, .load-order button {

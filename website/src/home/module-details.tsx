@@ -1,10 +1,7 @@
 import { defineComponent, PropType } from "vue";
 import { HomeModel } from "./home-model";
-import { exampleModules, getDependents } from "./modules";
+import { exampleModules, getDependents, listNames } from "./modules";
 
-const listNames = (names: ReadonlyArray<string>) => names.join(", ") || "nothing";
-
-/** Describes the picked module. The descriptions overlap, so the height stays that of the longest. */
 export const ModuleDetails = defineComponent({
     props: {
         model: { type: Object as PropType<HomeModel>, required: true }
@@ -19,7 +16,7 @@ export const ModuleDetails = defineComponent({
                         <div><dt>Needs</dt><dd>{listNames(dependencies)}</dd></div>
                         <div><dt>Needed by</dt><dd>{listNames(getDependents(name))}</dd></div>
                     </dl>
-                    <a href={sourceUrl}>See the source of {name}</a>
+                    <a href={sourceUrl}>{name} source</a>
                 </section>
             ))}
         </div>

@@ -1,4 +1,4 @@
-import { IModule, ModuleConstructor } from "@shrub/core";
+import { ModuleConstructor } from "@shrub/core";
 import { VueModule } from "@shrub/vue-3";
 import { NotesModule } from "../example-app/notes";
 import { ShellModule } from "../example-app/shell";
@@ -13,62 +13,61 @@ export interface IExampleModule {
     readonly description: string;
     /** Where the module is on the map, counted from the bottom left. */
     readonly position: { readonly column: number, readonly row: number };
-    /** True if the module adds a panel and can be switched off. */
-    readonly isFeature: boolean;
+    readonly canSwitchOff: boolean;
     /** What the page says when the module is picked while it is on. */
     readonly pickMessage: string;
     readonly sourceUrl: string;
 }
 
-const repositoryUrl = "https://github.com/jjvainav/shrub/blob/master";
+export const repositoryUrl = "https://github.com/jjvainav/shrub";
 
-function describe(type: ModuleConstructor, details: Pick<IExampleModule, "description" | "isFeature" | "position"> & { readonly pickMessage?: string, readonly source: string }): IExampleModule {
+function describeModule(type: ModuleConstructor, details: Pick<IExampleModule, "description" | "canSwitchOff" | "position"> & { readonly pickMessage?: string, readonly source: string }): IExampleModule {
     const { name, dependencies = [] } = new type();
-    const { description, isFeature, pickMessage = `${name} adds the outlined panel.`, position, source } = details;
+    const { description, canSwitchOff, pickMessage = `${name} adds the outlined panel.`, position, source } = details;
 
     return {
         name,
         type,
-        dependencies: dependencies.map(dependency => new (<ModuleConstructor<IModule>>dependency)().name),
+        dependencies: dependencies.map(dependency => new (<ModuleConstructor>dependency)().name),
         description,
         position,
-        isFeature,
+        canSwitchOff,
         pickMessage,
-        sourceUrl: `${repositoryUrl}/${source}`
+        sourceUrl: `${repositoryUrl}/blob/master/${source}`
     };
 }
 
 export const exampleModules: ReadonlyArray<IExampleModule> = [
-    describe(VueModule, {
+    describeModule(VueModule, {
         description: "Runs the Vue app. It comes with shrub, in the @shrub/vue-3 package.",
         position: { column: 1, row: 0 },
-        isFeature: false,
+        canSwitchOff: false,
         pickMessage: "vue runs the app and has no panel to outline.",
         source: "packages/vue-3/src/index.ts"
     }),
-    describe(ShellModule, {
+    describeModule(ShellModule, {
         description: "Lays out the app, and lets other modules add a panel to it. It doesn't know which modules do.",
         position: { column: 1, row: 1 },
-        isFeature: false,
+        canSwitchOff: false,
         pickMessage: "shell lays out the whole app, which is outlined.",
         source: "website/src/example-app/shell.tsx"
     }),
-    describe(TasksModule, {
+    describeModule(TasksModule, {
         description: "Adds a task list, and keeps the tasks in a service that other modules can use.",
         position: { column: 0, row: 2 },
-        isFeature: true,
+        canSwitchOff: true,
         source: "website/src/example-app/tasks.tsx"
     }),
-    describe(SummaryModule, {
+    describeModule(SummaryModule, {
         description: "Counts open and finished tasks, which it reads from the service in tasks.",
-        position: { column: 0, row: 3 },
-        isFeature: true,
+        position: { column: 1, row: 3 },
+        canSwitchOff: true,
         source: "website/src/example-app/summary.tsx"
     }),
-    describe(NotesModule, {
+    describeModule(NotesModule, {
         description: "Adds a quick note. It doesn't use tasks, so it works with or without it.",
         position: { column: 2, row: 2 },
-        isFeature: true,
+        canSwitchOff: true,
         source: "website/src/example-app/notes.tsx"
     })
 ];
@@ -81,6 +80,11 @@ export function getModule(name: string): IExampleModule {
     }
 
     return module;
+}
+
+/** Lists the names in a sentence. */
+export function listNames(names: ReadonlyArray<string>): string {
+    return names.join(", ") || "nothing";
 }
 
 /** Gets the names of the modules that depend on the named one directly. */

@@ -2,7 +2,7 @@ import { reactive } from "vue";
 import { AppRunner } from "./app-runner";
 import { exampleModules, getDependents, getModule } from "./modules";
 
-const restarted = "The app started again with its starting data.";
+const restartedMessage = "The app started again with its starting data.";
 
 /** What the page shows about the example app, and what a visitor can do with it. */
 export class HomeModel {
@@ -15,7 +15,7 @@ export class HomeModel {
     constructor(private readonly app: AppRunner) {
     }
 
-    /** Says which panel the picked module adds, or what a switch just did. */
+    /** Says what is outlined for the picked module, or what a switch just did. */
     get message(): string {
         return this.state.message;
     }
@@ -53,7 +53,7 @@ export class HomeModel {
             `${name} is on.`,
             ...added.filter(other => other !== name).map(other => `${other} is on too, because ${name} needs it.`),
             ...getDependents(name).filter(other => !this.isOn(other)).map(other => `${other} is still off.`),
-            restarted
+            restartedMessage
         ].join(" ");
     }
 
@@ -65,12 +65,12 @@ export class HomeModel {
         this.state.message = [
             `${name} is off.`,
             ...removed.filter(other => other !== name).map(other => `${other} is off too, because it needs ${name}.`),
-            restarted
+            restartedMessage
         ].join(" ");
     }
 
     private async load(names: ReadonlyArray<string>): Promise<void> {
-        await this.app.start(exampleModules.filter(module => module.isFeature && names.includes(module.name)).map(module => module.name));
+        await this.app.start(exampleModules.filter(module => module.canSwitchOff && names.includes(module.name)).map(module => module.name));
         this.app.outline(this.picked);
         this.state.loadOrder = this.app.getLoadOrder();
     }
