@@ -48,26 +48,31 @@ describe("channel whitelist", () => {
         expect(isChannelNameMatch("[a-z]+*$", "[a-z]+:$")).toBe(true);
     });
 
-    test.each([
+    describe.each([
         ["line feed", "\n"],
         ["carriage return", "\r"],
         ["line separator", "\u2028"],
         ["paragraph separator", "\u2029"]
-    ])("verify a wildcard does not match a %s", (_, lineBreak) => {
-        expect(isChannelNameMatch("*", `foo${lineBreak}bar`)).toBe(false);
-        expect(isChannelNameMatch("foo*", `foo${lineBreak}`)).toBe(false);
-        expect(isChannelNameMatch("*bar*", `foo${lineBreak}bar`)).toBe(false);
-        expect(isChannelNameMatch("foo*bar", `foo${lineBreak}bar`)).toBe(false);
-        expect(isChannelNameMatch(`foo${lineBreak}bar`, `foo${lineBreak}bar`)).toBe(true);
-        expect(isChannelNameMatch(`foo${lineBreak}*${lineBreak}*${lineBreak}bar`, `foo${lineBreak}1${lineBreak}2${lineBreak}bar`)).toBe(true);
+    ])("with a %s", (_, lineBreak) => {
+        test("verify a wildcard does not match it", () => {
+            expect(isChannelNameMatch("*", `foo${lineBreak}bar`)).toBe(false);
+            expect(isChannelNameMatch("foo*", `foo${lineBreak}`)).toBe(false);
+            expect(isChannelNameMatch("*bar*", `foo${lineBreak}bar`)).toBe(false);
+            expect(isChannelNameMatch("foo*bar", `foo${lineBreak}bar`)).toBe(false);
+        });
+
+        test("verify it matches itself in a pattern", () => {
+            expect(isChannelNameMatch(`foo${lineBreak}bar`, `foo${lineBreak}bar`)).toBe(true);
+            expect(isChannelNameMatch(`foo${lineBreak}*${lineBreak}*${lineBreak}bar`, `foo${lineBreak}1${lineBreak}2${lineBreak}bar`)).toBe(true);
+        });
     });
 
     test("verify matching is fast when a pattern has many wildcards", () => {
         const pattern = "a*".repeat(12) + "b";
         const start = performance.now();
 
-        expect(isChannelNameMatch(pattern, "a".repeat(31))).toBe(false);
-        expect(isChannelNameMatch(pattern, "a".repeat(31) + "b")).toBe(true);
+        expect(isChannelNameMatch(pattern, "a".repeat(36))).toBe(false);
+        expect(isChannelNameMatch(pattern, "a".repeat(36) + "b")).toBe(true);
         expect(performance.now() - start).toBeLessThan(500);
     });
 });

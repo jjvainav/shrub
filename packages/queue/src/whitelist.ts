@@ -8,15 +8,15 @@ export function isQueueNameMatch(queueNamePattern: string, queueName: string): b
     }
 
     const parts = queueNamePattern.split("*");
-    const first = parts[0];
-    const last = parts[parts.length - 1];
-    if (queueName.length < first.length + last.length || !queueName.startsWith(first) || !queueName.endsWith(last)) {
+    const start = parts[0];
+    const end = parts[parts.length - 1];
+    if (queueName.length < start.length + end.length || !queueName.startsWith(start) || !queueName.endsWith(end)) {
         return false;
     }
 
-    let rest = queueName.slice(first.length, queueName.length - last.length);
+    let rest = queueName.slice(start.length, queueName.length - end.length);
     for (const part of parts.slice(1, -1)) {
-        // a later place would leave this wildcard more to match and the rest less room, so only the first is tried
+        // if a later place would match, the first one does too, so only that is tried
         const index = rest.indexOf(part);
         if (index === -1 || hasLineBreak(rest.slice(0, index))) {
             return false;

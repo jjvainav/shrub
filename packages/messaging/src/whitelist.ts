@@ -8,15 +8,15 @@ export function isChannelNameMatch(channelNamePattern: string, channelName: stri
     }
 
     const parts = channelNamePattern.split("*");
-    const first = parts[0];
-    const last = parts[parts.length - 1];
-    if (channelName.length < first.length + last.length || !channelName.startsWith(first) || !channelName.endsWith(last)) {
+    const start = parts[0];
+    const end = parts[parts.length - 1];
+    if (channelName.length < start.length + end.length || !channelName.startsWith(start) || !channelName.endsWith(end)) {
         return false;
     }
 
-    let rest = channelName.slice(first.length, channelName.length - last.length);
+    let rest = channelName.slice(start.length, channelName.length - end.length);
     for (const part of parts.slice(1, -1)) {
-        // a later place would leave this wildcard more to match and the rest less room, so only the first is tried
+        // if a later place would match, the first one does too, so only that is tried
         const index = rest.indexOf(part);
         if (index === -1 || hasLineBreak(rest.slice(0, index))) {
             return false;
