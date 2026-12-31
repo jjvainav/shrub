@@ -23,17 +23,17 @@ export interface IEventStreamConsumerConnection {
     readonly onClose: IEvent;
 }
 
-/** @internal An envelope for a message that is sent over a stream to a consumers. */
+/** @internal An envelope for a message that is sent over a stream to a consumer. */
 export interface IMessageEnvelope {
     readonly ch: string;
     readonly msg: IMessage;
 }
 
 /** 
- * A callback that allows filtering messages over an event stream channel; a message is only sent to a client when the
- * callback returns true. If the callback throws, the message is not sent to that client and the error is logged.
- * When clients share a subscription id, a message is sent to one of those that accept it; a client without a callback
- * accepts every message.
+ * Decides which messages the consumers of an event stream channel get; a message is only sent to them when the filter
+ * returns true. The filter is asked once per message, however many consumers there are. If it throws, or returns anything
+ * other than true or false, the message is not sent to them and the error is logged. When consumers share a subscription id,
+ * a message is sent to one of those that accept it.
  */
 export interface IEventStreamMessageFilter {
     (message: IMessage): boolean;
@@ -42,7 +42,7 @@ export interface IEventStreamMessageFilter {
 interface IEventStream {
     readonly id: number;
     readonly subscriptionId: string;
-    accepts(message: IMessage): boolean;
+    readonly filter?: IEventStreamMessageFilter;
     close(): void;
     send(envelope: IMessageEnvelope): void;
 }
@@ -121,8 +121,14 @@ export class EventStreamProducerService implements IEventStreamProducerService {
             data: details.data
         };
         const subscriptions = new Map<string, IEventStream[]>();
+        const answers = new Map<IEventStreamMessageFilter, boolean>();
+        const accepts = (filter: IEventStreamMessageFilter) => {
+            const answer = answers.get(filter) ?? this.invokeFilter(filter, channelName, message);
+            answers.set(filter, answer);
+            return answer;
+        };
         const addIfAccepted = (stream: IEventStream) => {
-            if (!stream.accepts(message)) {
+            if (stream.filter && !accepts(stream.filter)) {
                 return;
             }
 
@@ -144,7 +150,7 @@ export class EventStreamProducerService implements IEventStreamProducerService {
             }
         }
 
-        // send the channel name to the subscriber incase they are subscribing using a pattern
+        // send the channel name to the subscriber in case they are subscribing using a pattern
         const envelope: IMessageEnvelope = { msg: message, ch: channelName };
         for (const item of subscriptions.values()) {
             if (item.length === 1) {
@@ -152,37 +158,42 @@ export class EventStreamProducerService implements IEventStreamProducerService {
                 continue;
             }
 
-            // randomly choose a subscription to send the message too
+            // randomly choose a subscription to send the message to
             const stream = item[Math.floor(Math.random() * item.length)];
             stream.send(envelope);
         }
     }
 
-    private registerStream(channelNamePattern: string, subscriptionId: string, res: Response, filter?: IEventStreamMessageFilter): IEventStream {
-        const accepts = (message: IMessage) => {
-            try {
-                return !filter || filter(message) === true;
+    private invokeFilter(filter: IEventStreamMessageFilter, channelName: string, message: IMessage): boolean {
+        try {
+            const answer: unknown = filter(message);
+            if (typeof answer !== "boolean") {
+                throw new Error(`Expected the filter to return true or false, but the type it returned was ${typeof answer}.`);
             }
-            catch (error) {
-                this.logger.logError({
-                    name: "event-stream-filter-error",
-                    channel: channelNamePattern,
-                    subscriptionId,
-                    messageId: message.id,
-                    "error.message": error instanceof Error ? error.message : String(error),
-                    "error.stack": error instanceof Error ? error.stack : undefined
-                });
 
-                return false;
-            }
-        };
+            return answer;
+        }
+        catch (error) {
+            this.logger.logError({
+                name: "event-stream-filter-error",
+                channel: channelName,
+                messageId: message.id,
+                "error.message": error instanceof Error ? error.message : String(error),
+                "error.stack": error instanceof Error ? error.stack : undefined
+            });
+
+            return false;
+        }
+    }
+
+    private registerStream(channelNamePattern: string, subscriptionId: string, res: Response, filter?: IEventStreamMessageFilter): IEventStream {
         const send = (envelope: IMessageEnvelope) => {
             res.write(`data: ${JSON.stringify(envelope)}\n\n`);
         };
 
         if (isChannelNamePattern(channelNamePattern)) {
             const id = this.nextId++;
-            const stream: IEventStream = { id, subscriptionId, accepts, send, close: () => this.patterns.delete(id) };
+            const stream: IEventStream = { id, subscriptionId, filter, send, close: () => this.patterns.delete(id) };
             this.patterns.set(id, [channelNamePattern, stream]);
             return stream;
         }
@@ -197,7 +208,7 @@ export class EventStreamProducerService implements IEventStreamProducerService {
         const stream: IEventStream = {
             id,
             subscriptionId,
-            accepts,
+            filter,
             send,
             close: () => {
                 const items = this.streams.get(channelNamePattern);
