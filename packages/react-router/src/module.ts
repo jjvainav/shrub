@@ -2,6 +2,7 @@ import { createConfig, createService, IModule, IModuleConfigurator, IModuleIniti
 import { ReactModule } from "@shrub/react";
 import { createBrowserRouter, DataRouter, RouteObject } from "react-router";
 
+// this doesn't extend RouteObject, because an interface can't extend a union
 /** The id that child routes are added to a route by. */
 export interface IRouteWithId {
     readonly id: string;
