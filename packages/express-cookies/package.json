@@ -40,6 +40,5 @@
         "@types/cookies": "0.7.7",
         "cookies": "0.8.0",
         "express": "4.18.2"
-    },
-    "gitHead": "7930508995db8f294b385f8b507e36d7de513f05"
+    }
 }

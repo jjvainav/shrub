@@ -51,6 +51,5 @@
     },
     "devDependencies": {
         "@types/url-join": "4.0.1"
-    },
-    "gitHead": "7930508995db8f294b385f8b507e36d7de513f05"
+    }
 }
