@@ -2,12 +2,12 @@ import { IModule, IModuleCollection, ModuleLoader } from "@shrub/core";
 import { defineComponent, h } from "vue";
 import { IVueConfiguration, IVueModuleSettings, VueModule } from "../src";
 
-const shell: IModule = {
-    name: "shell",
+const mounting: IModule = {
+    name: "mounting",
     dependencies: [VueModule],
     configure: ({ config }) => {
         config.get(IVueConfiguration).mount(defineComponent({
-            setup: () => () => h("div", "shell")
+            setup: () => () => h("div", "mounted")
         }));
     }
 };
@@ -25,13 +25,13 @@ describe("vue module", () => {
     beforeEach(() => document.body.innerHTML = '<div id="app"></div>');
 
     test("mounts the component in the browser", async () => {
-        await load({}, shell);
+        await load({}, mounting);
 
-        expect(document.body.textContent).toBe("shell");
+        expect(document.body.textContent).toBe("mounted");
     });
 
     test("loads on the server without mounting to the page", async () => {
-        await load({ ssr: true, isServer: true }, shell);
+        await load({ ssr: true, isServer: true }, mounting);
 
         expect(document.body.textContent).toBe("");
     });
