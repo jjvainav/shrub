@@ -22,6 +22,10 @@ export interface IReactRouterService {
 export const IReactRouterConfiguration = createConfig<IReactRouterConfiguration>();
 export const IReactRouterService = createService<IReactRouterService>("react-router-service");
 
+function describePath({ path }: RouteObject): string {
+    return path === undefined ? "without a path" : `with path (${path})`;
+}
+
 export class ReactRouterModule implements IModule {
     private readonly routes = new Map<string, RouteObject>();
     private readonly childRoutes: { readonly parentId: string, readonly route: RouteObject }[] = [];
@@ -36,7 +40,7 @@ export class ReactRouterModule implements IModule {
                 this.ensureRouterNotCreated();
 
                 if (!route.id) {
-                    throw new Error(`A route needs an id to be added with addRoute (path: ${route.path}).`);
+                    throw new Error(`A route ${describePath(route)} needs an id to be added with addRoute.`);
                 }
 
                 if (this.routes.has(route.id)) {
@@ -80,25 +84,27 @@ export class ReactRouterModule implements IModule {
     }
 
     private buildRoutes(): RouteObject[] {
+        const routes = new Map(this.routes);
+
         for (const { parentId, route } of this.childRoutes) {
-            const parent = this.routes.get(parentId);
+            const parent = routes.get(parentId);
 
             if (!parent) {
-                throw new Error(`Parent route with id (${parentId}) not found for the child route (path: ${route.path}). A parent has to be added with addRoute.`);
+                throw new Error(`Parent route with id (${parentId}) not found for the child route ${describePath(route)}. A parent has to be added with addRoute.`);
             }
 
             if (parent.index) {
-                throw new Error(`Route with id (${parentId}) is an index route, so the child route (path: ${route.path}) can't be added to it.`);
+                throw new Error(`Route with id (${parentId}) is an index route, so the child route ${describePath(route)} can't be added to it.`);
             }
 
-            this.routes.set(parentId, { ...parent, children: [...parent.children ?? [], route] });
+            routes.set(parentId, { ...parent, children: [...parent.children ?? [], route] });
         }
 
-        if (!this.routes.size) {
+        if (!routes.size) {
             throw new Error("The react-router module is loaded, but no module added a route.");
         }
 
-        return [...this.routes.values()];
+        return [...routes.values()];
     }
 
     private ensureRouterNotCreated(): void {

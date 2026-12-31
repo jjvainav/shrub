@@ -17,6 +17,7 @@
         "target": "ESNext",
         "lib": ["dom", "ESNext"],
         "types": ["node"],
+        // without their entries, imports of react, react-router and vue find the packages in this folder
         "paths": {
             "express": ["../../node_modules/express"],
             "http": ["../../node_modules/@types/node/http"],

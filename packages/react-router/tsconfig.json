@@ -1,6 +1,7 @@
 {
     "extends": "../tsconfig.base.json",
     "compilerOptions": {
+        // React Router's types are only found with nodenext or bundler, and only nodenext builds CommonJS
         "module": "nodenext",
         "moduleResolution": "nodenext",
         "outDir": "dist",

@@ -62,11 +62,11 @@ The page needs an element with the id `root` for the app to render into:
 <div id="root"></div>
 ```
 
-Only one app can be rendered. It appears once every module has been configured, and loading fails when no module rendered one. Use the packages made for React with it, such as [@shrub/react-router](https://github.com/jjvainav/shrub/tree/master/packages/react-router), which lets each module add its own pages.
+Only one app can be rendered. It appears once every module has been configured, and loading fails when no module rendered one. Use the packages made for React with it, since those for Vue show nothing in a React app.
 
 ## Follow a value as it changes
 
-`useObservableValue` renders a component again each time a value changes, so several components can show what one service holds. It takes any object with a `value` and an `onChanged` function. This service makes one with `EventEmitter` from `@sprig/event-emitter`:
+`useObservableValue` renders a component again each time a value changes, so several components can show what one service holds. It takes any object with a `value` and an `onChanged` function. This service is one, made with `EventEmitter` from `@sprig/event-emitter`:
 
 ```bash
 npm install @sprig/event-emitter
@@ -77,47 +77,47 @@ import { createService, ModuleLoader, Singleton, type IModule, type IModuleConfi
 import { IReactConfiguration, ReactModule, useObservableValue, useService, type IObservableValue } from "@shrub/react";
 import { EventEmitter } from "@sprig/event-emitter";
 
-const ICounterService = createService<ICounterService>("counter-service");
-interface ICounterService extends IObservableValue<number> {
-    increment(): void;
+const IScoreService = createService<IScoreService>("score-service");
+interface IScoreService extends IObservableValue<number> {
+    addPoint(): void;
 }
 
 @Singleton
-class CounterService implements ICounterService {
-    private readonly changed = new EventEmitter("counter-changed");
+class ScoreService implements IScoreService {
+    private readonly changed = new EventEmitter("score-changed");
 
     readonly onChanged = this.changed.event;
     value = 0;
 
-    increment(): void {
+    addPoint(): void {
         this.value++;
         this.changed.emit();
     }
 }
 
-function AddButton() {
-    const counter = useService(ICounterService);
-    return <button onClick={() => counter.increment()}>Add one</button>;
+function AddPoint() {
+    const score = useService(IScoreService);
+    return <button onClick={() => score.addPoint()}>Add a point</button>;
 }
 
-function Count() {
-    return <p>The count is {useObservableValue(useService(ICounterService))}</p>;
+function Score() {
+    return <p>The score is {useObservableValue(useService(IScoreService))}</p>;
 }
 
-class CounterModule implements IModule {
-    readonly name = "counter";
+class ScoreModule implements IModule {
+    readonly name = "score";
     readonly dependencies = [ReactModule];
 
     configureServices(registration: IServiceRegistration): void {
-        registration.register(ICounterService, CounterService);
+        registration.register(IScoreService, ScoreService);
     }
 
     configure({ config }: IModuleConfigurator): void {
-        config.get(IReactConfiguration).render(<><AddButton /><Count /></>);
+        config.get(IReactConfiguration).render(<><AddPoint /><Score /></>);
     }
 }
 
-ModuleLoader.load([CounterModule]);
+ModuleLoader.load([ScoreModule]);
 ```
 
 When the value is an object or an array, change it by setting a new one. React doesn't render again for a change inside the same one.
@@ -130,7 +130,7 @@ Settings for this module go under the name `react`:
 | --- | --- |
 | `el` | The id of the element to render into, with or without `#`. The default is `root`. |
 
-In the examples above, this last line renders into an element with the id `main` instead:
+To render the first example into an element with the id `main`, replace its last line with these:
 
 ```typescript
 ModuleLoader.load({
@@ -138,3 +138,7 @@ ModuleLoader.load({
     settings: { react: { el: "main" } }
 });
 ```
+
+## Related packages
+
+- [react-router](https://github.com/jjvainav/shrub/tree/master/packages/react-router) lets each module add its own pages.

@@ -1,7 +1,7 @@
 import { IService, IServiceCollection } from "@shrub/core";
 import { createContext, useContext } from "react";
 
-/** Holds the services that components use. The React module provides the services of the app. */
+/** Holds the services that components use. The React module provides it, and a test or a part of an app can provide its own. */
 export const ServicesContext = createContext<IServiceCollection | undefined>(undefined);
 
 /** Gets the services from the nearest ServicesContext. */

@@ -11,12 +11,12 @@ function Greeting() {
     return createElement("p", null, useService(IGreetingService).greet());
 }
 
-function createShell(app: ReactNode): IModule {
+function createApp(node: ReactNode): IModule {
     return {
-        name: "shell",
+        name: "app",
         dependencies: [ReactModule],
         configureServices: registration => registration.registerInstance(IGreetingService, { greet: () => "Hello" }),
-        configure: ({ config }) => config.get(IReactConfiguration).render(app)
+        configure: ({ config }) => config.get(IReactConfiguration).render(node)
     };
 }
 
@@ -37,13 +37,13 @@ describe("ReactModule", () => {
     });
 
     test("renders an app with components that use services", async () => {
-        await load([createShell(createElement(Greeting))]);
+        await load([createApp(createElement(Greeting))]);
 
         expect(document.getElementById("root")!.innerHTML).toBe("<p>Hello</p>");
     });
 
     test.each(["main", "#main"])("renders into the element from the setting %s", async el => {
-        await load([createShell("Hello")], { react: { el } });
+        await load([createApp("Hello")], { react: { el } });
 
         expect(document.getElementById("main")!.textContent).toBe("Hello");
         expect(document.getElementById("root")!.textContent).toBe("");
@@ -52,7 +52,7 @@ describe("ReactModule", () => {
     test("renders once every module has been configured", async () => {
         let textWhenConfigured: string | null | undefined;
 
-        await load([createShell("Hello"), {
+        await load([createApp("Hello"), {
             name: "last",
             dependencies: [ReactModule],
             configure: async () => {
@@ -66,7 +66,7 @@ describe("ReactModule", () => {
     });
 
     test("accepts null as an app", async () => {
-        await load([createShell(null)]);
+        await load([createApp(null)]);
 
         expect(document.getElementById("root")!.innerHTML).toBe("");
     });
@@ -78,21 +78,21 @@ describe("ReactModule", () => {
             configure: ({ config }) => config.get(IReactConfiguration).render("Second")
         };
 
-        await expect(load([createShell(first), second])).rejects.toThrow("already been rendered");
+        await expect(load([createApp(first), second])).rejects.toThrow("already been rendered");
     });
 
-    test("fails when no module rendered an app, also when the element is missing", async () => {
+    test("fails when no module rendered an app, even when the element is missing too", async () => {
         document.body.innerHTML = "";
 
         await expect(load([new ReactModule()])).rejects.toThrow("no module rendered a React app");
     });
 
     test("fails when the element is missing", async () => {
-        await expect(load([createShell("Hello")], { react: { el: "#missing" } })).rejects.toThrow("Element with id (missing) not found.");
+        await expect(load([createApp("Hello")], { react: { el: "#missing" } })).rejects.toThrow("Element with id (missing) not found.");
     });
 
     test("takes the app off the page when disposed", async () => {
-        const modules = await load([createShell(createElement(Greeting))]);
+        const modules = await load([createApp(createElement(Greeting))]);
 
         await act(() => modules.dispose());
 

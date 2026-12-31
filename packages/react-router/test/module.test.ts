@@ -44,7 +44,7 @@ describe("ReactRouterModule", () => {
         loaded = undefined;
     });
 
-    test("shows the route for the address, and follows the address", async () => {
+    test("shows the route for the address, and moves to another", async () => {
         const { services } = await load([app, shell, about]);
 
         expect(getPage()).toBe("Shell Home");
@@ -53,6 +53,15 @@ describe("ReactRouterModule", () => {
 
         expect(getPage()).toBe("Shell About");
         expect(window.location.pathname).toBe("/about");
+    });
+
+    test("follows the visitor back and forward", async () => {
+        await load([app, shell, about]);
+
+        window.history.pushState(null, "", "/about");
+        await act(async () => window.dispatchEvent(new PopStateEvent("popstate")));
+
+        expect(getPage()).toBe("Shell About");
     });
 
     test.each([
@@ -97,8 +106,8 @@ describe("ReactRouterModule", () => {
             await expect(load([app])).rejects.toThrow("no module added a route");
         });
 
-        test("when a route has no id", async () => {
-            await expect(addRoutes(routes => routes.addRoute({ id: "", path: "/about" }))).rejects.toThrow("A route needs an id to be added with addRoute (path: /about).");
+        test("when a route has an empty id", async () => {
+            await expect(addRoutes(routes => routes.addRoute({ id: "", path: "/about" }))).rejects.toThrow("A route with path (/about) needs an id to be added with addRoute.");
         });
 
         test("when an id is already used by another route", async () => {
@@ -111,11 +120,11 @@ describe("ReactRouterModule", () => {
                 routes.addRoute({ id: "shell", path: "/" });
                 routes.addChildRoute("shell", { id: "about", path: "about" });
                 routes.addChildRoute("shell", { id: "about", path: "team" });
-            })).rejects.toThrow('"about"');
+            })).rejects.toThrow('Found a route id collision on id "about".');
         });
 
         test("when the parent of a child route is missing", async () => {
-            await expect(load([app, about])).rejects.toThrow("Parent route with id (shell) not found for the child route (path: about). A parent has to be added with addRoute.");
+            await expect(load([app, about])).rejects.toThrow("Parent route with id (shell) not found for the child route with path (about). A parent has to be added with addRoute.");
         });
 
         test("when the parent of a child route is a child route", async () => {
@@ -123,14 +132,14 @@ describe("ReactRouterModule", () => {
                 routes.addRoute({ id: "shell", path: "/" });
                 routes.addChildRoute("shell", { id: "about", path: "about" });
                 routes.addChildRoute("about", { path: "team" });
-            })).rejects.toThrow("Parent route with id (about) not found for the child route (path: team). A parent has to be added with addRoute.");
+            })).rejects.toThrow("Parent route with id (about) not found for the child route with path (team). A parent has to be added with addRoute.");
         });
 
         test("when the parent of a child route is an index route", async () => {
             await expect(addRoutes(routes => {
                 routes.addRoute({ id: "home", index: true });
-                routes.addChildRoute("home", { path: "about" });
-            })).rejects.toThrow("Route with id (home) is an index route");
+                routes.addChildRoute("home", { id: "about" });
+            })).rejects.toThrow("Route with id (home) is an index route, so the child route without a path can't be added to it.");
         });
 
         test.each<[string, (routes: IReactRouterConfiguration) => void]>([
