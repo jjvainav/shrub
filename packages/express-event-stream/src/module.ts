@@ -18,7 +18,7 @@ export interface IExpressEventStreamConfiguration {
 export interface IEventStreamProducerRoute { 
     /** The path for the producer endpoint where event-stream consumers can register. */
     readonly path: PathParams, 
-    /** A channel name pattern to restrict what channels consumers of the endpoint can subscribe to; the default is '*'. */
+    /** A channel name pattern to restrict what channels consumers of the endpoint can subscribe to; the default is '*' and an empty pattern refuses every channel. */
     readonly channelNamePattern?: string 
 }
 
@@ -94,7 +94,7 @@ class EventStreamMessageBrokerAdapter implements IMessageBrokerAdapter {
 
         if (options && options.routes) {
             for (const route of options.routes) {
-                this.producerService.whitelistChannel(route.channelNamePattern || "*");
+                this.producerService.whitelistChannel(route.channelNamePattern ?? "*");
                 this.app.use(route.path, (req, res, next) => validateConsumerParams(route.channelNamePattern, req, res, (channel, subscriptionId) => {
                     this.producerService.openStream(channel, subscriptionId, req, res);
                     next();

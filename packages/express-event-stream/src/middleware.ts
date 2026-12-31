@@ -44,7 +44,7 @@ export interface IEventStreamChannel {
     open(): void;
 }
 
-/** A callback for building a producer channel pattern for a given request. */
+/** A callback for building a producer channel pattern for a given request; every channel is refused if it returns an empty pattern or nothing. */
 export interface IEventStreamChannelPatternBuilder {
     (req: Request): string;
 }
@@ -53,7 +53,7 @@ export interface IEventStreamChannelPatternBuilder {
 export interface IEventStreamChannelOptions {
     /** A channel name pattern builder used to build producer channel pattern names for a given request. */
     readonly builder?: IEventStreamChannelPatternBuilder;
-    /** A channel name pattern to restrict what channels consumers of the endpoint can subscribe to; the default is '*'. */
+    /** A channel name pattern to restrict what channels consumers of the endpoint can subscribe to; the default is '*' and an empty pattern refuses every channel. */
     readonly pattern?: string;
     /** A set of request handlers to execute before the event-stream request handler. */
     readonly handlers?: RequestHandler[];
@@ -108,7 +108,7 @@ export function EventStreamChannel(path: PathParams, options?: IEventStreamChann
 /** 
  * A controller function decorator that will open an event-stream messaging channel for requesting routes
  * and is the endpoint for event-stream messaging consumers. The producerChannelPattern defines the channels
- * the endpoint will allow consumers to subscribe to; the default is "*".
+ * the endpoint will allow consumers to subscribe to; the default is "*" and an empty pattern refuses every channel.
  * 
  * IMPORTANT: the stream will not be open unless the function invokes next() or invokes req.context.eventStreamChannel.open(); this allows
  * the controller function the ability to perform pre-processing of the request before opening the stream.
@@ -119,7 +119,7 @@ export function EventStreamChannel(path: PathParams, arg?: IEventStreamChannelPa
     const handlers = options.handlers || [];
 
     return createRouteDecorator((router, handler) => router.get(path, ...handlers, (req, res, next) => {
-        const pattern = options.builder ? options.builder(req) : options.pattern;
+        const pattern = options.builder ? options.builder(req) || "" : options.pattern;
         validateConsumerParams(pattern, req, res, (channel, subscriptionId) => {
             const eventStreamChannel = new EventStreamChannelImplementation(req.context.services.get(IEventStreamProducerService), req, res, channel, subscriptionId, filter);
             req.context.eventStreamChannel = eventStreamChannel;
@@ -159,11 +159,10 @@ export const validateConsumerParams: (producerChannelPattern: string | undefined
         return;
     }
 
-    if (producerChannelPattern) {
-        if (!isChannelNameMatch(producerChannelPattern, channel)) {
-            res.status(400).json({ message: `Invalid consumer channel (${channel}), name is not supported by this endpoint.` });
-            return;
-        }
+    // an empty pattern matches an empty channel name so it needs its own check
+    if (producerChannelPattern !== undefined && (!producerChannelPattern || !isChannelNameMatch(producerChannelPattern, channel))) {
+        res.status(400).json({ message: `Invalid consumer channel (${channel}), name is not supported by this endpoint.` });
+        return;
     }
 
     onValid(channel, subscriptionId);
