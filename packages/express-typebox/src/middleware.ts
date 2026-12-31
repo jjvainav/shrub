@@ -38,6 +38,7 @@ export const typeboxMiddleware = (): RequestHandler => {
                 if (!Schema.Check(context, schema, value)) {
                     const [_result, errors] = Schema.Errors(context, schema, value);
                     sendErrors(res, errors);
+                    return undefined;
                 }
 
                 return value;
