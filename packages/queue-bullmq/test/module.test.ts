@@ -1,7 +1,48 @@
-import { IJob, IQueue, WorkerCallback } from "@shrub/queue";
+import { IJob, IQueue, IWorkerOptions } from "@shrub/queue";
 import createId from "@sprig/unique-id";
 import { ITestContext, setup } from "./setup";
 import { delay, removeAllQueueData, waitUntil } from "./utils";
+
+/** Holds the running jobs until the worker has been asked to close, so the result doesn't depend on how fast jobs are added. */
+async function closeWorkerWithRunningJobs(queue: IQueue, jobValues: number[], { callback, concurrency }: Required<IWorkerOptions>) {
+    let startedCount = 0;
+    const results: any[] = [];
+    let releaseJobs!: () => void;
+    const jobsReleased = new Promise<void>(resolve => releaseJobs = resolve);
+
+    const worker = queue.createWorker({
+        callback: async job => {
+            startedCount++;
+            await jobsReleased;
+            return callback(job);
+        },
+        concurrency
+    });
+    worker.onJobCompleted(({ returnValue }) => results.push(returnValue));
+
+    try {
+        await worker.waitUntilReady();
+
+        for (const value of jobValues) {
+            await queue.add({ name: "test-job", data: { value } });
+        }
+
+        await waitUntil(() => startedCount >= concurrency);
+        // give a worker that ignores its concurrency time to start more
+        await delay(100);
+
+        const closing = worker.close();
+        const closedBeforeJobsFinished = await Promise.race([closing.then(() => true), delay(100).then(() => false)]);
+        releaseJobs();
+        await closing;
+
+        return { startedCount, results, closedBeforeJobsFinished };
+    }
+    finally {
+        // a failure above would otherwise leave the queue waiting for the held jobs when it closes
+        releaseJobs();
+    }
+}
 
 describe("module", () => {
     let context: ITestContext;
@@ -105,19 +146,25 @@ describe("module", () => {
     });
 
     test("queue multiple jobs that return a value with custom concurrency and wait for close", async () => {
-        const { started, results, closedBeforeJobsFinished } = await closeWorkerWithRunningJobs({ callback: async job => job.data.value, concurrency: 5 });
+        const { startedCount, results, closedBeforeJobsFinished } = await closeWorkerWithRunningJobs(queue, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], {
+            callback: async job => job.data.value,
+            concurrency: 5
+        });
 
-        expect(started).toBe(5);
+        expect(startedCount).toBe(5);
         expect(closedBeforeJobsFinished).toBe(false);
-        expect(results).toEqual([1, 1, 1, 1, 1]);
+        expect(results.sort()).toEqual([1, 2, 3, 4, 5]);
     });
 
     test("queue multiple jobs that return void with custom concurrency and wait for close", async () => {
-        const { started, results, closedBeforeJobsFinished } = await closeWorkerWithRunningJobs({ callback: async () => {}, concurrency: 5 });
+        const { startedCount, results, closedBeforeJobsFinished } = await closeWorkerWithRunningJobs(queue, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], {
+            callback: async () => {},
+            concurrency: 5
+        });
 
-        expect(started).toBe(5);
+        expect(startedCount).toBe(5);
         expect(closedBeforeJobsFinished).toBe(false);
-        expect(results).toHaveLength(5);
+        expect(results).toEqual([undefined, undefined, undefined, undefined, undefined]);
     });
 
     test("queue multiple simple jobs with the same job name before starting worker", async () => {
@@ -168,45 +215,4 @@ describe("module", () => {
 
         expect(jobs).toHaveLength(3);
     });
-
-    /** Holds the running jobs until the worker has been asked to close, so the result doesn't depend on how fast jobs are added. */
-    async function closeWorkerWithRunningJobs({ callback, concurrency }: { callback: WorkerCallback, concurrency: number }): Promise<{ started: number, results: any[], closedBeforeJobsFinished: boolean }> {
-        let started = 0;
-        const results: any[] = [];
-        let finishJobs!: () => void;
-        const canFinish = new Promise<void>(resolve => finishJobs = resolve);
-
-        const worker = queue.createWorker({
-            callback: async job => {
-                started++;
-                await canFinish;
-                return callback(job);
-            },
-            concurrency
-        });
-        worker.onJobCompleted(({ returnValue }) => results.push(returnValue));
-
-        try {
-            await worker.waitUntilReady();
-
-            for (let i = 0; i < concurrency * 2; i++) {
-                await queue.add({ name: "test-job", data: { value: 1 } });
-            }
-
-            await waitUntil(() => started >= concurrency);
-            // give a worker that ignores its concurrency time to start more
-            await delay(100);
-
-            const closing = worker.close();
-            const closedBeforeJobsFinished = await Promise.race([closing.then(() => true), delay(100).then(() => false)]);
-            finishJobs();
-            await closing;
-
-            return { started, results, closedBeforeJobsFinished };
-        }
-        finally {
-            // a failure above would otherwise leave the queue waiting for the held jobs when it closes
-            finishJobs();
-        }
-    }
 });
