@@ -46,13 +46,13 @@ function printLog(entry: ILogEntry, filter?: IConsoleLoggingFilter): void {
             console.log(getText("debug"));
         }
         else if (entry.level < LogLevel.warn) {
-            console.log(getText("debug"));
+            console.log(getText("info"));
         }
         else if (entry.level < LogLevel.error) {
-            console.log(getText("debug"));
+            console.log(getText("warn"));
         }
         else {
-            console.log(getText("debug"));
+            console.log(getText("error"));
         }
     }
 }
