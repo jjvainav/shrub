@@ -1,5 +1,6 @@
 import { IncomingMessage, Server, ServerResponse } from "http";
 import { Socket } from "net";
+import { finished } from "stream";
 
 const gracePeriodInMilliseconds = 1000;
 
@@ -10,7 +11,11 @@ const gracePeriodInMilliseconds = 1000;
  */
 export class ServerConnections {
     private readonly connections = new Set<Socket>();
-    private readonly responses = new Set<ServerResponse>();
+    /** 
+     * The open responses, by the socket of their request, so they are let go of together when it closes. For 
+     * an HTTPS server, this is not the socket of the "connection" event.
+     */
+    private readonly responses = new Map<Socket, Set<ServerResponse>>();
     private closing = false;
 
     /** Create this before the server starts listening, since it can only close the connections it saw open. */
@@ -26,8 +31,7 @@ export class ServerConnections {
                 response.shouldKeepAlive = false;
             }
 
-            this.responses.add(response);
-            response.once("close", () => this.responses.delete(response));
+            this.track(request.socket, response);
         });
     }
 
@@ -37,7 +41,7 @@ export class ServerConnections {
         }
 
         this.closing = true;
-        this.responses.forEach(response => response.shouldKeepAlive = false);
+        this.responses.forEach(responses => responses.forEach(response => response.shouldKeepAlive = false));
         await new Promise<void>((resolve, reject) => {
             const timer = setTimeout(() => this.connections.forEach(connection => connection.destroy()), gracePeriodInMilliseconds);
             this.server.close(err => {
@@ -45,5 +49,20 @@ export class ServerConnections {
                 err ? reject(err) : resolve();
             });
         });
+    }
+
+    private track(socket: Socket, response: ServerResponse): void {
+        const responses = this.responses.get(socket) ?? this.addSocket(socket);
+        responses.add(response);
+        response.once("close", () => responses.delete(response));
+    }
+
+    // apart from track, so the callback that lasts as long as the socket can't hold on to a response
+    private addSocket(socket: Socket): Set<ServerResponse> {
+        const responses = new Set<ServerResponse>();
+        this.responses.set(socket, responses);
+        // unlike the close event, this also calls back for a socket that has already closed
+        finished(socket, () => this.responses.delete(socket));
+        return responses;
     }
 }
