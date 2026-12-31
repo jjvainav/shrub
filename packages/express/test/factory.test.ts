@@ -1,6 +1,8 @@
 import { once } from "events";
 import http from "http";
 import { AddressInfo, connect, createServer, Socket } from "net";
+import { setFlagsFromString } from "v8";
+import { runInNewContext } from "vm";
 import { IHttpServer } from "@shrub/http";
 import { ExpressFactory, ExpressModule, IExpressApplication, IExpressConfiguration } from "../src";
 
@@ -71,6 +73,59 @@ describe("connections handed to an app by another server", () => {
         await app.dispose();
 
         expect(response.headers.connection).toBe("keep-alive");
+    });
+});
+
+describe("a response", () => {
+    test("arrives with the status and headers it is written with", async () => {
+        const { app, server } = await startApp(app => app.get("/", (req, res) => {
+            res.writeHead(202, { "x-order": "1" }).end();
+        }));
+
+        const [response] = await once(sendKeepAliveRequest(server), "response");
+        response.socket.destroy();
+        await app.dispose();
+
+        expect(response.statusCode).toBe(202);
+        expect(response.headers["x-order"]).toBe("1");
+    });
+});
+
+describe("a closed connection", () => {
+    test("leaves nothing in the app of its requests", async () => {
+        const references: WeakRef<object>[] = [];
+        let onReceived: () => void;
+        const received = new Promise<void>(resolve => onReceived = resolve);
+        let count = 0;
+        // no request is answered, so all but the first are waiting behind another when the connection closes
+        const { app, server } = await startApp(app => app.get("/", (req, res) => {
+            references.push(new WeakRef(req.socket), new WeakRef(req), new WeakRef(res), new WeakRef(req.context));
+            if (++count === 3) {
+                onReceived();
+            }
+        }));
+        const connection = connect((<AddressInfo>server.address()).port, "127.0.0.1");
+        connection.write("GET / HTTP/1.1\r\nHost: localhost\r\n\r\n".repeat(3));
+        await received;
+
+        connection.destroy();
+
+        const kept = await countKept(references);
+        await app.dispose();
+        expect(kept).toBe(0);
+    });
+
+    test("leaves nothing in the app of a request that arrives after its connection closed", async () => {
+        const references: WeakRef<object>[] = [];
+        const { app, server } = await startApp(app => app.get("/", (req, res) => {
+            references.push(new WeakRef(req.socket), new WeakRef(req), new WeakRef(res), new WeakRef(req.context));
+        }));
+
+        await passOnAfterClose(server);
+
+        const kept = await countKept(references);
+        await app.dispose();
+        expect(kept).toBe(0);
     });
 });
 
@@ -256,6 +311,38 @@ function openWebSocket(server: http.Server): Promise<Socket> {
 
 function waitForClose(socket: Socket): Promise<void> {
     return new Promise(resolve => socket.on("error", () => {}).on("close", () => resolve()));
+}
+
+/** 
+ * Gives the server a request once its connection has closed, as another server might that had to wait for something first.
+ * This is apart from its test, whose own variables would keep the request in memory.
+ */
+async function passOnAfterClose(server: http.Server): Promise<void> {
+    const socket = new Socket();
+    socket.destroy();
+    await once(socket, "close");
+    const req = Object.assign(new http.IncomingMessage(socket), { method: "GET", url: "/" });
+    server.emit("request", req, new http.ServerResponse(req));
+}
+
+// V8 gives gc only to a context made after the flag is set
+setFlagsFromString("--expose-gc");
+const collectGarbage: () => void = runInNewContext("gc");
+
+/** Gets how many of the objects are still in memory, after giving them up to a second to be collected. */
+async function countKept(references: WeakRef<object>[]): Promise<number> {
+    // an empty list would pass for nothing kept, as when a request never reaches its route
+    expect(references).not.toHaveLength(0);
+
+    const deadline = Date.now() + 1000;
+    let kept = references.length;
+    while (kept > 0 && Date.now() < deadline) {
+        await new Promise(resolve => setTimeout(resolve, 10));
+        collectGarbage();
+        kept = references.filter(reference => reference.deref() !== undefined).length;
+    }
+
+    return kept;
 }
 
 async function disposeAndTime(app: IExpressApplication): Promise<number> {
