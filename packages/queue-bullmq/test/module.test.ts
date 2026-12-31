@@ -1,7 +1,7 @@
-import { IJob, IQueue } from "@shrub/queue";
+import { IJob, IQueue, WorkerCallback } from "@shrub/queue";
 import createId from "@sprig/unique-id";
 import { ITestContext, setup } from "./setup";
-import { removeAllQueueData } from "./utils";
+import { delay, removeAllQueueData, waitUntil } from "./utils";
 
 describe("module", () => {
     let context: ITestContext;
@@ -105,48 +105,19 @@ describe("module", () => {
     });
 
     test("queue multiple jobs that return a value with custom concurrency and wait for close", async () => {
-        const worker = queue.createWorker({
-            callback: job => new Promise(resolve => setTimeout(() => resolve(job.data.value), 10)),
-            concurrency: 5
-        });
+        const { started, results, closedBeforeJobsFinished } = await closeWorkerWithRunningJobs({ callback: async job => job.data.value, concurrency: 5 });
 
-        let count = 0;
-        worker.onJobCompleted(() => count++);
-
-        await worker.waitUntilReady();
-
-        for (let i = 0; i < 10; i++) {
-            await queue.add({ name: "test-job", data: { value: 1 } });
-        }
-
-        await worker.close();
-
-        // the worker will queue up 5 jobs that will process before closing the worker
-        expect(count).toBe(5);
+        expect(started).toBe(5);
+        expect(closedBeforeJobsFinished).toBe(false);
+        expect(results).toEqual([1, 1, 1, 1, 1]);
     });
 
     test("queue multiple jobs that return void with custom concurrency and wait for close", async () => {
-        const worker = queue.createWorker({
-            callback: () => {
-                const promise = new Promise<void>(resolve => setTimeout(() => resolve(), 10));
-                return promise.then(() => {});
-            },
-            concurrency: 5
-        });
+        const { started, results, closedBeforeJobsFinished } = await closeWorkerWithRunningJobs({ callback: async () => {}, concurrency: 5 });
 
-        let count = 0;
-        worker.onJobCompleted(() => count++);
-
-        await worker.waitUntilReady();
-
-        for (let i = 0; i < 10; i++) {
-            await queue.add({ name: "test-job", data: {} });
-        }
-
-        await worker.close();
-
-        // the worker will queue up 5 jobs that will process before closing the worker
-        expect(count).toBe(5);
+        expect(started).toBe(5);
+        expect(closedBeforeJobsFinished).toBe(false);
+        expect(results).toHaveLength(5);
     });
 
     test("queue multiple simple jobs with the same job name before starting worker", async () => {
@@ -197,4 +168,45 @@ describe("module", () => {
 
         expect(jobs).toHaveLength(3);
     });
+
+    /** Holds the running jobs until the worker has been asked to close, so the result doesn't depend on how fast jobs are added. */
+    async function closeWorkerWithRunningJobs({ callback, concurrency }: { callback: WorkerCallback, concurrency: number }): Promise<{ started: number, results: any[], closedBeforeJobsFinished: boolean }> {
+        let started = 0;
+        const results: any[] = [];
+        let finishJobs!: () => void;
+        const canFinish = new Promise<void>(resolve => finishJobs = resolve);
+
+        const worker = queue.createWorker({
+            callback: async job => {
+                started++;
+                await canFinish;
+                return callback(job);
+            },
+            concurrency
+        });
+        worker.onJobCompleted(({ returnValue }) => results.push(returnValue));
+
+        try {
+            await worker.waitUntilReady();
+
+            for (let i = 0; i < concurrency * 2; i++) {
+                await queue.add({ name: "test-job", data: { value: 1 } });
+            }
+
+            await waitUntil(() => started >= concurrency);
+            // give a worker that ignores its concurrency time to start more
+            await delay(100);
+
+            const closing = worker.close();
+            const closedBeforeJobsFinished = await Promise.race([closing.then(() => true), delay(100).then(() => false)]);
+            finishJobs();
+            await closing;
+
+            return { started, results, closedBeforeJobsFinished };
+        }
+        finally {
+            // a failure above would otherwise leave the queue waiting for the held jobs when it closes
+            finishJobs();
+        }
+    }
 });

@@ -1,5 +1,9 @@
 import IORedis from "ioredis";
 
+export function delay(ms: number): Promise<void> {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
+
 export async function removeAllQueueData(queueName: string): Promise<void> {
     const client = new IORedis();
     const pattern = `bull:${queueName}:*`;
@@ -20,4 +24,15 @@ export async function removeAllQueueData(queueName: string): Promise<void> {
         await client.quit();
         throw err;
     });
+}
+
+export async function waitUntil(condition: () => boolean): Promise<void> {
+    const deadline = Date.now() + 3000;
+    while (!condition()) {
+        if (Date.now() > deadline) {
+            throw new Error(`Timed out waiting until ${condition}`);
+        }
+
+        await delay(5);
+    }
 }
