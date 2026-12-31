@@ -55,15 +55,20 @@ describe("queue manager", () => {
     let manager: QueueManager<TestJobs>;
     let service: IQueueService & IQueueAdapterService;
     let closed: string[];
+    let waitForClose: Promise<void>;
 
     beforeEach(() => {
         service = new QueueService();
         closed = [];
+        waitForClose = Promise.resolve();
         service.register({
             getQueue: name => ({
                 name,
                 add: options => Promise.resolve(createTestJob(options.name || "", options.data || {})),
-                close: async () => { closed.push(name); },
+                close: async () => {
+                    closed.push(name);
+                    await waitForClose;
+                },
                 createWorker: optionsOrCallback => {
                     const callback = typeof optionsOrCallback === "function" ? optionsOrCallback : optionsOrCallback.callback;
                     return <IWorker><unknown>{ 
@@ -110,6 +115,79 @@ describe("queue manager", () => {
         expect(closed).toEqual(["app:"]);
         await emptyNameManager.dispose();
         expect(closed).toEqual(["app:", "app:other"]);
+    });
+
+    test.each(["dispose", "named close"])("dispose waits for an in-progress %s", async firstCall => {
+        await manager.add("foo", { foo: "running" });
+
+        let releaseClose!: () => void;
+        waitForClose = new Promise<void>(resolve => releaseClose = resolve);
+        const firstClose = firstCall === "dispose" ? manager.dispose() : manager.close("foo");
+        let disposed = false;
+        const secondClose = manager.dispose().then(() => {
+            disposed = true;
+        });
+
+        try {
+            // Let ready promises settle while the queue close remains blocked.
+            await new Promise<void>(resolve => setTimeout(resolve, 0));
+            expect(disposed).toBe(false);
+            expect(closed).toEqual(["foo"]);
+        }
+        finally {
+            releaseClose();
+            await Promise.all([firstClose, secondClose]);
+        }
+
+        expect(disposed).toBe(true);
+        expect(closed).toEqual(["foo"]);
+    });
+
+    test("a named close waits for the previous queue but leaves other names independent", async () => {
+        manager = new QueueManager(service, "app:");
+        await manager.add("foo", { foo: "first" });
+        let releaseClose!: () => void;
+        waitForClose = new Promise<void>(resolve => releaseClose = resolve);
+        const first = manager.close("foo");
+
+        waitForClose = Promise.resolve();
+        await manager.add("foo", { foo: "next" });
+        await manager.add("bar", { bar: "other" });
+        let finished = false;
+        const second = manager.close("foo").then(() => { finished = true; });
+        try {
+            await manager.close("bar");
+            await new Promise<void>(resolve => setTimeout(resolve, 0));
+            expect(finished).toBe(false);
+            expect(closed).toEqual(["app:foo", "app:foo", "app:bar"]);
+        }
+        finally {
+            releaseClose();
+            await Promise.all([first, second]);
+        }
+        expect(finished).toBe(true);
+    });
+
+    test("dispose reports a failed close after the other queue finishes", async () => {
+        await manager.add("foo", { foo: "running" });
+        await manager.add("bar", { bar: "failing" });
+        let releaseClose!: () => void;
+        waitForClose = new Promise<void>(resolve => releaseClose = resolve);
+        const first = manager.close("foo");
+
+        const failure = new Error("close failed");
+        waitForClose = Promise.reject(failure);
+        let reported: unknown;
+        const disposal = manager.dispose().catch(error => { reported = error; });
+        try {
+            await new Promise<void>(resolve => setTimeout(resolve, 0));
+            expect(reported).toBeUndefined();
+        }
+        finally {
+            releaseClose();
+            await Promise.all([first, disposal]);
+        }
+        expect(reported).toBe(failure);
     });
 
     // these tests are mainly used to test typings for use with the queue manager, so you should not see any typescript errors
