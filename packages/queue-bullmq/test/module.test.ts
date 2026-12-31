@@ -59,6 +59,35 @@ describe("module", () => {
         await removeAllQueueData(queue.name);
     });
 
+    test.each(["worker", "queue"])("queue close waits for a running job during %s close", async first => {
+        let started = false;
+        let finished = false;
+        let release!: () => void;
+        const gate = new Promise<void>(resolve => release = resolve);
+        const worker = queue.createWorker(async () => {
+            started = true;
+            await gate;
+            finished = true;
+        });
+
+        try {
+            await queue.add({ name: "test-job" });
+            await waitUntil(() => started);
+
+            const closing = first === "worker" ? worker.close() : queue.close();
+            const queueResult = queue.close().then(() => finished);
+            const workerResult = worker.close().then(() => finished);
+            await delay(100);
+            release();
+
+            await closing;
+            expect(await queueResult).toBe(true);
+            expect(await workerResult).toBe(true);
+        } finally {
+            release();
+        }
+    });
+
     test("queue simple job before starting worker", async () => {
         const job = await queue.add({ name: "test-job" });
 
