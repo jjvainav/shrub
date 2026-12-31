@@ -226,7 +226,7 @@ yarn check:oldest-node
 
 Build before testing, since the packages use each other's built code.
 
-`check:oldest-node` installs each package that names a Node.js version, as it would be published, on the oldest one it names, and loads it. It and `test:integration` download older versions of Node.js from nodejs.org, and need Linux or macOS with `curl` and `tar`.
+`check:oldest-node` installs each package that has `engines` in its `package.json`, as it would be published, on the oldest Node.js version named there, and loads it. It and `test:integration` download older versions of Node.js from nodejs.org, and need Linux or macOS with `curl` and `tar`.
 
 To test one package, run its own script:
 

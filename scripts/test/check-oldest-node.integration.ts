@@ -87,6 +87,26 @@ describe("check of the oldest Node.js version", () => {
         expect(succeeded).toBe(false);
     });
 
+    test("when whoever runs it lets Node.js find packages that aren't installed", async () => {
+        writePackage("library", { node: ">=16", code: "exports.value = require('undeclared');" });
+        mkdirSync(join(directory, "elsewhere/undeclared"), { recursive: true });
+        write("elsewhere/undeclared/index.js", "module.exports = 1;");
+
+        const { succeeded, output } = await check({ NODE_PATH: join(directory, "elsewhere") });
+
+        expect(output).toContain("::error::@test/library can't be loaded on Node.js 16.0.0");
+        expect(succeeded).toBe(false);
+    });
+
+    test("when no package names a Node.js version", async () => {
+        writePackage("unversioned");
+
+        const { succeeded, output } = await check();
+
+        expect(output).toContain("No package names a Node.js version");
+        expect(succeeded).toBe(false);
+    });
+
     test("when a package isn't built", async () => {
         writePackage("library", { node: ">=16" });
         rmSync(join(directory, "packages/library/dist"), { recursive: true });

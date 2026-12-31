@@ -7,11 +7,13 @@ const { promisify } = require("util");
 
 const lerna = "./node_modules/.bin/lerna";
 const npmRegistry = "https://registry.npmjs.org";
+const loadSeconds = 60;
 // Yarn's own file, so that it can be run with another Node.js than the one on the PATH
 const yarn = basename(process.env.npm_execpath ?? "").startsWith("yarn") ? process.env.npm_execpath : undefined;
-// Without the settings of whoever runs this, which could turn off Yarn's check of the Node.js version
-const yarnEnvironment = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(npm_config|yarn)_/i.test(name)));
-const run = promisify(execFile);
+// Without the settings of whoever runs this, which could turn off Yarn's check of the Node.js version, or give Node.js
+// packages that aren't installed
+const cleanEnvironment = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^((npm_config|yarn)_.*|node_options|node_path)$/i.test(name)));
+const runQuietly = promisify(execFile);
 
 function pack(directory) {
     const packages = JSON.parse(execFileSync(lerna, ["ls", "--toposort", "--json"], { encoding: "utf8", stdio: "pipe" }));
@@ -34,14 +36,14 @@ function pack(directory) {
 async function startRegistry(packed, directory) {
     const server = createServer((request, response) => {
         const path = decodeURIComponent(request.url.slice(1));
-        const tarball = packed.find(({ filename }) => path === `-/${filename}`);
-        const requested = packed.find(({ name }) => path === name);
+        const packageOfTarball = packed.find(({ filename }) => path === `-/${filename}`);
+        const packageOfMetadata = packed.find(({ name }) => path === name);
 
-        if (tarball) {
-            createReadStream(join(directory, tarball.filename)).pipe(response);
+        if (packageOfTarball) {
+            createReadStream(join(directory, packageOfTarball.filename)).pipe(response);
         }
-        else if (requested) {
-            const { name, manifest, filename, integrity } = requested;
+        else if (packageOfMetadata) {
+            const { name, manifest, filename, integrity } = packageOfMetadata;
             const dist = { tarball: `${url}-/${filename}`, integrity };
 
             response.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({
@@ -87,8 +89,8 @@ async function downloadNode(version, directory) {
     const release = `node-v${version}-${process.platform}-${process.arch}`;
     const archive = join(directory, `${release}.tar.gz`);
 
-    await run("curl", ["--fail", "--silent", "--show-error", "--location", "--retry", "3", "--output", archive, `https://nodejs.org/dist/v${version}/${release}.tar.gz`]);
-    await run("tar", ["-xzf", archive, "-C", directory]);
+    await runQuietly("curl", ["--fail", "--silent", "--show-error", "--location", "--retry", "3", "--output", archive, `https://nodejs.org/dist/v${version}/${release}.tar.gz`]);
+    await runQuietly("tar", ["-xzf", archive, "-C", directory]);
 
     return join(directory, release, "bin", "node");
 }
@@ -99,18 +101,33 @@ async function installAndLoad({ name, manifest }, node, registry, directory) {
     writeFileSync(join(project, "package.json"), JSON.stringify({ private: true }));
 
     try {
-        await run(node, [yarn, "add", `${name}@${manifest.version}`, "--no-default-rc", "--non-interactive", "--registry", registry, "--cache-folder", join(directory, "cache")], { cwd: project, env: yarnEnvironment });
+        await runQuietly(node, [yarn, "add", `${name}@${manifest.version}`, "--no-default-rc", "--non-interactive", "--registry", registry, "--cache-folder", join(directory, "cache")], { cwd: project, env: cleanEnvironment });
     }
     catch (error) {
-        return { cannotBe: "installed", output: error.stdout + error.stderr };
+        return { summary: "can't be installed", output: error.stdout + error.stderr };
     }
 
     try {
         const load = "if (!Object.keys(require(process.argv[1])).length) { throw new Error(process.argv[1] + ' exports nothing'); }";
-        await run(node, ["-e", load, name], { cwd: project, timeout: 60000 });
+        await runQuietly(node, ["-e", load, name], { cwd: project, env: cleanEnvironment, timeout: loadSeconds * 1000 });
     }
     catch (error) {
-        return { cannotBe: "loaded", output: error.stderr || error.message };
+        const output = error.killed ? `Loading it took longer than ${loadSeconds} seconds, so it was stopped.\n${error.stderr}` : error.stderr || error.message;
+        return { summary: "can't be loaded", output };
+    }
+}
+
+async function checkEach(toCheck, nodes, registry, directory) {
+    for (const packedPackage of toCheck) {
+        const failure = await installAndLoad(packedPackage, nodes.get(packedPackage.oldest), registry, directory);
+
+        if (failure) {
+            console.log(`::error::${packedPackage.name} ${failure.summary} on Node.js ${packedPackage.oldest}\n${failure.output}`);
+            process.exitCode = 1;
+        }
+        else {
+            console.log(`${packedPackage.name} can be installed and loaded on Node.js ${packedPackage.oldest}`);
+        }
     }
 }
 
@@ -126,6 +143,11 @@ async function check() {
         const toCheck = packed
             .filter(({ manifest }) => manifest.engines?.node)
             .map(packedPackage => ({ ...packedPackage, oldest: getOldestVersion(packedPackage.name, packedPackage.manifest.engines.node) }));
+
+        if (!toCheck.length) {
+            throw new Error("No package names a Node.js version, so there is nothing to check.");
+        }
+
         const nodes = new Map();
 
         for (const version of new Set(toCheck.map(({ oldest }) => oldest))) {
@@ -135,17 +157,7 @@ async function check() {
         const registry = await startRegistry(packed, directory);
 
         try {
-            for (const packedPackage of toCheck) {
-                const problem = await installAndLoad(packedPackage, nodes.get(packedPackage.oldest), registry.url, directory);
-
-                if (problem) {
-                    console.log(`::error::${packedPackage.name} can't be ${problem.cannotBe} on Node.js ${packedPackage.oldest}\n${problem.output}`);
-                    process.exitCode = 1;
-                }
-                else {
-                    console.log(`${packedPackage.name} can be installed and loaded on Node.js ${packedPackage.oldest}`);
-                }
-            }
+            await checkEach(toCheck, nodes, registry.url, directory);
         }
         finally {
             registry.stop();
