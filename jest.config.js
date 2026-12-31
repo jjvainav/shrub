@@ -6,6 +6,7 @@ module.exports = {
         "<rootDir>"
     ],
     projects: [
-        "<rootDir>/packages/*/jest.config.js"
+        "<rootDir>/packages/*/jest.config.js",
+        "<rootDir>/website/jest.config.js"
     ]
 };
