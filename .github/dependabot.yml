@@ -1,0 +1,34 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # Turns off version updates only. Security updates still come.
+    open-pull-requests-limit: 0
+    groups:
+      build-and-test-tools:
+        applies-to: security-updates
+        patterns: ["*"]
+        # Every package from outside shrub in the dependencies of a package.json under packages/.
+        # Each gets a pull request of its own, because that file is published with its exact version,
+        # so updating it needs a release.
+        exclude-patterns:
+          - "@sprig/*"
+          - "@types/cookies"
+          - bullmq
+          - chalk
+          - cookies
+          - cron-parser
+          - express
+          - http-errors
+          - socket.io
+          - typebox
+          - url-join
+          - vue
+          - vue-class-component
+          - vue-i18n
+          - vue-router
+          - vue-server-renderer
+          - yup
+          - zod
