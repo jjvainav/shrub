@@ -1,10 +1,31 @@
 /** 
  * A utility to validate if a channel name matches the specified channel name pattern. 
- * Currently, channel name patterns only support wildcard (*).
+ * Currently, channel name patterns only support wildcard (*), which matches any text without a line break.
  */
 export function isChannelNameMatch(channelNamePattern: string, channelName: string): boolean {
-    const regex = toRegExp(channelNamePattern);
-    return regex.test(channelName);
+    if (!isChannelNamePattern(channelNamePattern)) {
+        return channelName === channelNamePattern;
+    }
+
+    const parts = channelNamePattern.split("*");
+    const start = parts[0];
+    const end = parts[parts.length - 1];
+    if (channelName.length < start.length + end.length || !channelName.startsWith(start) || !channelName.endsWith(end)) {
+        return false;
+    }
+
+    let rest = channelName.slice(start.length, channelName.length - end.length);
+    for (const part of parts.slice(1, -1)) {
+        // if a later place would match, the first one does too, so only that is tried
+        const index = rest.indexOf(part);
+        if (index === -1 || hasLineBreak(rest.slice(0, index))) {
+            return false;
+        }
+
+        rest = rest.slice(index + part.length);
+    }
+
+    return !hasLineBreak(rest);
 }
 
 /** Returns true if the provided channel name is a pattern containing one or more wildcards. */
@@ -18,13 +39,11 @@ export function isChannelNamePattern(channelName: string): boolean {
     return false;
 }
 
-function toRegExp(pattern: string): RegExp {
-    const escapeRegex = (str: string) => str.replace(/([.*+?^=!:${}()|\[\]\/\\])/g, "\\$1");
-    pattern = "^" + pattern.split("*").map(escapeRegex).join(".*") + "$";
-    return new RegExp(pattern);
+function hasLineBreak(text: string): boolean {
+    return /[\n\r\u2028\u2029]/.test(text);
 }
 
-/** Utlity class for managing and matching a set of channel names and patterns. */
+/** Utility class for managing and matching a set of channel names and patterns. */
 export class ChannelWhitelist {
     private readonly patterns: string[] = [];
     private readonly channels = new Set<string>();
