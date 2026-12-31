@@ -86,8 +86,9 @@ export class VueRouterModule implements IModule {
     private createRouter(vue: IVueConfiguration): Router {
         if (this.options) {
             this.router = createRouter({
-                history: this.options.history || vue.isServer ? createMemoryHistory() : createWebHistory(),
-                routes: this.options.routes
+                history: this.options.history ?? (vue.isServer ? createMemoryHistory() : createWebHistory()),
+                routes: this.options.routes,
+                scrollBehavior: this.options.scrollBehavior
             });
 
             this.options = undefined;
