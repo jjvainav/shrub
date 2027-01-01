@@ -9,7 +9,7 @@ import { ExpressIdentityModule, IExpressIdentityConfiguration } from "../src/mod
 import { ITokenOptions } from "../src/token";
 
 export interface ITestResponse {
-    readonly isAuthenticated?: boolean;
+    readonly isAuthenticated: boolean;
     readonly scheme?: string;
     readonly claims: any;
 }
@@ -124,13 +124,14 @@ export function createTestApp(authentication: IAuthenticationHandler[] | ((ident
                 next();
             }, ...requestHandlers);
 
+            const identityConfig = config.get(IExpressIdentityConfiguration);
+
             if (tokenOptions) {
-                config.get(IExpressIdentityConfiguration).useTokenOptions(tokenOptions);
+                identityConfig.useTokenOptions(tokenOptions);
             }
 
             config.get(IExpressSessionConfiguration).useCookieSession({ secure: false, signed: false });
 
-            const identityConfig = config.get(IExpressIdentityConfiguration);
             if (typeof authentication === "function") {
                 authentication(identityConfig);
             }
@@ -188,6 +189,12 @@ export function createTeamApp(authenticationHandlers: IAuthenticationHandler[] =
 
             router.post("/login", (req, res) => {
                 logIn(req, { id: "1", team: <string>req.query.team });
+                res.sendStatus(204);
+            });
+
+            router.put("/login", (req, res) => {
+                req.context.session!.delete();
+                req.context.loginSession!.start({ id: "1", team: req.query.team });
                 res.sendStatus(204);
             });
 

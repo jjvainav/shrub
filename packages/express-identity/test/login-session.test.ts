@@ -1,9 +1,10 @@
+import { ExpressFactory } from "@shrub/express";
 import { ISession } from "@shrub/express-session";
 import request from "supertest";
 import { IAuthenticationHandler } from "../src/authentication";
 import { IAuthorizationOptions } from "../src/authorization";
 import { ILoginSession, loginSessionMiddleware } from "../src/login-session";
-import { IExpressIdentityConfiguration } from "../src/module";
+import { ExpressIdentityModule, IExpressIdentityConfiguration } from "../src/module";
 import { tokenAuthentication } from "../src/token";
 import { createTeamApp, createTestApp, ITestResponse, session } from "./app";
 
@@ -14,7 +15,7 @@ function encode(obj: any): string {
 const bearerTokenHandler = tokenAuthentication({ verifyToken: (token, success) => success({ id: "2", team: token }) });
 
 /** Gets the login session of a request that has been through its middleware. */
-function getLoginSession(requestSession?: ISession): ILoginSession {
+function getLoginSession(requestSession: ISession): ILoginSession {
     const req: any = { context: { session: requestSession } };
     loginSessionMiddleware({})(req, <any>{}, () => {});
     return req.context.loginSession;
@@ -126,6 +127,29 @@ describe("login session", () => {
         expect(response.header.location).toBe(expected);
     });
 
+    test.each([
+        ["redirects to the denied url", { deniedRedirectUrl: "/denied" }, 302, "/denied"],
+        ["sends a 403 without one", {}, 403, undefined]
+    ])("request that is not authorized %s", async (_, options, status, location) => {
+        const app = await createTestApp(config => config.useLoginSession(options), { verify: async () => false });
+        await request(app).post("/login?id=1");
+
+        const response = await request(app).get("/test");
+
+        expect(response.status).toBe(status);
+        expect(response.header.location).toBe(location);
+    });
+
+    test("a stored login without claims counts as no login", async () => {
+        const app = await createTestApp(config => config.useLoginSession({ failureRedirectUrl: "/login" }));
+        session.values["identity"] = encode({});
+
+        const response = await request(app).get("/test");
+
+        expect(response.status).toBe(200);
+        expect(response.body).toEqual({ isAuthenticated: false });
+    });
+
     test("log user into session", async () => {
         const authorization: IAuthorizationOptions = {};
         const app = await createTestApp(config => config.useLoginSession(), authorization);
@@ -220,8 +244,17 @@ describe("login session", () => {
         expect(keepAlive).toHaveBeenCalledTimes(1);
     });
 
-    test("says to call useCookieSession when there is no session", () => {
-        expect(() => getLoginSession(undefined)).toThrow("useCookieSession()");
+    test("says to call useCookieSession in an app that didn't", async () => {
+        const app = await ExpressFactory.useModules([{
+            name: "no-session-test",
+            dependencies: [ExpressIdentityModule],
+            configure: ({ config }) => config.get(IExpressIdentityConfiguration).useLoginSession()
+        }]).create();
+
+        const response = await request(app).get("/");
+
+        expect(response.status).toBe(500);
+        expect(response.text).toContain("useCookieSession()");
     });
 
     test("can only be used once", async () => {
@@ -251,7 +284,7 @@ describe("login session", () => {
     test.each<[string, (config: IExpressIdentityConfiguration) => void]>([
         ["session", config => { config.useLoginSession(); config.useAuthentication(bearerTokenHandler); }],
         ["bearer-token", config => { config.useAuthentication(bearerTokenHandler); config.useLoginSession(); }]
-    ])("decides who a request with a login and a bearer token is from in the order of the calls: %s first", async (scheme, configure) => {
+    ])("the handler added first decides who a request with a login and a bearer token is from: %s", async (scheme, configure) => {
         const app = await createTestApp(configure);
         await request(app).post("/login?id=1");
 
@@ -309,6 +342,17 @@ describe("login session", () => {
             expect(response.body).toEqual({ claims: { id: "1", team: "a" }, teamToken: "token for a" });
         });
 
+        test("a login after the session is deleted keeps nothing of the previous user", async () => {
+            const browser = request.agent(await createTeamApp());
+            await browser.post("/login?team=a");
+
+            await browser.put("/login?team=b");
+            const response = await browser.get("/reports");
+
+            // the app sets no team token in this login, so the one of team a would show
+            expect(response.body).toEqual({ claims: { id: "1", team: "b" } });
+        });
+
         test("a login with the same claims writes the cookie again", async () => {
             const browser = request.agent(await createTeamApp());
             const first = await browser.post("/login?team=a");
@@ -319,7 +363,7 @@ describe("login session", () => {
             expect(second.header["set-cookie"]).toEqual(first.header["set-cookie"]);
         });
 
-        test("a request with a bearer token starts a login session", async () => {
+        test("a user with a bearer token can start a login session", async () => {
             const browser = request.agent(await createTeamApp([bearerTokenHandler]));
 
             const switched = await browser.patch("/login?team=b").set("Authorization", "Bearer a");

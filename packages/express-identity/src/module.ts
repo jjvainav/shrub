@@ -4,15 +4,17 @@ import { ExpressModule, IExpressConfiguration } from "@shrub/express";
 import { ExpressSessionModule } from "@shrub/express-session";
 import { IAuthenticationHandler } from "./authentication";
 import { identityMiddleware, IIdentityOptions } from "./identity";
-import { ILoginSessionOptions, loginSessionMiddleware, sessionAuthentication } from "./login-session";
+import { ILoginSessionOptions, loginSessionAuthentication, loginSessionMiddleware } from "./login-session";
 import { ITokenOptions, tokenMiddleware } from "./token";
 
 export const IExpressIdentityConfiguration = createConfig<IExpressIdentityConfiguration>();
 export interface IExpressIdentityConfiguration {
+    /** Authenticates requests with a handler. When several handlers find a user in a request, such as a login session and a bearer token, the one added first decides who it is from. */
     useAuthentication(handler: IAuthenticationHandler): void;
     /** 
      * Keeps users logged in with req.context.loginSession, and authenticates the requests that follow. 
      * The login is kept in the session, so call useCookieSession() on IExpressSessionConfiguration too. 
+     * It takes its place among the authentication handlers in the order of the calls. 
      */
     useLoginSession(options?: ILoginSessionOptions): void;
     useTokenOptions(options: ITokenOptions): void;
@@ -49,7 +51,7 @@ export class ExpressIdentityModule implements IModule {
                 }
 
                 const loginSessionOptions = options || {};
-                const handler = sessionAuthentication(loginSessionOptions);
+                const handler = loginSessionAuthentication(loginSessionOptions);
                 if (this.hasHandler(handler.scheme)) {
                     throw new Error(`A login session cannot be used beside another authentication handler with the '${handler.scheme}' scheme.`);
                 }

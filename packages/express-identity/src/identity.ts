@@ -75,7 +75,7 @@ function createIdentity(handlers: IAuthenticationHandler[], answer: IAuthenticat
         isAuthenticated: answer.isAuthenticated,
         scheme: answer.scheme,
         challenge: function(req: Request, res: Response, next: NextFunction, options?: IChallengeOptions) {
-            const scheme = options && options.scheme || this.scheme;
+            const scheme = options && options.scheme || answer.scheme;
 
             if (scheme) {
                 const handler = getHandler(handlers, scheme);
@@ -83,10 +83,10 @@ function createIdentity(handlers: IAuthenticationHandler[], answer: IAuthenticat
                     throw new Error(`Invalid scheme (${scheme}), no authentication handler found.`);
                 }
 
-                challenge(handler, options && options.parameters, undefined, req, res, next);
+                challenge(handler, options && options.parameters, req, res, next);
             }
             else if (handlers.length === 1) {
-                challenge(handlers[0], options && options.parameters, undefined, req, res, next);
+                challenge(handlers[0], options && options.parameters, req, res, next);
             }
             else if (handlers.length === 0) {
                 throw new Error("No authentication handlers have been registered.");
@@ -96,7 +96,7 @@ function createIdentity(handlers: IAuthenticationHandler[], answer: IAuthenticat
             }
         },
         deny: function(req: Request, res: Response, next: NextFunction) {
-            const handler = this.scheme && getHandler(handlers, this.scheme);
+            const handler = answer.scheme && getHandler(handlers, answer.scheme);
 
             if (handler) {
                 deny(handler, req, res, next);
@@ -144,14 +144,14 @@ async function invokeAuthenticate(handler: IAuthenticationHandler, context: IReq
     }
 }
 
-async function challenge(handler: IAuthenticationHandler, parameters: IChallengeParameters | undefined, message: string | undefined, req: Request, res: Response, next: NextFunction): Promise<void> {
+async function challenge(handler: IAuthenticationHandler, parameters: IChallengeParameters | undefined, req: Request, res: Response, next: NextFunction): Promise<void> {
     if (!handler.challenge) {
         return next(createError(401));
     }
 
     const result = createHandlerResult(handler, "challenge", res, next);
     try {
-        await handler.challenge(req, result, parameters, message);
+        await handler.challenge(req, result, parameters);
     }
     catch (err: any) {
         result.error(err);

@@ -42,18 +42,13 @@ export const loginSessionMiddleware = (options: ILoginSessionOptions) => (req: R
     next();
 };
 
-export function sessionAuthentication(options: ILoginSessionOptions): IAuthenticationHandler {
+export function loginSessionAuthentication(options: ILoginSessionOptions): IAuthenticationHandler {
     return {
         scheme: "session",
         authenticate: (context, result) => {
             const login = decode<IStoredLogin>(<string>getSession(context).values[getSessionKey(options)]);
-            if (!login) {
+            if (!login || !login.claims) {
                 return result.skip();
-            }
-
-            if (!login.claims) {
-                // TODO: instead of failing remove session state and skip?
-                return result.fail("Identity missing in session store.");
             }
 
             result.success(login.claims);

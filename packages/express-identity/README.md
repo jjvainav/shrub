@@ -2,7 +2,7 @@
 
 Finds out who each request to a [`@shrub/express`](https://github.com/jjvainav/shrub/blob/master/packages/express/README.md) app is from, and keeps out requests that aren't allowed. Users can log in with a browser, or send a bearer token with each request.
 
-If you are new to shrub, start with [the core guide](https://github.com/jjvainav/shrub/blob/master/packages/core/README.md).
+If you are new to shrub, start with [the first app](https://github.com/jjvainav/shrub#get-started), which has the `tsconfig.json` used here, and [the core guide](https://github.com/jjvainav/shrub/blob/master/packages/core/README.md).
 
 ```bash
 npm install @shrub/core @shrub/express @shrub/express-identity @shrub/express-session express@4.18.2
@@ -70,9 +70,16 @@ ExpressFactory
     .then(app => app.listen(3000));
 ```
 
-Start it with a `COOKIE_KEY`, open http://localhost:3000 and log in with the password `example`.
+Build it, and start it with a key:
 
-- The claims are what your app wants to know about a user on each request. They are kept in a signed cookie that the browser can read, so leave out anything secret. Keep them under about 2 KB, because a browser drops a larger cookie without an error, and the user isn't logged in.
+```bash
+npx tsc
+COOKIE_KEY=a-long-secret node dist/server.js
+```
+
+Open http://localhost:3000 and log in with the password `example`.
+
+- The claims are what your app wants to know about a user on each request. They are kept in a signed cookie that the browser can read, so leave out anything secret. Keep them under about 2 KB, and less when your app keeps other values in the session. A browser drops a cookie over 4 KB without an error, and the user isn't logged in.
 - `start` and `end` take effect from the next request. `identity` still says who the current one is from, so respond or redirect right after them.
 - `authorization()` only lets a request through when it has a user, and sends any other to `failureRedirectUrl`.
 - When a proxy handles https for your server, call `app.set("trust proxy", 1)`, so Express knows that a secure cookie can be sent.
