@@ -154,6 +154,19 @@ describe("producer service", () => {
         expect(last.received).toEqual([]);
     });
 
+    test("turns a message into text once, however many consumers there are", async () => {
+        const { send, subscribe } = await setupTest();
+        const consumers = ["a", "b", "c"].map(subscriptionId => subscribe({ subscriptionId }));
+        const toJSON = jest.fn(() => ({ id: 1 }));
+
+        await send({ toJSON });
+
+        expect(toJSON).toHaveBeenCalledTimes(1);
+        for (const consumer of consumers) {
+            expect(consumer.received).toEqual([{ id: 1 }]);
+        }
+    });
+
     test("sends a message to only one of the consumers that accept it and share a subscription id", async () => {
         const { send, subscribe } = await setupTest();
         const consumers = [1, 2, 3].map(() => subscribe({ subscriptionId: "shared", filter: isPublic }));

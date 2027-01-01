@@ -8,6 +8,14 @@ export interface IRequestOptions {
     readonly url?: string;
 }
 
+/** How long a client has to catch up with what its stream was sent. */
+export const timeToCatchUp = 30000;
+
+/** Lets a test decide when a timeout ends, while the connections it uses keep their own time. */
+export function useFakeTimeouts(): void {
+    jest.useFakeTimers({ doNotFake: ["Date", "hrtime", "nextTick", "performance", "queueMicrotask", "setImmediate", "clearImmediate", "setInterval", "clearInterval"] });
+}
+
 /** Waits for a close, which a stream raises after the call that caused it has returned. */
 export function settle(): Promise<void> {
     return new Promise(resolve => setImmediate(resolve));

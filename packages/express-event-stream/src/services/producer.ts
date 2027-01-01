@@ -5,7 +5,7 @@ import { ISpan } from "@shrub/tracing";
 import { EventEmitter, IEvent } from "@sprig/event-emitter";
 import createId from "@sprig/unique-id";
 import { Request, Response } from "express";
-import { onceClosed } from "../utils";
+import { createStreamWriter, onceClosed } from "../utils";
 
 /** @internal Manages event-stream producers for the module. */
 export interface IEventStreamProducerService {
@@ -44,7 +44,7 @@ interface IEventStream {
     readonly subscriptionId: string;
     readonly filter?: IEventStreamMessageFilter;
     close(): void;
-    send(envelope: IMessageEnvelope): void;
+    write(text: string): void;
 }
 
 /** @internal */
@@ -78,7 +78,9 @@ export class EventStreamProducerService implements IEventStreamProducerService {
         });
 
         const span = <ISpan | undefined>(<any>req.context).span;
-        const stream = this.registerStream(channelNamePattern, subscriptionId, res, filter);
+        const subscription = { channel: channelNamePattern, subscriptionId };
+        const write = createStreamWriter(req, res, this.logger, subscription);
+        const stream = this.registerStream(channelNamePattern, subscriptionId, write, filter);
         const close = new EventEmitter("event-stream-close");
 
         req.socket.setKeepAlive(true);
@@ -89,8 +91,7 @@ export class EventStreamProducerService implements IEventStreamProducerService {
             if (span) {
                 span.logInfo({
                     name: "event-stream-consumer-disconnected",
-                    channel: channelNamePattern,
-                    subscriptionId
+                    ...subscription
                 });
             }
             
@@ -100,12 +101,11 @@ export class EventStreamProducerService implements IEventStreamProducerService {
         if (span) {
             span.logInfo({
                 name: "event-stream-consumer-connected",
-                channel: channelNamePattern,
-                subscriptionId
+                ...subscription
             });
         }
 
-        res.write(":go\n\n");
+        write(":go\n\n");
 
         return { onClose: close.event };
     }
@@ -150,16 +150,16 @@ export class EventStreamProducerService implements IEventStreamProducerService {
             }
         }
 
+        if (!subscriptions.size) {
+            return;
+        }
+
         // send the channel name to the subscriber in case they are subscribing using a pattern
         const envelope: IMessageEnvelope = { msg: message, ch: channelName };
-        for (const item of subscriptions.values()) {
-            if (item.length === 1) {
-                item[0].send(envelope);
-                continue;
-            }
-
-            const stream = item[Math.floor(Math.random() * item.length)];
-            stream.send(envelope);
+        // every stream gets the same text, so it is made once
+        const text = `data: ${JSON.stringify(envelope)}\n\n`;
+        for (const streams of subscriptions.values()) {
+            streams[Math.floor(Math.random() * streams.length)].write(text);
         }
     }
 
@@ -186,14 +186,10 @@ export class EventStreamProducerService implements IEventStreamProducerService {
         }
     }
 
-    private registerStream(channelNamePattern: string, subscriptionId: string, res: Response, filter?: IEventStreamMessageFilter): IEventStream {
-        const send = (envelope: IMessageEnvelope) => {
-            res.write(`data: ${JSON.stringify(envelope)}\n\n`);
-        };
-
+    private registerStream(channelNamePattern: string, subscriptionId: string, write: (text: string) => void, filter?: IEventStreamMessageFilter): IEventStream {
         if (isChannelNamePattern(channelNamePattern)) {
             const id = this.nextId++;
-            const stream: IEventStream = { subscriptionId, filter, send, close: () => this.patterns.delete(id) };
+            const stream: IEventStream = { subscriptionId, filter, write, close: () => this.patterns.delete(id) };
             this.patterns.set(id, [channelNamePattern, stream]);
             return stream;
         }
@@ -208,7 +204,7 @@ export class EventStreamProducerService implements IEventStreamProducerService {
         const stream: IEventStream = {
             subscriptionId,
             filter,
-            send,
+            write,
             close: () => {
                 const items = this.streams.get(channelNamePattern);
 
