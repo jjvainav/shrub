@@ -106,6 +106,21 @@ describe("token authentication", () => {
         expect(response.status).toBe(400);
     });
 
+    test("success without claims reaches the app's error handler", async () => {
+        const readToken = (token: string, callback: (err?: Error, claims?: any) => void) => { setTimeout(() => callback(new Error("Invalid token")), 1); };
+        const app = await createTestApp([tokenAuthentication({
+            verifyToken: (token, success) => readToken(token, (err, claims) => success(claims))
+        })]);
+
+        const response = await request(app)
+            .get("/test")
+            .set("Authorization", "Bearer my_token");
+
+        expect(response.status).toBe(500);
+        expect(response.body.message).toBe("The authenticate function of the 'bearer-token' authentication handler succeeded without claims.");
+        expect(errors).toHaveLength(1);
+    });
+
     test("error from an async verifyToken reaches the app's error handler", async () => {
         const error = new Error("Keys unavailable.");
         const app = await createTestApp([tokenAuthentication({ verifyToken: async () => { throw error; } })]);
