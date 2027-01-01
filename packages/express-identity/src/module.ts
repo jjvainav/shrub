@@ -48,12 +48,13 @@ export class ExpressIdentityModule implements IModule {
                     throw new Error("A login session is already in use.");
                 }
 
-                this.loginSessionOptions = options || {};
-                const handler = sessionAuthentication(this.loginSessionOptions);
+                const loginSessionOptions = options || {};
+                const handler = sessionAuthentication(loginSessionOptions);
                 if (this.hasHandler(handler.scheme)) {
                     throw new Error(`A login session cannot be used beside another authentication handler with the '${handler.scheme}' scheme.`);
                 }
 
+                this.loginSessionOptions = loginSessionOptions;
                 this.options.authenticationHandlers.push(handler);
             },
             useTokenOptions: options => {

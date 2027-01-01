@@ -27,8 +27,8 @@ export interface IIdentity {
     readonly scheme?: string;
     /** The claims for the currently authenticated user. */
     readonly claims?: any;
-    /** Indicates if the current request has an authenticated user; if not defined, then the current request has not yet been authenticated. */
-    readonly isAuthenticated?: boolean;
+    /** Indicates if the current request has an authenticated user. */
+    readonly isAuthenticated: boolean;
     /** Challenges the current authentication scheme. This is intended to be used inside express middleware. */
     challenge(req: Request, res: Response, next: NextFunction, options?: IChallengeOptions): void;
     /** Denies access for the current user. This is intended to be used inside express middleware. */
@@ -45,24 +45,19 @@ interface IAuthenticationAnswer {
     readonly isAuthenticated: boolean;
     readonly scheme?: string;
     readonly claims?: any;
-    /** True if an authentication handler reported a failure. */
-    readonly isChallenged?: boolean;
-    /** The reason an authentication handler gave for a failure. */
-    readonly message?: string;
+    readonly hasFailed?: boolean;
     readonly error?: Error;
 }
 
 /** Identity middleware for adding the identity and authenticating the current request. */
 export const identityMiddleware = (options: IIdentityOptions) => async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    const handlers = options.authenticationHandlers;
-    let answer: IAuthenticationAnswer | undefined;
-
-    const identity = createIdentity(handlers, () => answer);
-    req.context.identity = identity;
-
     try {
-        answer = await authenticate(handlers, req.context);
-        if (answer.isChallenged) {
+        const handlers = options.authenticationHandlers;
+        const answer = await authenticate(handlers, req.context);
+        const identity = createIdentity(handlers, answer);
+        req.context.identity = identity;
+
+        if (answer.hasFailed) {
             identity.challenge(req, res, next);
         }
         else {
@@ -74,17 +69,11 @@ export const identityMiddleware = (options: IIdentityOptions) => async (req: Req
     }
 };
 
-function createIdentity(handlers: IAuthenticationHandler[], getAnswer: () => IAuthenticationAnswer | undefined): IIdentity {
+function createIdentity(handlers: IAuthenticationHandler[], answer: IAuthenticationAnswer): IIdentity {
     return {
-        get claims(): any {
-            return getAnswer()?.claims;
-        },
-        get isAuthenticated(): boolean | undefined {
-            return getAnswer()?.isAuthenticated;
-        },
-        get scheme(): string | undefined {
-            return getAnswer()?.scheme;
-        },
+        claims: answer.claims,
+        isAuthenticated: answer.isAuthenticated,
+        scheme: answer.scheme,
         challenge: function(req: Request, res: Response, next: NextFunction, options?: IChallengeOptions) {
             const scheme = options && options.scheme || this.scheme;
 
@@ -139,7 +128,7 @@ function authenticateWithHandler(handler: IAuthenticationHandler, context: IRequ
             success: claims => claims
                 ? resolve({ isAuthenticated: true, scheme: handler.scheme, claims })
                 : error(new Error(`The authenticate function of the '${handler.scheme}' authentication handler succeeded without claims.`)),
-            fail: message => resolve({ isAuthenticated: false, scheme: handler.scheme, isChallenged: true, message }),
+            fail: () => resolve({ isAuthenticated: false, scheme: handler.scheme, hasFailed: true }),
             error,
             skip: () => resolve("skipped")
         });

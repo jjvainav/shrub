@@ -72,7 +72,7 @@ ExpressFactory
 
 Start it with a `COOKIE_KEY`, open http://localhost:3000 and log in with the password `example`.
 
-- The claims are what your app wants to know about a user on each request. They are kept in a signed cookie that the browser can read, so leave out anything secret.
+- The claims are what your app wants to know about a user on each request. They are kept in a signed cookie that the browser can read, so leave out anything secret. Keep them under about 2 KB, because a browser drops a larger cookie without an error, and the user isn't logged in.
 - `start` and `end` take effect from the next request. `identity` still says who the current one is from, so respond or redirect right after them.
 - `authorization()` only lets a request through when it has a user, and sends any other to `failureRedirectUrl`.
 - When a proxy handles https for your server, call `app.set("trust proxy", 1)`, so Express knows that a secure cookie can be sent.

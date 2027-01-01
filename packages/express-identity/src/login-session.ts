@@ -13,7 +13,7 @@ declare module "@shrub/express/dist/request-context" {
 
 /** Keeps a user logged in from one request to the next. */
 export interface ILoginSession {
-    /** Logs in the user with these claims from the next request on, in place of anyone who already is. */
+    /** Logs in the user with these claims from the next request on, in place of anyone who already is. Other values of the session stay; calling session.delete() first removes those too. */
     start(claims: any): void;
     /** Logs the user out from the next request on. Other values of the session stay; session.delete() removes those too. */
     end(): void;
@@ -32,7 +32,7 @@ export interface ILoginSessionOptions {
 }
 
 interface IStoredLogin {
-    claims: any;
+    readonly claims: any;
 }
 
 const defaultSessionKey = "identity";
