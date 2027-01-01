@@ -1,5 +1,6 @@
 import { ISpan } from "@shrub/tracing";
 import { NextFunction, Request, RequestHandler, Response } from "express";
+import { finished } from "stream";
 import { IExpressTracingService, IRequestTracingOptions } from "./service";
 
 export { IRequestTracingOptions };
@@ -23,11 +24,19 @@ export const requestTracing = (options?: IRequestTracingOptions): RequestHandler
         const span = service.startSpan(req, options);
         req.context.span = span;
 
-        // if a request connection is 'keep-alive' the response will never finish;
-        // so instead, listen for the close event for when the connection has been closed
-
-        // https://nodejs.org/api/http.html#http_event_close_1
-        res.once("close", () => service.endSpan(span, req, res));
+        // If a request connection is 'keep-alive' or waiting behind an earlier
+        // request on the same connection (Node 22), the response may not emit
+        // 'close' or 'finish' on disconnect; watch the socket too.
+        let ended = false;
+        const stopWatching = [req.socket, res].map((source) =>
+            finished(source, () => {
+                if (!ended) {
+                    ended = true;
+                    stopWatching.forEach((stop) => stop());
+                    service.endSpan(span, req, res);
+                }
+            }),
+        );
 
         // https://nodejs.org/api/http.html#http_event_finish
         res.once("finish", () => {
@@ -38,7 +47,11 @@ export const requestTracing = (options?: IRequestTracingOptions): RequestHandler
                 }
             }
 
-            service.endSpan(span, req, res);
+            if (!ended) {
+                ended = true;
+                stopWatching.forEach((stop) => stop());
+                service.endSpan(span, req, res);
+            }
         });
 
         const ref = res.writeHead;
