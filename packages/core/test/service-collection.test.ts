@@ -671,6 +671,42 @@ describe("service dependency injection", () => {
         expect(service.getFooBar()).toBe("foobar");
     });
 
+    test("decorating a subclass preserves the injections of its base and siblings", () => {
+        const IFirst = createService<object>("first");
+        const ISecond = createService<object>("second");
+        const IFallback = createService<object>("fallback");
+
+        class Report {
+            constructor(@IFirst readonly source: object, @IFallback readonly fallback: object) {}
+        }
+
+        class InheritedReport extends Report {}
+
+        class SpecialReport extends Report {
+            constructor(@ISecond source: object) {
+                super(source, source);
+            }
+        }
+
+        const first = { name: "first" };
+        const second = { name: "second" };
+        const services = new ServiceMap();
+        services.registerInstance(IFirst, first);
+        services.registerInstance(ISecond, second);
+        const factory = services.get(IInstantiationService);
+
+        // The shorter constructor does not need the base class's second dependency.
+        expect(factory.createInstance(SpecialReport).source).toBe(second);
+
+        const fallback = { name: "fallback" };
+        services.registerInstance(IFallback, fallback);
+        for (const ctor of [Report, InheritedReport]) {
+            const report = factory.createInstance(ctor);
+            expect(report.source).toBe(first);
+            expect(report.fallback).toBe(fallback);
+        }
+    });
+
     test("inject service whose dependent has the same dependencies", () => {
         const services = new ServiceMap();
 
