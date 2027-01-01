@@ -1,7 +1,7 @@
 {
     "name": "@shrub/website",
     "private": true,
-    "version": "0.5.92",
+    "version": "0.5.93",
     "license": "MIT",
     "scripts": {
         "build": "tsc -b . && vite build",
@@ -9,9 +9,11 @@
         "start": "tsc -b . && vite"
     },
     "dependencies": {
-        "@shrub/core": "0.5.92",
-        "@shrub/vue-3": "0.5.92",
+        "@shrub/core": "0.5.93",
+        "@shrub/vue-3": "0.5.93",
         "vue": "3.3.4"
     },
-    "devDependencies": { "vite": "8.4.6" }
+    "devDependencies": {
+        "vite": "8.4.6"
+    }
 }

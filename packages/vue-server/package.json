@@ -9,7 +9,7 @@
         "server-side-rendering",
         "vue-server-renderer"
     ],
-    "version": "0.5.92",
+    "version": "0.5.93",
     "license": "MIT",
     "repository": {
         "type": "git",
@@ -34,9 +34,9 @@
         "watch": "tsc -b . -w"
     },
     "dependencies": {
-        "@shrub/core": "0.5.92",
-        "@shrub/model": "0.5.92",
-        "@shrub/vue": "0.5.92",
+        "@shrub/core": "0.5.93",
+        "@shrub/model": "0.5.93",
+        "@shrub/vue": "0.5.93",
         "@sprig/serialization": "0.2.23",
         "vue": "2.7.14",
         "vue-router": "3.6.5",

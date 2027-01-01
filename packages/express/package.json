@@ -14,7 +14,7 @@
         "server",
         "typescript"
     ],
-    "version": "0.5.92",
+    "version": "0.5.93",
     "license": "MIT",
     "repository": {
         "type": "git",
@@ -38,8 +38,8 @@
         "test": "jest"
     },
     "dependencies": {
-        "@shrub/core": "0.5.92",
-        "@shrub/http": "0.5.92",
+        "@shrub/core": "0.5.93",
+        "@shrub/http": "0.5.93",
         "express": "4.18.2"
     },
     "devDependencies": {

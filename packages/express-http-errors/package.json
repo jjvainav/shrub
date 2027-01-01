@@ -9,7 +9,7 @@
         "error-handling",
         "middleware"
     ],
-    "version": "0.5.92",
+    "version": "0.5.93",
     "license": "MIT",
     "repository": {
         "type": "git",
@@ -34,8 +34,8 @@
         "test": "jest"
     },
     "dependencies": {
-        "@shrub/core": "0.5.92",
-        "@shrub/express": "0.5.92",
+        "@shrub/core": "0.5.93",
+        "@shrub/express": "0.5.93",
         "express": "4.18.2",
         "http-errors": "2.0.0"
     },

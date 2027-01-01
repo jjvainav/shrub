@@ -9,7 +9,7 @@
         "realtime",
         "server"
     ],
-    "version": "0.5.92",
+    "version": "0.5.93",
     "license": "MIT",
     "repository": {
         "type": "git",
@@ -32,8 +32,8 @@
         "clean": "rimraf ./dist && rimraf tsconfig.tsbuildinfo"
     },
     "dependencies": {
-        "@shrub/core": "0.5.92",
-        "@shrub/http": "0.5.92",
+        "@shrub/core": "0.5.93",
+        "@shrub/http": "0.5.93",
         "socket.io": "4.6.2"
     }
 }

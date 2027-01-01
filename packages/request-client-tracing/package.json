@@ -9,7 +9,7 @@
         "distributed-tracing",
         "trace-headers"
     ],
-    "version": "0.5.92",
+    "version": "0.5.93",
     "license": "MIT",
     "repository": {
         "type": "git",
@@ -32,9 +32,9 @@
         "clean": "rimraf ./dist && rimraf tsconfig.tsbuildinfo"
     },
     "dependencies": {
-        "@shrub/core": "0.5.92",
-        "@shrub/logging": "0.5.92",
-        "@shrub/tracing": "0.5.92",
+        "@shrub/core": "0.5.93",
+        "@shrub/logging": "0.5.93",
+        "@shrub/tracing": "0.5.93",
         "@sprig/request-client": "0.2.23"
     }
 }

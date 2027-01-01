@@ -10,7 +10,7 @@
         "dapper",
         "observability"
     ],
-    "version": "0.5.92",
+    "version": "0.5.93",
     "license": "MIT",
     "repository": {
         "type": "git",
@@ -34,8 +34,8 @@
         "test": "jest"
     },
     "dependencies": {
-        "@shrub/core": "0.5.92",
-        "@shrub/logging": "0.5.92",
+        "@shrub/core": "0.5.93",
+        "@shrub/logging": "0.5.93",
         "@sprig/unique-id": "0.2.23"
     }
 }
