@@ -156,6 +156,46 @@ describe("jobs", () => {
         expect(await job.isFailed).toBe(true);
     });
 
+    test("a job delayed by 60 days runs at its due time", async () => {
+        jest.useFakeTimers({ now: new Date("2020-01-01T00:00:00Z") });
+        const queue = await setupQueue();
+        const callback = jest.fn(async () => "done");
+        queue.createWorker(callback);
+        const delay = 60 * 24 * 60 * 60 * 1000;
+        const job = await queue.add({ name: "test-job", delay });
+
+        await jest.advanceTimersByTimeAsync(1);
+        expect(callback).not.toHaveBeenCalled();
+        await jest.advanceTimersByTimeAsync(delay - 2);
+        expect(callback).not.toHaveBeenCalled();
+        await jest.advanceTimersByTimeAsync(1);
+
+        expect(callback).toHaveBeenCalledTimes(1);
+        await expect(job.waitUntilFinished()).resolves.toBe("done");
+    });
+
+    test("a monthly job runs once at each scheduled date", async () => {
+        const start = new Date(2020, 0, 1);
+        const firstRun = new Date(2020, 1, 1);
+        const secondRun = new Date(2020, 2, 1);
+        jest.useFakeTimers({ now: start });
+        const queue = await setupQueue();
+        const runTimes: number[] = [];
+        queue.createWorker(async () => { runTimes.push(Date.now()); });
+        await queue.add({ name: "test-job", repeat: { cron: "0 0 1 * *" } });
+
+        await jest.advanceTimersByTimeAsync(1);
+        expect(runTimes).toEqual([]);
+        await jest.advanceTimersByTimeAsync(firstRun.getTime() - Date.now() - 1);
+        expect(runTimes).toEqual([]);
+        await jest.advanceTimersByTimeAsync(1);
+        expect(runTimes).toEqual([firstRun.getTime()]);
+        await jest.advanceTimersByTimeAsync(secondRun.getTime() - Date.now() - 1);
+        expect(runTimes).toEqual([firstRun.getTime()]);
+        await jest.advanceTimersByTimeAsync(1);
+        expect(runTimes).toEqual([firstRun.getTime(), secondRun.getTime()]);
+    });
+
     test("a repeating job keeps repeating after it succeeds", async () => {
         jest.useFakeTimers({ now: new Date("2020-01-01T00:00:30Z") });
         const queue = await setupQueue();
