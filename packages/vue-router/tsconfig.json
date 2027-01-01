@@ -12,6 +12,6 @@
     "include": ["src"],
     "references": [
         { "path": "../core" },
-        { "path": "../vue-3" }
+        { "path": "../vue" }
     ]
 }

@@ -1,14 +1,14 @@
-# @shrub/vue-3
+# @shrub/vue
 
 Runs a [Vue 3](https://vuejs.org) app made of [shrub](https://github.com/jjvainav/shrub) modules. Each module can add to the app, and components use the same kind of services as the rest of a shrub app.
 
 Use it when a Vue app is growing into several parts that share services. If you are new to shrub, start with [the core guide](https://github.com/jjvainav/shrub/blob/master/packages/core/README.md).
 
 ```bash
-npm install --save-exact @shrub/core @shrub/vue-3 vue@3.3.4
+npm install --save-exact @shrub/core @shrub/vue vue@3
 ```
 
-Install the exact version of Vue that `@shrub/vue-3` depends on, as above, so an update doesn't bring in a second copy. A component made with another copy can't reach the services, and may not update when its data changes.
+Your app installs Vue itself, as above, and shrub uses that copy. Any Vue 3 release from 3.3.4 works.
 
 ## Mount a component that uses a service
 
@@ -16,7 +16,7 @@ One module mounts the root component, and `useService` gives a component a servi
 
 ```typescript
 import { createService, IModule, IModuleConfigurator, IServiceRegistration, ModuleLoader, Singleton } from "@shrub/core";
-import { IVueConfiguration, useService, VueModule } from "@shrub/vue-3";
+import { IVueConfiguration, useService, VueModule } from "@shrub/vue";
 import { defineComponent, h, ref } from "vue";
 
 const ICounterService = createService<ICounterService>("counter-service");
@@ -74,7 +74,7 @@ An app mounts exactly one component. It is mounted after every module has been c
 
 ```typescript
 import { IModule, IModuleConfigurator } from "@shrub/core";
-import { IVueConfiguration, VueModule } from "@shrub/vue-3";
+import { IVueConfiguration, VueModule } from "@shrub/vue";
 
 export class FocusModule implements IModule {
     readonly name = "focus";
@@ -115,7 +115,7 @@ The server sends the page already rendered, and the browser takes it over.
 
 ```bash
 npm init -y
-npm install --save-exact @shrub/core @shrub/vue-3 vue@3.3.4
+npm install --save-exact @shrub/core @shrub/vue vue@3
 npm install express@4
 npm install --save-dev typescript @types/express@4 esbuild
 ```
@@ -139,7 +139,7 @@ The server and the browser load the same module, in `src/app.ts`:
 
 ```typescript
 import { IModule, IModuleConfigurator } from "@shrub/core";
-import { IVueConfiguration, VueModule } from "@shrub/vue-3";
+import { IVueConfiguration, VueModule } from "@shrub/vue";
 import { defineComponent, h, ref } from "vue";
 
 const Counter = defineComponent({
@@ -163,7 +163,7 @@ export class AppModule implements IModule {
 
 ```typescript
 import { ModuleLoader } from "@shrub/core";
-import { IVueAppService } from "@shrub/vue-3";
+import { IVueAppService } from "@shrub/vue";
 import express from "express";
 import { renderToString } from "vue/server-renderer";
 import { AppModule } from "./app";
@@ -221,7 +221,7 @@ Open http://localhost:3000. The button is in the page the server sends, and coun
 
 ## Related packages
 
-- [vue-3-router](https://github.com/jjvainav/shrub/tree/master/packages/vue-3-router) lets each module add its own routes.
-- [vue-3-i18n](https://github.com/jjvainav/shrub/tree/master/packages/vue-3-i18n) translates the app.
+- [@shrub/vue-router](https://github.com/jjvainav/shrub/tree/master/packages/vue-router) lets each module add its own routes.
+- [@shrub/vue-i18n](https://github.com/jjvainav/shrub/tree/master/packages/vue-i18n) translates the app.
 
 Both load Vue, so an app made with another framework needs the router and translations for that framework instead.

@@ -1,5 +1,5 @@
 import { IModule, IModuleConfigurator } from "@shrub/core";
-import { IVueConfiguration, VueModule } from "@shrub/vue-3";
+import { IVueConfiguration, VueModule } from "@shrub/vue";
 import { defineComponent, h } from "vue";
 
 const Home = defineComponent({

@@ -1,5 +1,5 @@
 import { IModule, IModuleCollection, IServiceCollection, ModuleLoader } from "@shrub/core";
-import { IVueAppService, IVueConfiguration } from "@shrub/vue-3";
+import { IVueAppService, IVueConfiguration } from "@shrub/vue";
 import { ComponentPublicInstance, defineComponent, h } from "vue";
 import { Composer, ExportedGlobalComposer, TranslateResult, useI18n, VueI18n } from "vue-i18n";
 import { IVueI18nConfiguration, IVueI18nService, VueI18nModule } from "../src";

@@ -1,15 +1,14 @@
 {
-    "name": "@shrub/vue-3",
-    "description": "A module that adds support for Vue 3 based apps.",
+    "name": "@shrub/vue-router",
+    "description": "A module that adds support for Vue Router.",
     "keywords": [
         "shrub",
         "vue",
         "vue3",
-        "modules",
-        "modular",
-        "dependency-injection",
-        "composition-api",
-        "framework"
+        "vue-router",
+        "router",
+        "routing",
+        "modules"
     ],
     "version": "0.5.93",
     "license": "MIT",
@@ -29,13 +28,20 @@
     "scripts": {
         "build": "run -T tsc -b .",
         "build:esm": "run -T tsc -p tsconfig.esm.json",
-        "test": "run -T jest"
+        "test": "node --experimental-vm-modules ../../node_modules/jest/bin/jest.js --projects jest.config.js jest.config.vue-router-4.js --runInBand"
     },
     "dependencies": {
         "@shrub/core": "0.5.93",
-        "vue": "3.3.4"
+        "@shrub/vue": "0.5.93"
+    },
+    "peerDependencies": {
+        "vue": "^3.3.4",
+        "vue-router": "^4.2.2 || ^5.0.0"
     },
     "devDependencies": {
-        "jest-environment-jsdom": "^29.5.0"
+        "jest-environment-jsdom": "29.7.0",
+        "vue": "3.5.48",
+        "vue-router": "5.7.7",
+        "vue-router-4": "npm:vue-router@4.6.5"
     }
 }

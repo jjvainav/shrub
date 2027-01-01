@@ -17,7 +17,7 @@ For a small app with a few routes or one page, Express or Vue alone is simpler.
 
 Before you choose it, know that shrub:
 
-- builds on Express 4 and Vue 3.3
+- builds on Express 4 and Vue 3
 - injects services with TypeScript's `experimentalDecorators`, so that option has to be on
 - is still on `0.x` versions
 
@@ -114,7 +114,7 @@ Open http://localhost:3000/greetings/Ada, and it answers `{"message":"Hello, Ada
 ## Where to go next
 
 - **[The core guide](packages/core/README.md)** explains modules, services, configuration and settings. Everything else builds on these.
-- **The package guides** show the packages most apps start with: [express](packages/express/README.md), [vue-3](packages/vue-3/README.md), [messaging](packages/messaging/README.md) and [queue](packages/queue/README.md).
+- **The package guides** show the packages most apps start with: [express](packages/express/README.md), [vue](packages/vue/README.md), [messaging](packages/messaging/README.md) and [queue](packages/queue/README.md).
 
 ## Packages
 
@@ -145,9 +145,9 @@ Open http://localhost:3000/greetings/Ada, and it answers `{"message":"Hello, Ada
 
 | Package | What it does |
 | --- | --- |
-| [vue-3](packages/vue-3) | Runs a Vue 3 app made of modules, with components that use services |
-| [vue-3-i18n](packages/vue-3-i18n) | Translates a Vue 3 app, and loads each language when it is needed |
-| [vue-3-router](packages/vue-3-router) | Lets each module add its own routes to a Vue 3 app |
+| [vue](packages/vue) | Runs a Vue 3 app made of modules, with components that use services |
+| [vue-i18n](packages/vue-i18n) | Translates a Vue 3 app, and loads each language when it is needed |
+| [vue-router](packages/vue-router) | Lets each module add its own routes to a Vue 3 app |
 
 ### Messaging
 

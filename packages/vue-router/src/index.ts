@@ -1,5 +1,5 @@
 ﻿import { createConfig, createService, IModule, IModuleConfigurator, IModuleInitializer, IServiceRegistration } from "@shrub/core";
-import { IVueConfiguration, VueModule } from "@shrub/vue-3"; 
+import { IVueConfiguration, VueModule } from "@shrub/vue";
 import { createRouter, createWebHistory, RouteRecordRaw, Router, RouterHistory, RouterOptions, RouterScrollBehavior, createMemoryHistory } from "vue-router";
 
 /** Defines configuration for the Vue router module. */
