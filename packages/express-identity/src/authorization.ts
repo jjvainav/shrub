@@ -1,6 +1,6 @@
-import { toError } from "@shrub/express/dist/to-error";
 import { Request, RequestHandler } from "express";
 import { IChallengeParameters } from "./authentication";
+import { toError } from "./utils";
 
 /** 
  * A callback to authorize the provided claims info.

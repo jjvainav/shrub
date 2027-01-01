@@ -22,9 +22,9 @@ export interface ITokenAuthenticationOptions {
     readonly getScopes?: (claims: any) => string | string[];
     /** 
      * A callback to verify the bearer token and return the identity claims associated with the token if successful. 
-     * It may be async. If it throws or rejects before it answers, the error is passed to the app's error handler.
+     * If it throws or rejects before it answers, the error is passed to the app's error handler.
      */
-    readonly verifyToken: (token: string, success: (claims: any) => void, fail: (reason: string) => void) => void;
+    readonly verifyToken: (token: string, success: (claims: any) => void, fail: (reason: string) => void) => void | Promise<void>;
 }
 
 interface IAuthenticateHeaderOptions {
