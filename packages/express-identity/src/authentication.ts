@@ -46,6 +46,7 @@ export interface IAuthenticationObserver {
 /** 
  * Handles authenticating a request. 
  * The authenticate, challenge and deny functions may be async. If one throws or rejects before it answers, the error is passed to the app's error handler.
+ * An error from authenticate after it has answered is dropped, because the request has already moved on.
  */
 export interface IAuthenticationHandler extends IAuthenticationObserver {
     /** The default scheme name for the authentication handler. */

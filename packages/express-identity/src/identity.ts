@@ -239,12 +239,12 @@ function deny(handler: IAuthenticationHandler, req: Request, res: Response, next
  * Lets a handler's function answer the request. Next is only ever invoked with an error, since handlers down the chain 
  * can challenge and deny too, and only with the first one, since a function can send an error and then throw. 
  */
-function answer(functionDescription: string, res: Response, next: NextFunction, invoke: (result: IChallengeResult & IDenyResult) => void): void {
+function answer(whatFailed: string, res: Response, next: NextFunction, invoke: (result: IChallengeResult & IDenyResult) => void): void {
     let hasPassedError = false;
     const passError = (err: unknown) => {
         if (!hasPassedError) {
             hasPassedError = true;
-            next(toError(err, functionDescription));
+            next(toError(err, whatFailed));
         }
     };
 
