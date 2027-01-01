@@ -35,7 +35,7 @@
     "dependencies": {
         "@shrub/core": "0.5.93",
         "@shrub/messaging": "0.5.93",
-        "@sprig/event-emitter": "0.2.23",
-        "@sprig/unique-id": "0.2.23"
+        "@sprig/event-emitter": "^0.3.0",
+        "@sprig/unique-id": "^0.3.0"
     }
 }

@@ -1,10 +1,10 @@
-import { execFile, execFileSync } from "child_process";
+import { execFileSync } from "child_process";
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "fs";
 import { createServer, Server } from "http";
 import { AddressInfo } from "net";
 import { tmpdir } from "os";
 import { join } from "path";
-import { addYarnOfShrub, root } from "./setup";
+import { addYarnOfShrub, execute, root } from "./setup";
 
 const token = "test-token";
 const success = { succeeded: true, output: expect.any(String) };
@@ -170,20 +170,16 @@ describe("publish", () => {
         writeFileSync(path("npmrc"), "");
     }
 
-    function execute(command: string, args: string[], cwd: string) {
-        const env = { ...process.env, NPM_CONFIG_USERCONFIG: path("npmrc"), NPM_CONFIG_CACHE: path("cache") };
-        return new Promise<{ succeeded: boolean, output: string }>(done => execFile(command, args, { cwd, env }, (error, stdout, stderr) => done({
-            succeeded: !error,
-            output: stdout + stderr
-        })));
+    function getOptions(cwd: string) {
+        return { cwd, env: { ...process.env, NPM_CONFIG_USERCONFIG: path("npmrc"), NPM_CONFIG_CACHE: path("cache") } };
     }
 
     function publishByHand(name: string) {
-        return execute("npm", ["publish", `--registry=${registry.url}`], path(`repository/packages/${name}`));
+        return execute("npm", ["publish", `--registry=${registry.url}`], getOptions(path(`repository/packages/${name}`)));
     }
 
     function publish() {
-        return execute("node", [join(root, "scripts/publish.js"), registry.url, "patch", "--yes"], path("repository"));
+        return execute("node", [join(root, "scripts/publish.js"), registry.url, "patch", "--yes"], getOptions(path("repository")));
     }
 
     function getRemoteTags() {

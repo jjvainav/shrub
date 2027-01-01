@@ -1909,10 +1909,10 @@ __metadata:
   dependencies:
     "@shrub/core": "npm:0.5.93"
     "@shrub/express": "npm:0.5.93"
-    "@types/cookies": "npm:0.7.7"
+    "@types/cookies": "npm:^0.7.7"
     "@types/express": "npm:4.17.9"
-    cookies: "npm:0.8.0"
-    express: "npm:4.18.2"
+    cookies: "npm:^0.8.0"
+    express: "npm:^4.18.2"
   languageName: unknown
   linkType: soft
 
@@ -1926,13 +1926,13 @@ __metadata:
     "@shrub/logging": "npm:0.5.93"
     "@shrub/messaging": "npm:0.5.93"
     "@shrub/tracing": "npm:0.5.93"
-    "@sprig/event-emitter": "npm:0.2.23"
-    "@sprig/request-client": "npm:0.2.23"
-    "@sprig/request-client-events": "npm:0.2.23"
-    "@sprig/request-client-mock": "npm:0.2.23"
-    "@sprig/unique-id": "npm:0.2.23"
+    "@sprig/event-emitter": "npm:^0.3.0"
+    "@sprig/request-client": "npm:^0.3.0"
+    "@sprig/request-client-events": "npm:^0.3.0"
+    "@sprig/request-client-mock": "npm:^0.3.0"
+    "@sprig/unique-id": "npm:^0.3.0"
     "@types/url-join": "npm:4.0.1"
-    url-join: "npm:4.0.1"
+    url-join: "npm:^4.0.1"
   languageName: unknown
   linkType: soft
 
@@ -1942,10 +1942,10 @@ __metadata:
   dependencies:
     "@shrub/core": "npm:0.5.93"
     "@shrub/express": "npm:0.5.93"
-    "@sprig/request-client": "npm:0.2.23"
-    "@sprig/request-client-class": "npm:0.2.23"
+    "@sprig/request-client": "npm:^0.3.0"
+    "@sprig/request-client-class": "npm:^0.3.0"
     "@types/express": "npm:4.17.9"
-    express: "npm:4.18.2"
+    express: "npm:^4.18.2"
   languageName: unknown
   linkType: soft
 
@@ -1957,8 +1957,8 @@ __metadata:
     "@shrub/express": "npm:0.5.93"
     "@types/express": "npm:4.17.9"
     "@types/http-errors": "npm:2.0.1"
-    express: "npm:4.18.2"
-    http-errors: "npm:2.0.0"
+    express: "npm:^4.18.2"
+    http-errors: "npm:^2.0.0"
   languageName: unknown
   linkType: soft
 
@@ -1971,8 +1971,8 @@ __metadata:
     "@shrub/express-session": "npm:0.5.93"
     "@types/express": "npm:4.17.9"
     "@types/http-errors": "npm:2.0.1"
-    express: "npm:4.18.2"
-    http-errors: "npm:2.0.0"
+    express: "npm:^4.18.2"
+    http-errors: "npm:^2.0.0"
   languageName: unknown
   linkType: soft
 
@@ -1984,7 +1984,7 @@ __metadata:
     "@shrub/express": "npm:0.5.93"
     "@shrub/express-cookies": "npm:0.5.93"
     "@types/express": "npm:4.17.9"
-    express: "npm:4.18.2"
+    express: "npm:^4.18.2"
   languageName: unknown
   linkType: soft
 
@@ -1996,9 +1996,9 @@ __metadata:
     "@shrub/express": "npm:0.5.93"
     "@shrub/logging": "npm:0.5.93"
     "@shrub/tracing": "npm:0.5.93"
-    "@sprig/event-emitter": "npm:0.2.23"
+    "@sprig/event-emitter": "npm:0.3.0"
     "@types/express": "npm:4.17.9"
-    express: "npm:4.18.2"
+    express: "npm:^4.18.2"
   languageName: unknown
   linkType: soft
 
@@ -2009,7 +2009,7 @@ __metadata:
     "@shrub/core": "npm:0.5.93"
     "@shrub/express": "npm:0.5.93"
     "@types/express": "npm:4.17.9"
-    express: "npm:4.18.2"
+    express: "npm:^4.18.2"
     typebox: "npm:1.1.28"
   peerDependencies:
     typebox: ^1.1.28
@@ -2023,8 +2023,10 @@ __metadata:
     "@shrub/core": "npm:0.5.93"
     "@shrub/express": "npm:0.5.93"
     "@types/express": "npm:4.17.9"
-    express: "npm:4.18.2"
+    express: "npm:^4.18.2"
     yup: "npm:1.2.0"
+  peerDependencies:
+    yup: ^1.2.0
   languageName: unknown
   linkType: soft
 
@@ -2035,7 +2037,7 @@ __metadata:
     "@shrub/core": "npm:0.5.93"
     "@shrub/express": "npm:0.5.93"
     "@types/express": "npm:4.17.9"
-    express: "npm:4.18.2"
+    express: "npm:^4.18.2"
     zod: "npm:4.6.7"
     zod-3: "npm:zod@3.21.4"
   peerDependencies:
@@ -2050,7 +2052,7 @@ __metadata:
     "@shrub/core": "npm:0.5.93"
     "@shrub/http": "npm:0.5.93"
     "@types/express": "npm:4.17.9"
-    express: "npm:4.18.2"
+    express: "npm:^4.18.2"
   languageName: unknown
   linkType: soft
 
@@ -2094,8 +2096,8 @@ __metadata:
   dependencies:
     "@shrub/core": "npm:0.5.93"
     "@shrub/messaging": "npm:0.5.93"
-    "@sprig/event-emitter": "npm:0.2.23"
-    "@sprig/unique-id": "npm:0.2.23"
+    "@sprig/event-emitter": "npm:^0.3.0"
+    "@sprig/unique-id": "npm:^0.3.0"
   languageName: unknown
   linkType: soft
 
@@ -2105,7 +2107,7 @@ __metadata:
   dependencies:
     "@shrub/core": "npm:0.5.93"
     "@shrub/logging": "npm:0.5.93"
-    "@sprig/unique-id": "npm:0.2.23"
+    "@sprig/unique-id": "npm:^0.3.0"
   languageName: unknown
   linkType: soft
 
@@ -2114,7 +2116,7 @@ __metadata:
   resolution: "@shrub/model@workspace:packages/model"
   dependencies:
     "@shrub/core": "npm:0.5.93"
-    "@sprig/serialization": "npm:0.2.23"
+    "@sprig/serialization": "npm:^0.3.0"
   languageName: unknown
   linkType: soft
 
@@ -2125,9 +2127,9 @@ __metadata:
     "@shrub/core": "npm:0.5.93"
     "@shrub/logging": "npm:0.5.93"
     "@shrub/queue": "npm:0.5.93"
-    "@sprig/event-emitter": "npm:0.2.23"
-    "@sprig/unique-id": "npm:0.2.23"
-    bullmq: "npm:3.15.0"
+    "@sprig/event-emitter": "npm:^0.3.0"
+    "@sprig/unique-id": "npm:0.3.0"
+    bullmq: "npm:^3.15.0"
     ioredis: "npm:5.3.2"
   languageName: unknown
   linkType: soft
@@ -2139,10 +2141,10 @@ __metadata:
     "@shrub/core": "npm:0.5.93"
     "@shrub/logging": "npm:0.5.93"
     "@shrub/queue": "npm:0.5.93"
-    "@sprig/async-queue": "npm:0.2.23"
-    "@sprig/event-emitter": "npm:0.2.23"
-    "@sprig/unique-id": "npm:0.2.23"
-    cron-parser: "npm:4.8.1"
+    "@sprig/async-queue": "npm:^0.3.0"
+    "@sprig/event-emitter": "npm:^0.3.0"
+    "@sprig/unique-id": "npm:^0.3.0"
+    cron-parser: "npm:^4.8.1"
   languageName: unknown
   linkType: soft
 
@@ -2152,7 +2154,7 @@ __metadata:
   dependencies:
     "@shrub/core": "npm:0.5.93"
     "@shrub/logging": "npm:0.5.93"
-    "@sprig/event-emitter": "npm:0.2.23"
+    "@sprig/event-emitter": "npm:^0.3.0"
   languageName: unknown
   linkType: soft
 
@@ -2162,7 +2164,7 @@ __metadata:
   dependencies:
     "@shrub/core": "npm:0.5.93"
     "@shrub/logging": "npm:0.5.93"
-    "@sprig/request-client": "npm:0.2.23"
+    "@sprig/request-client": "npm:^0.3.0"
   languageName: unknown
   linkType: soft
 
@@ -2173,7 +2175,7 @@ __metadata:
     "@shrub/core": "npm:0.5.93"
     "@shrub/logging": "npm:0.5.93"
     "@shrub/tracing": "npm:0.5.93"
-    "@sprig/request-client": "npm:0.2.23"
+    "@sprig/request-client": "npm:^0.3.0"
   languageName: unknown
   linkType: soft
 
@@ -2183,7 +2185,7 @@ __metadata:
   dependencies:
     "@shrub/core": "npm:0.5.93"
     "@shrub/http": "npm:0.5.93"
-    socket.io: "npm:4.6.2"
+    socket.io: "npm:^4.6.2"
   languageName: unknown
   linkType: soft
 
@@ -2194,7 +2196,7 @@ __metadata:
     "@shrub/core": "npm:0.5.93"
     "@shrub/logging": "npm:0.5.93"
     "@shrub/tracing": "npm:0.5.93"
-    chalk: "npm:2.4.2"
+    chalk: "npm:^2.4.2"
   languageName: unknown
   linkType: soft
 
@@ -2204,7 +2206,7 @@ __metadata:
   dependencies:
     "@shrub/core": "npm:0.5.93"
     "@shrub/logging": "npm:0.5.93"
-    "@sprig/unique-id": "npm:0.2.23"
+    "@sprig/unique-id": "npm:^0.3.0"
   languageName: unknown
   linkType: soft
 
@@ -2214,7 +2216,7 @@ __metadata:
   dependencies:
     "@shrub/core": "npm:0.5.93"
     "@shrub/vue": "npm:0.5.93"
-    "@sprig/event-emitter": "npm:0.2.23"
+    "@sprig/event-emitter": "npm:^0.3.0"
     jest-environment-jsdom: "npm:29.7.0"
     vue: "npm:3.5.48"
     vue-i18n: "npm:11.7.3"
@@ -2400,77 +2402,77 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@sprig/async-queue@npm:0.2.23":
-  version: 0.2.23
-  resolution: "@sprig/async-queue@npm:0.2.23"
+"@sprig/async-queue@npm:^0.3.0":
+  version: 0.3.0
+  resolution: "@sprig/async-queue@npm:0.3.0"
   dependencies:
-    "@sprig/event-emitter": "npm:0.2.23"
-  checksum: 10c0/a6ccd52fa7187b59d26e9dfd38923a279e7622ef6ebe32e9ce61baf8d9f670b81a0adda42cc961bc9a28fc2fcb0bd691e6f3693900d07e7523dec50c357a6f9e
+    "@sprig/event-emitter": "npm:0.3.0"
+  checksum: 10c0/4091103eb13fb002d67a213c048c0a6d05f7522384c1540edab006601e06a3f7b9bb0733ac73a301826bf3efe08749e323e11706117968bebd5c43ef77c852aa
   languageName: node
   linkType: hard
 
-"@sprig/event-emitter@npm:0.2.23":
-  version: 0.2.23
-  resolution: "@sprig/event-emitter@npm:0.2.23"
-  checksum: 10c0/b4182a7542a2bca9f7360f698646b6665705c83f7bb3308e80ccb95746ebd2bd751cc2c64c1955aa42ab982aecd6aa355fa6d518133b6f8f478a2a48eb0b174d
+"@sprig/event-emitter@npm:0.3.0, @sprig/event-emitter@npm:^0.3.0":
+  version: 0.3.0
+  resolution: "@sprig/event-emitter@npm:0.3.0"
+  checksum: 10c0/70052bc68a910f69489295e46cbcd3af35d58dd47487a665aa7e1b5ba1f02783756b21ea95986a2519e940cad2439783e907e382e27098ff54abae3127210b8e
   languageName: node
   linkType: hard
 
-"@sprig/request-client-class@npm:0.2.23":
-  version: 0.2.23
-  resolution: "@sprig/request-client-class@npm:0.2.23"
+"@sprig/request-client-class@npm:^0.3.0":
+  version: 0.3.0
+  resolution: "@sprig/request-client-class@npm:0.3.0"
   dependencies:
-    "@sprig/request-client": "npm:0.2.23"
-  checksum: 10c0/08b90f2c0e712f29f5ad346154596795f7039959b17e3c4e425f936d7384977c283cd7f9c66f70c44d1f52085eab961b672959654d8b8cdd1d6d2ff125d747b1
+    "@sprig/request-client": "npm:0.3.0"
+  checksum: 10c0/9ded2ba54a715b59cd3d707e308fa50c00bd5784d988d05b993700f14d2990c99d557a9e138e8a5cc6bda05362a986d73a11500ea76b2b29e9c4f04f3849dccc
   languageName: node
   linkType: hard
 
-"@sprig/request-client-events@npm:0.2.23":
-  version: 0.2.23
-  resolution: "@sprig/request-client-events@npm:0.2.23"
+"@sprig/request-client-events@npm:^0.3.0":
+  version: 0.3.0
+  resolution: "@sprig/request-client-events@npm:0.3.0"
   dependencies:
-    "@sprig/event-emitter": "npm:0.2.23"
-    "@sprig/request-client": "npm:0.2.23"
-  checksum: 10c0/eabc1be45525522ddd55abfc496f23424417162f959f184be58e58f835c2a8cdc2b82ac02baefd4239c9306943032efcb897a5ecb99a28a6cf3b03fdfb8a7112
+    "@sprig/event-emitter": "npm:0.3.0"
+    "@sprig/request-client": "npm:0.3.0"
+  checksum: 10c0/4d84b04694a1e7b572d1c3c27a8a1686e8154383139cfe394e8397d007f6f43b1f2128860bfa1dd9d5f1691a08aa240df95e43804ca00fbec36d89e3f8722948
   languageName: node
   linkType: hard
 
-"@sprig/request-client-mock@npm:0.2.23":
-  version: 0.2.23
-  resolution: "@sprig/request-client-mock@npm:0.2.23"
+"@sprig/request-client-mock@npm:^0.3.0":
+  version: 0.3.0
+  resolution: "@sprig/request-client-mock@npm:0.3.0"
   dependencies:
-    "@sprig/request-client": "npm:0.2.23"
-    axios: "npm:1.23.0"
-    eventsource: "npm:2.0.2"
-    http-status-codes: "npm:2.2.0"
-  checksum: 10c0/af413aba0a28f3f8f4788a63ce90432b97af78dfdd67fb7b21e9d7079bf9cb4f3e9b431a5452a10d637015136564c83c493753c6ebfca78a374c73aa93039118
+    "@sprig/request-client": "npm:0.3.0"
+    axios: "npm:^1.23.0"
+    eventsource: "npm:^2.0.2"
+    http-status-codes: "npm:^2.2.0"
+  checksum: 10c0/2a9214b0c1a728457982926c384cf0126430f80a845d09f7f0a22c44ebaf302dcd1b0a5dab22d47fe18d9dba3b5e129663397205415c8fd0d5e9d6752b9cbbf2
   languageName: node
   linkType: hard
 
-"@sprig/request-client@npm:0.2.23":
-  version: 0.2.23
-  resolution: "@sprig/request-client@npm:0.2.23"
+"@sprig/request-client@npm:0.3.0, @sprig/request-client@npm:^0.3.0":
+  version: 0.3.0
+  resolution: "@sprig/request-client@npm:0.3.0"
   dependencies:
-    axios: "npm:1.23.0"
-    eventsource: "npm:2.0.2"
-  checksum: 10c0/32d41bc280564515dfedcdfc0c9dffa83278095c0b043d0ba7300e94f9e683b90398df00a15ed64b7985e539cdb9e6b3196bde9195c475c094ab06990f1fba97
+    axios: "npm:^1.23.0"
+    eventsource: "npm:^2.0.2"
+  checksum: 10c0/fb27806fcb4a8bc8996ca6108a57b0ae18bb428ba5a650789e5182f91f03ce2ae9fa46c2ef68926a081eb6a3072ce08a47d59c7e806f6cd1b24fa49aef0b1599
   languageName: node
   linkType: hard
 
-"@sprig/serialization@npm:0.2.23":
-  version: 0.2.23
-  resolution: "@sprig/serialization@npm:0.2.23"
-  checksum: 10c0/caeef2afda5f7f07a17f69c78dc44229dc0954ec5a78f5759c09e44d9006373a5dce054856b80035c8b5b9a4d34cdc4d68b076a2c2f5891ffa51593eb210a313
+"@sprig/serialization@npm:^0.3.0":
+  version: 0.3.0
+  resolution: "@sprig/serialization@npm:0.3.0"
+  checksum: 10c0/fbd87474b09d5214923e51bc9944d66f8fa2d93d54752e0fcc93956595dab81ebb0cb15a8f36b6ea4fd2ae5d71c0443a7d08ebd1acaa7f2021555ca8e4d10d4a
   languageName: node
   linkType: hard
 
-"@sprig/unique-id@npm:0.2.23":
-  version: 0.2.23
-  resolution: "@sprig/unique-id@npm:0.2.23"
+"@sprig/unique-id@npm:0.3.0, @sprig/unique-id@npm:^0.3.0":
+  version: 0.3.0
+  resolution: "@sprig/unique-id@npm:0.3.0"
   dependencies:
-    base-x: "npm:4.0.1"
-    uuid: "npm:11.1.1"
-  checksum: 10c0/78380c331ea410b120221fa8f7a4b2d83555bac2257e4a6a50efddfdd2713fc3d90752c303f19010d5154248ee63c35032649abf86eceeb480eed5a82be391db
+    base-x: "npm:^4.0.1"
+    uuid: "npm:^11.1.1"
+  checksum: 10c0/ab2206f66704d95c4df310b9d1e42fe15d4303bc61541c77988c62cc7ece3479646f7777a96c484fd7bbf0f1a89499ea8d36007310e6193aadd256348abe0c32
   languageName: node
   linkType: hard
 
@@ -2590,7 +2592,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/cookies@npm:0.7.7":
+"@types/cookies@npm:^0.7.7":
   version: 0.7.7
   resolution: "@types/cookies@npm:0.7.7"
   dependencies:
@@ -3225,7 +3227,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"axios@npm:1.23.0":
+"axios@npm:^1.23.0":
   version: 1.23.0
   resolution: "axios@npm:1.23.0"
   dependencies:
@@ -3333,7 +3335,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"base-x@npm:4.0.1":
+"base-x@npm:^4.0.1":
   version: 4.0.1
   resolution: "base-x@npm:4.0.1"
   checksum: 10c0/26a5a24105b27d94f21fa0640d5345620d758ab5d9269cf11828c502094d4f2fc5e84f3bfee63e9af29e83e0d3c97129264f1ac9653620b9bdab3f81d6aca881
@@ -3517,7 +3519,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"bullmq@npm:3.15.0":
+"bullmq@npm:^3.15.0":
   version: 3.15.0
   resolution: "bullmq@npm:3.15.0"
   dependencies:
@@ -3616,7 +3618,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"chalk@npm:2.4.2, chalk@npm:^2.0.0":
+"chalk@npm:^2.0.0, chalk@npm:^2.4.2":
   version: 2.4.2
   resolution: "chalk@npm:2.4.2"
   dependencies:
@@ -4004,7 +4006,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"cookies@npm:0.8.0":
+"cookies@npm:^0.8.0":
   version: 0.8.0
   resolution: "cookies@npm:0.8.0"
   dependencies:
@@ -4041,7 +4043,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"cron-parser@npm:4.8.1, cron-parser@npm:^4.6.0":
+"cron-parser@npm:^4.6.0, cron-parser@npm:^4.8.1":
   version: 4.8.1
   resolution: "cron-parser@npm:4.8.1"
   dependencies:
@@ -4584,7 +4586,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"eventsource@npm:2.0.2":
+"eventsource@npm:^2.0.2":
   version: 2.0.2
   resolution: "eventsource@npm:2.0.2"
   checksum: 10c0/0b8c70b35e45dd20f22ff64b001be9d530e33b92ca8bdbac9e004d0be00d957ab02ef33c917315f59bf2f20b178c56af85c52029bc8e6cc2d61c31d87d943573
@@ -4655,7 +4657,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"express@npm:4.18.2":
+"express@npm:^4.18.2":
   version: 4.18.2
   resolution: "express@npm:4.18.2"
   dependencies:
@@ -5308,7 +5310,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"http-errors@npm:2.0.0":
+"http-errors@npm:2.0.0, http-errors@npm:^2.0.0":
   version: 2.0.0
   resolution: "http-errors@npm:2.0.0"
   dependencies:
@@ -5343,7 +5345,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"http-status-codes@npm:2.2.0":
+"http-status-codes@npm:^2.2.0":
   version: 2.2.0
   resolution: "http-status-codes@npm:2.2.0"
   checksum: 10c0/774b45a13af9920c915f91878c74056886fee0e4342771c0db68015475e990552b968db999a6f5bbb87db8acddd65f1f28a13a3bb45f9998e9b11c47e119b5b4
@@ -8533,7 +8535,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"socket.io@npm:4.6.2":
+"socket.io@npm:^4.6.2":
   version: 4.6.2
   resolution: "socket.io@npm:4.6.2"
   dependencies:
@@ -9258,7 +9260,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"url-join@npm:4.0.1":
+"url-join@npm:^4.0.1":
   version: 4.0.1
   resolution: "url-join@npm:4.0.1"
   checksum: 10c0/ac65e2c7c562d7b49b68edddcf55385d3e922bc1dd5d90419ea40b53b6de1607d1e45ceb71efb9d60da02c681d13c6cb3a1aa8b13fc0c989dfc219df97ee992d
@@ -9289,7 +9291,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"uuid@npm:11.1.1":
+"uuid@npm:^11.1.1":
   version: 11.1.1
   resolution: "uuid@npm:11.1.1"
   bin:

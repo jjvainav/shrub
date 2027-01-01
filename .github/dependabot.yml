@@ -7,21 +7,16 @@ updates:
     # Turns off version updates only. Security updates still come.
     open-pull-requests-limit: 0
     groups:
-      build-and-test-tools:
+      security-fixes:
         applies-to: security-updates
         patterns: ["*"]
-        # Every package from outside shrub in the dependencies of a package.json under packages/.
-        # Each gets a pull request of its own, because that file is published with its exact version,
-        # so updating it needs a release.
+        # What an app installs itself, in the peerDependencies of a package.json under packages/.
+        # Each gets a pull request of its own, because Dependabot can offer a major version that shrub
+        # doesn't support yet, and in a group that holds up the other fixes.
         exclude-patterns:
-          - "@sprig/*"
-          - "@types/cookies"
-          - bullmq
-          - chalk
-          - cookies
-          - cron-parser
-          - express
-          - http-errors
-          - socket.io
-          - url-join
+          - typebox
+          - vue
+          - vue-i18n
+          - vue-router
           - yup
+          - zod

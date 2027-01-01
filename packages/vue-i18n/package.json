@@ -34,7 +34,7 @@
     "dependencies": {
         "@shrub/core": "0.5.93",
         "@shrub/vue": "0.5.93",
-        "@sprig/event-emitter": "0.2.23"
+        "@sprig/event-emitter": "^0.3.0"
     },
     "peerDependencies": {
         "vue": "^3.3.4",

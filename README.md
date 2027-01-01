@@ -218,26 +218,46 @@ yarn workspace @shrub/core test
 
 The [website](website) is built with the packages, and its README says how to run it.
 
-### Add or update a package from outside shrub
+### Add or update a package
 
-`yarn install` gives everyone the versions in `yarn.lock`, and stops with an error instead of changing that file. To update a package everywhere shrub uses it, name the version:
+Where a package goes, and how its version is written, depends on who needs it:
+
+| A package from outside shrub | Where it goes | Its version |
+| --- | --- | --- |
+| An app gets it with shrub, such as Express | `dependencies` | A range, such as `^4.18.2`, so the app can take a fix without a release of shrub |
+| shrub has to recognize what an app made with it, such as a Vue component or a Zod error | `peerDependencies`, and `devDependencies` too | A range with the major versions the tests cover, and an exact version to build and test with |
+| Only the build and the tests use it, such as Jest | `devDependencies` | An exact version |
+
+shrub's own packages name each other's exact version, because they are released together. The website names only exact versions, because no app installs it.
+
+`yarn constraints` names each `package.json` that doesn't follow this.
+
+`yarn install` gives everyone the versions in `yarn.lock`, and stops with an error instead of changing that file. To update a package everywhere shrub uses it, name the version as the table asks for:
 
 ```bash
-yarn up express@4.22.0
+yarn up 'express@^4.22.0'
 ```
+
+```bash
+yarn up typescript@5.9.3
+```
+
+That writes the same version everywhere. For a package in two rows of the table, such as `@sprig/event-emitter`, put the exact version back by hand where `yarn constraints` asks for it.
 
 To add a package to `@shrub/core`:
 
 ```bash
-yarn workspace @shrub/core add url-join@4.0.1
+yarn workspace @shrub/core add 'url-join@^4.0.1'
 ```
 
-Name the version, because without it you get the newest one, which can be a new major version. Yarn refuses a version that has been on npm for less than a day, unless it comes from `@sprig`. A harmful one is often found by then.
+Add `--dev` for a package that only the build and the tests use. For one whose objects shrub has to recognize, run it once with `--peer` and once with `--dev`.
+
+Name the version, because without it you get the newest one, which can be a new major version. For a range, you get the newest version in it. Yarn refuses a version that has been on npm for less than a day, unless it comes from `@sprig`. A harmful one is often found by then.
 
 For an urgent fix, skip that wait for the one command:
 
 ```bash
-yarn up --no-time-gate express@4.22.0
+yarn up --no-time-gate 'express@^4.22.0'
 ```
 
 After you add a package folder, or change a version in a `package.json` by hand, bring `yarn.lock` up to date:

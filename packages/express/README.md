@@ -5,7 +5,7 @@ Runs an [Express](https://expressjs.com) 4 app made of [shrub](https://github.co
 Use it when a server is growing into several parts that share services. If you are new to shrub, start with [the first app](https://github.com/jjvainav/shrub#get-started) and [the core guide](https://github.com/jjvainav/shrub/blob/master/packages/core/README.md).
 
 ```bash
-npm install @shrub/core @shrub/express express@4.18.2
+npm install @shrub/core @shrub/express express@4
 npm install --save-dev @types/express@4
 ```
 

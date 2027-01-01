@@ -1,7 +1,7 @@
-import { execFile } from "child_process";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
-import { join, resolve } from "path";
+import { join } from "path";
+import { execute, root } from "./setup";
 
 jest.setTimeout(120000);
 
@@ -13,7 +13,7 @@ describe("check of the oldest Node.js version", () => {
         write("lerna.json", { version: "1.0.0", npmClient: "yarn" });
         write("nx.json", { neverConnectToCloud: true, useDaemonProcess: false });
         write("package.json", { name: "test", private: true, workspaces: ["packages/*"] });
-        symlinkSync(resolve(__dirname, "../../node_modules"), join(directory, "node_modules"));
+        symlinkSync(join(root, "node_modules"), join(directory, "node_modules"));
     });
 
     afterEach(() => rmSync(directory, { recursive: true, force: true }));
@@ -29,12 +29,7 @@ describe("check of the oldest Node.js version", () => {
     }
 
     function check(settings: NodeJS.ProcessEnv = {}) {
-        const env = { ...process.env, ...settings };
-
-        return new Promise<{ succeeded: boolean, output: string }>(done => execFile("node", [resolve(__dirname, "../check-oldest-node.js")], { cwd: directory, env }, (error, stdout, stderr) => done({
-            succeeded: !error,
-            output: stdout + stderr
-        })));
+        return execute("node", [join(root, "scripts/check-oldest-node.js")], { cwd: directory, env: { ...process.env, ...settings } });
     }
 
     test("when each package can be installed and loaded", async () => {

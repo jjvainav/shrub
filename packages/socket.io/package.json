@@ -33,6 +33,6 @@
     "dependencies": {
         "@shrub/core": "0.5.93",
         "@shrub/http": "0.5.93",
-        "socket.io": "4.6.2"
+        "socket.io": "^4.6.2"
     }
 }
