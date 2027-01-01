@@ -33,6 +33,17 @@ describe("token authentication", () => {
         expect((<ITestResponse>response.body).scheme).toBe("bearer-token");
     });
 
+    test("authorize user from bearer token when the scheme is in lower case", async () => {
+        const app = await createTestApp([tokenAuthentication({ verifyToken: (token, success) => success({ token }) })], {});
+
+        const response = await request(app)
+            .get("/test")
+            .set("Authorization", "bearer my_token");
+
+        expect(response.status).toBe(200);
+        expect((<ITestResponse>response.body).claims).toEqual({ token: "my_token" });
+    });
+
     test("authorize user from token in query string", async () => {
         const token = "my_token";
         const claims = { scope: ["read"] };

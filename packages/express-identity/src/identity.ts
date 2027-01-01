@@ -33,7 +33,10 @@ export interface IIdentity {
     deny(req: Request, res: Response, next: NextFunction): void;    
     /** Invoke to create a new session for an authenticated user with the provided claims. */
     login(claims: any): void;
-    /** Invoke to log out and destroy the current session. The rest of the request has no authenticated user. */
+    /** 
+     * Invoke to log out and destroy the current session, also for a user who logged in during the request. 
+     * The rest of the request has no authenticated user. If an onLogout throws, this throws too and can be invoked again.
+     */
     logout(): void;
 }
 
@@ -155,6 +158,7 @@ function createIdentity(context: IRequestContext, options: IIdentityOptions): II
             }
         }, 
         login: function(claims: any) {
+            // logout needs these, because a user who logs in only shows up in the claims of the next request
             claimsForLogout = claimsForLogout || claims;
 
             // note: When a user is logged in do not set the claims, the authentication handlers

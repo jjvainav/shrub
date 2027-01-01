@@ -161,10 +161,11 @@ describe("identity", () => {
 
         test("lets a bearer token authenticate the next request", async () => {
             const app = await createTestApp([tokenAuthentication({ verifyToken: (token, success) => success({ id: "1" }) })]);
-            await request(app).post("/logout/test").set("Authorization", "Bearer my_token");
+            const logout = await request(app).post("/logout/test").set("Authorization", "Bearer my_token");
 
             const response = await request(app).get("/test").set("Authorization", "Bearer my_token");
 
+            expect((<ITestResponse>logout.body).isAuthenticated).toBe(false);
             expect((<ITestResponse>response.body).isAuthenticated).toBe(true);
         });
 
