@@ -71,7 +71,10 @@ Add `public/index.html`:
 Bundle and serve it with [esbuild](https://esbuild.github.io), which answers every route with the page:
 
 ```bash
-npx esbuild src/main.ts --bundle --outfile=public/main.js --servedir=public --serve-fallback=public/index.html
+npx esbuild src/main.ts --bundle --outfile=public/main.js --servedir=public --serve-fallback=public/index.html \
+  --define:__VUE_OPTIONS_API__=true \
+  --define:__VUE_PROD_DEVTOOLS__=false \
+  --define:__VUE_PROD_HYDRATION_MISMATCH_DETAILS__=false
 ```
 
 Open http://localhost:8000 and follow the links.

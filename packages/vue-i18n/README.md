@@ -64,7 +64,10 @@ Add `public/index.html`:
 Bundle and serve it with [esbuild](https://esbuild.github.io):
 
 ```bash
-npx esbuild src/main.ts --bundle --outfile=public/main.js --servedir=public
+npx esbuild src/main.ts --bundle --outfile=public/main.js --servedir=public \
+  --define:__VUE_OPTIONS_API__=true \
+  --define:__VUE_PROD_DEVTOOLS__=false \
+  --define:__VUE_PROD_HYDRATION_MISMATCH_DETAILS__=false
 ```
 
 Open http://localhost:8000 and switch between the languages.
@@ -99,7 +102,10 @@ config.get(IVueI18nConfiguration).register(({ locale }) => import(`./locales/${l
 To have the browser download each file only then, build with code splitting:
 
 ```bash
-npx esbuild src/main.ts --bundle --splitting --format=esm --outdir=public --servedir=public
+npx esbuild src/main.ts --bundle --splitting --format=esm --outdir=public --servedir=public \
+  --define:__VUE_OPTIONS_API__=true \
+  --define:__VUE_PROD_DEVTOOLS__=false \
+  --define:__VUE_PROD_HYDRATION_MISMATCH_DETAILS__=false
 ```
 
 The page then loads the script as a module, with `<script type="module" src="/main.js"></script>`.

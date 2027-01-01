@@ -213,7 +213,10 @@ Build and start it:
 
 ```bash
 npx tsc
-npx esbuild src/client.ts --bundle --outfile=public/client.js
+npx esbuild src/client.ts --bundle --outfile=public/client.js \
+  --define:__VUE_OPTIONS_API__=true \
+  --define:__VUE_PROD_DEVTOOLS__=false \
+  --define:__VUE_PROD_HYDRATION_MISMATCH_DETAILS__=false
 node dist/server.js
 ```
 
