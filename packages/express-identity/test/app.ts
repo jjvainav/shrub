@@ -32,6 +32,9 @@ export const session = new class implements ISession {
     }
 };
 
+/** The errors that reached the error handler of the current test app. */
+export const errors: unknown[] = [];
+
 const sessionModule: IModule = {
     name: "session-test",
     dependencies: [ExpressSessionModule],
@@ -58,6 +61,8 @@ export function createTestApp(authenticationHandlers: IAuthenticationHandler[], 
             ExpressIdentityModule
         ],
         configure: ({ config }) => {
+            errors.length = 0;
+
             const router = express.Router();
             const requestHandlers: express.RequestHandler[] = [];
 
@@ -106,6 +111,12 @@ export function createTestApp(authenticationHandlers: IAuthenticationHandler[], 
 
             config.get(IExpressConfiguration).use(router);
             config.get(IExpressConfiguration).use((err: Error, req: express.Request, res: express.Response, next: express.NextFunction) => {
+                errors.push(err);
+
+                if (res.headersSent) {
+                    return next(err);
+                }
+
                 if (!isHttpError(err)) {
                     res.status(500).json({
                         error: err.name,

@@ -1,7 +1,8 @@
 import { IRequestContext } from "@shrub/express";
 import { NextFunction, Request, Response } from "express";
 import createError from "http-errors";
-import { AuthenticationVerifyResult, IAuthenticationHandler, IAuthenticationObserver, IChallengeParameters } from "./authentication";
+import { AuthenticationVerifyResult, IAuthenticationHandler, IAuthenticationObserver, IChallengeParameters, IChallengeResult, IDenyResult } from "./authentication";
+import { toError } from "./utils";
 
 declare module "@shrub/express/dist/request-context" {
     interface IRequestContext {
@@ -96,9 +97,18 @@ function createIdentity(context: IRequestContext, options: IIdentityOptions): II
         },
         authenticate(): Promise<IAuthenticateResult> {
             if (options.authenticationHandlers.length) {
-                return new Promise<IAuthenticateResult>(resolve => {
+                return new Promise<IAuthenticateResult>((resolve, reject) => {
                     // index for the current authentication handler
                     let index = 0;
+                    const authenticateWithCurrentHandler = async () => {
+                        const handler = options.authenticationHandlers[index];
+                        try {
+                            await handler.authenticate(context, verifyResult);
+                        }
+                        catch (err) {
+                            reject(toHandlerError(err, handler, "authenticate"));
+                        }
+                    };
                     const verifyResult: AuthenticationVerifyResult = {
                         success: c => {
                             if (result) { throw new Error("Authentication processing is already done."); }
@@ -119,7 +129,7 @@ function createIdentity(context: IRequestContext, options: IIdentityOptions): II
                         },
                         error: error => {
                             if (result) { throw new Error("Authentication processing is already done."); }
-                            result = { error };
+                            result = { error: toHandlerError(error, options.authenticationHandlers[index], "authenticate") };
                             resolve(result);
                         },
                         skip: () => {
@@ -127,7 +137,7 @@ function createIdentity(context: IRequestContext, options: IIdentityOptions): II
             
                             index++;
                             if (options.authenticationHandlers.length > index) {
-                                options.authenticationHandlers[index].authenticate(context, verifyResult);
+                                authenticateWithCurrentHandler();
                             }
                             else {
                                 result = { isAuthenticated: false };
@@ -139,7 +149,7 @@ function createIdentity(context: IRequestContext, options: IIdentityOptions): II
                     // this will initiate the first authentication handler; each handler is expected
                     // to invoke one of the result functions and if the handler wants to ignore or pass
                     // the request to the next handler it should invoke 'skip'
-                    options.authenticationHandlers[index].authenticate(context, verifyResult);
+                    authenticateWithCurrentHandler();
                 });
             }
             
@@ -211,34 +221,52 @@ function on<TFunction extends Function>(
     }
 }
 
-function challenge(handler: IAuthenticationHandler, parameters: IChallengeParameters | undefined, message: string | undefined, req: Request, res: Response, next: NextFunction): void {
-    // note: need to be careful to ONLY invoke next with an error since this function is exposed to handlers down the chain
-    if (handler.challenge) {
-        handler.challenge(req, {
-            redirect: url => res.redirect(url),
-            send: err => next(err),
-            error: err => next(err)
-        },
-        parameters,
-        message);
+async function challenge(handler: IAuthenticationHandler, parameters: IChallengeParameters | undefined, message: string | undefined, req: Request, res: Response, next: NextFunction): Promise<void> {
+    if (!handler.challenge) {
+        return next(createError(401));
     }
-    else {
-        next(createError(401));
+
+    const result = createHandlerResult(handler, "challenge", res, next);
+    try {
+        await handler.challenge(req, result, parameters, message);
+    }
+    catch (err: any) {
+        result.error(err);
     }
 }
 
-function deny(handler: IAuthenticationHandler, req: Request, res: Response, next: NextFunction): void {
-    // note: need to be careful to ONLY invoke next with an error since this function is exposed to handlers down the chain
-    if (handler.deny) {
-        handler.deny!(req, {
-            redirect: url => res.redirect(url),
-            send: err => next(err),
-            error: err => next(err)
-        });
+async function deny(handler: IAuthenticationHandler, req: Request, res: Response, next: NextFunction): Promise<void> {
+    if (!handler.deny) {
+        return next(createError(403));
     }
-    else {
-        next(createError(403));
+
+    const result = createHandlerResult(handler, "deny", res, next);
+    try {
+        await handler.deny(req, result);
     }
+    catch (err: any) {
+        result.error(err);
+    }
+}
+
+/** 
+ * Creates the result for a handler to challenge or deny a request with. Next is only ever invoked with an error, since handlers 
+ * down the chain can challenge and deny too, and only with the first one, since a handler can send an error and then throw. 
+ */
+function createHandlerResult(handler: IAuthenticationHandler, functionName: "challenge" | "deny", res: Response, next: NextFunction): IChallengeResult & IDenyResult {
+    let hasPassedError = false;
+    const passError = (err: Error) => {
+        if (!hasPassedError) {
+            hasPassedError = true;
+            next(toHandlerError(err, handler, functionName));
+        }
+    };
+
+    return { redirect: url => res.redirect(url), send: passError, error: passError };
+}
+
+function toHandlerError(value: unknown, handler: IAuthenticationHandler, functionName: "authenticate" | "challenge" | "deny"): Error {
+    return toError(value, `The ${functionName} function of the '${handler.scheme}' authentication handler`);
 }
 
 function getHandler(handlers: IAuthenticationHandler[], scheme: string): IAuthenticationHandler | undefined {

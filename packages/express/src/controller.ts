@@ -1,5 +1,5 @@
 import { IInstantiationService } from "@shrub/core";
-import { RequestHandler, Router } from "express";
+import { NextFunction, Request, RequestHandler, Response, Router } from "express";
 import { PathParams } from "express-serve-static-core";
 
 export type Constructor<T> = { new(...args: any[]): T };
@@ -90,21 +90,31 @@ export function createRouteDecorator(register: (router: Router, handler: Request
 }
 
 function getControllerActionRouteHandler(proto: any, propertyKey: string): RequestHandler { 
-    return (req, res, next) => {
+    return async (req, res, next) => {
         const controller = (<any>req)[controllerKey];
         if (!controller) {
             return next(new Error(`Controller '${proto.constructor.name}' not found for request '${req.path}'.`));
         }
 
-        const handler: RequestHandler = controller[propertyKey];
+        const handler: (req: Request, res: Response, next: NextFunction) => void | Promise<void> = controller[propertyKey];
         if (!handler) {
             return next(new Error(`Request handler method '${propertyKey}' not found on controller '${proto.constructor.name}'.`));
         }
 
-        // a request handler may return a promise or not; if the request handler is async capture unhandled errors and pass them to next
-        // this can easly be done by wrapping the result in a Promise.resolve() and handling catch 
-        Promise.resolve(handler.call(controller, req, res, next)).catch(err => next(err));
+        try {
+            await handler.call(controller, req, res, next);
+        }
+        catch (err) {
+            next(toError(err, `The '${propertyKey}' method of controller '${proto.constructor.name}'`));
+        }
     };
+}
+
+/** Gets the error to pass to next; anything but an object is wrapped because Express gives some values, such as "route", a meaning of their own. */
+function toError(value: unknown, whatFailed: string): Error {
+    return typeof value === "object" && value
+        ? <Error>value
+        : new Error(`${whatFailed} failed with a value that is not an error: ${String(value)}`, { cause: value });
 }
 
 function registerRoute(path: PathParams, handlers: RequestHandler[], cb: (router: Router) => IRouterMatcher): (router: Router, handler: RequestHandler) => void {

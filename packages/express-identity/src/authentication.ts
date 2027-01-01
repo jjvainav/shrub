@@ -43,22 +43,26 @@ export interface IAuthenticationObserver {
     readonly onLogout?: (context: IRequestContext, claims: any) => void;
 }
 
-/** Handles authenticating a request. */
+/** 
+ * Handles authenticating a request. 
+ * If authenticate, challenge or deny throws or rejects before it answers, the error is passed to the app's error handler.
+ * An error from authenticate after it has answered is dropped, because the request has already moved on.
+ */
 export interface IAuthenticationHandler extends IAuthenticationObserver {
     /** The default scheme name for the authentication handler. */
     readonly scheme: string;
     /** Authenticates the current request. */
-    readonly authenticate: (context: IRequestContext, result: AuthenticationVerifyResult) => void;
+    readonly authenticate: (context: IRequestContext, result: AuthenticationVerifyResult) => void | Promise<void>;
     /** 
      * Challenges the current authentication scheme. 
      * This is typically invoked when a request requires a user to be authenticated using this scheme.
      * If not defined, the default is to send a 401 status.
      */
-    readonly challenge?: (req: Request, result: IChallengeResult, parameters?: IChallengeParameters, message?: string) => void;
+    readonly challenge?: (req: Request, result: IChallengeResult, parameters?: IChallengeParameters, message?: string) => void | Promise<void>;
     /** 
      * Denies access for the current user. 
      * This is invoked when a user has been authenticated using this scheme but failed authorization.
      * If not defined, the default is to send a 403 status.
      */
-    readonly deny?: (req: Request, result: IDenyResult) => void;
+    readonly deny?: (req: Request, result: IDenyResult) => void | Promise<void>;
 }

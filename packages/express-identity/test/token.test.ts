@@ -1,7 +1,7 @@
 import request from "supertest";
 import { IAuthorizationOptions } from "../src/authorization";
 import { ITokenOptions, tokenAuthentication } from "../src/token";
-import { createTestApp, ITestResponse } from "./app";
+import { createTestApp, errors, ITestResponse } from "./app";
 
 describe("token authentication", () => {
     test("authorize user from bearer token", async () => {
@@ -104,5 +104,17 @@ describe("token authentication", () => {
             .set("Authorization", "Bearer " + token);
 
         expect(response.status).toBe(400);
+    });
+
+    test("error from an async verifyToken reaches the app's error handler", async () => {
+        const error = new Error("Keys unavailable.");
+        const app = await createTestApp([tokenAuthentication({ verifyToken: async () => { throw error; } })]);
+
+        const response = await request(app)
+            .get("/test")
+            .set("Authorization", "Bearer my_token");
+
+        expect(response.status).toBe(500);
+        expect(errors).toEqual([error]);
     });
 });

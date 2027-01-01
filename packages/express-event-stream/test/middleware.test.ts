@@ -1,20 +1,21 @@
 import { controller, ExpressFactory, ExpressModule, IExpressApplication, IExpressConfiguration, Route } from "@shrub/express";
 import { ILogEntry, ILoggingConfiguration, LogLevel } from "@shrub/logging";
 import { IMessageService } from "@shrub/messaging";
-import { NextFunction, Request, RequestHandler, Response } from "express";
+import { NextFunction, Request, Response } from "express";
 import { EventStream, EventStreamChannel, ExpressEventStreamModule, IEventStream, IEventStreamChannel, IExpressEventStreamConfiguration } from "../src";
 import { largeText, listen, requestUnread } from "./connection";
 import { createRequest, settle, timeToCatchUp, useFakeTimeouts } from "./request";
 import { subscribe } from "./subscribe";
 
 type RouteDecorator = ReturnType<typeof EventStreamChannel>;
+type Handler = (req: Request, res: Response, next: NextFunction) => void | Promise<void>;
 
-function createApp(decorator: RouteDecorator, handler: RequestHandler = (req, res, next) => next(), logs: ILogEntry[] = []): Promise<IExpressApplication> {
+function createApp(decorator: RouteDecorator, handler: Handler = (req, res, next) => next(), logs: ILogEntry[] = []): Promise<IExpressApplication> {
     @Route("/")
     class TestController {
         @decorator
-        bind(req: Request, res: Response, next: NextFunction): void {
-            handler(req, res, next);
+        async bind(req: Request, res: Response, next: NextFunction): Promise<void> {
+            await handler(req, res, next);
         }
     }
 
@@ -164,6 +165,21 @@ describe.each<[string, RouteDecorator]>([
         app(req, res);
 
         await expect(passedOn).resolves.toBe(error);
+        expect(onOpen).not.toHaveBeenCalled();
+    });
+
+    test("passes an error to the app's error handler when the handler rejects with undefined", async () => {
+        const onOpen = jest.fn();
+        const app = await createApp(decorator, (req, res, next) => {
+            getStream(req).onOpen(onOpen);
+            return Promise.reject();
+        });
+        app.use((err: Error, req: Request, res: Response, next: NextFunction) => res.status(500).json({ isError: err instanceof Error }));
+
+        const response = await subscribe(app, "orders");
+
+        expect(response.status).toBe(500);
+        expect(response.body.isError).toBe(true);
         expect(onOpen).not.toHaveBeenCalled();
     });
 });
