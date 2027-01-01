@@ -27,10 +27,9 @@
         "access": "public"
     },
     "scripts": {
-        "build": "tsc -b .",
-        "build:esm": "tsc -p tsconfig.esm.json",
-        "clean": "rimraf ./dist && rimraf tsconfig.tsbuildinfo",
-        "test": "jest"
+        "build": "run -T tsc -b .",
+        "build:esm": "run -T tsc -p tsconfig.esm.json",
+        "test": "run -T jest"
     },
     "dependencies": {
         "@shrub/core": "0.5.93",

@@ -14,7 +14,7 @@ node_modules
 *.tsbuildinfo
 
 # yarn
-yarn-error.log
+/.yarn/install-state.gz
 
 # nx
 .nx

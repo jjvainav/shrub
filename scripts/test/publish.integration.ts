@@ -3,7 +3,8 @@ import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSyn
 import { createServer, Server } from "http";
 import { AddressInfo } from "net";
 import { tmpdir } from "os";
-import { join, resolve } from "path";
+import { join } from "path";
+import { addYarnOfShrub, root } from "./setup";
 
 const token = "test-token";
 const success = { succeeded: true, output: expect.any(String) };
@@ -103,18 +104,21 @@ describe("publish", () => {
         git("config", "tag.gpgsign", "false");
         git("remote", "add", "origin", path("remote.git"));
 
-        copyFileSync(resolve(__dirname, "../../.gitignore"), path("repository/.gitignore"));
+        copyFileSync(join(root, ".gitignore"), path("repository/.gitignore"));
+        addYarnOfShrub(path("repository"));
+        symlinkSync(join(root, "node_modules"), path("repository/node_modules"));
         write("LICENSE", "MIT");
         write("lerna.json", { version: "1.0.0", npmClient: "yarn" });
         write("nx.json", { neverConnectToCloud: true, useDaemonProcess: false });
-        write("package.json", { name: "test", private: true, workspaces: ["packages/*"], scripts: {
-            build: "for package in packages/*; do mkdir -p $package/dist && touch $package/dist/index.js; done",
-            "build:esm": "for package in packages/*; do mkdir -p $package/dist/esm && touch $package/dist/esm/index.js; done",
-            clean: "rm -rf packages/*/dist"
+        write("package.json", { name: "test", private: true, engines: { node: "*" }, workspaces: ["packages/*"], scripts: {
+            // Yarn runs scripts in a shell of its own, which has no "for" and stops at a "*" that matches nothing
+            build: "sh -c 'for package in packages/*; do mkdir -p $package/dist && touch $package/dist/index.js; done'",
+            "build:esm": "sh -c 'for package in packages/*; do mkdir -p $package/dist/esm && touch $package/dist/esm/index.js; done'",
+            clean: "sh -c 'rm -rf packages/*/dist'"
         } });
-        symlinkSync(resolve(__dirname, "../../node_modules"), path("repository/node_modules"));
         writePackage("app", "1.0.0", { "@test/library": "1.0.0" });
         writePackage("library", "1.0.0");
+        updateLockfile();
         commit("first version");
         git("tag", "--annotate", "v1.0.0", "--message", "v1.0.0");
         git("push", "--quiet", "--follow-tags", "--set-upstream", "origin", "master");
@@ -142,6 +146,11 @@ describe("publish", () => {
     function writePackage(name: string, version: string, dependencies = {}) {
         mkdirSync(path(`repository/packages/${name}`), { recursive: true });
         write(`packages/${name}/package.json`, { name: `@test/${name}`, version, dependencies, files: ["dist"], publishConfig: { access: "public" } });
+    }
+
+    function updateLockfile() {
+        // Installing would change shrub's own node_modules, which this folder links to
+        execFileSync("yarn", ["install", "--mode=update-lockfile"], { cwd: path("repository"), stdio: "pipe" });
     }
 
     function git(...args: string[]) {
@@ -174,7 +183,7 @@ describe("publish", () => {
     }
 
     function publish() {
-        return execute("node", [resolve(__dirname, "../publish.js"), registry.url, "patch", "--yes"], path("repository"));
+        return execute("node", [join(root, "scripts/publish.js"), registry.url, "patch", "--yes"], path("repository"));
     }
 
     function getRemoteTags() {
@@ -184,6 +193,11 @@ describe("publish", () => {
     function expectPushed() {
         expect(getRemoteTags()).toEqual(["v1.0.0", "v1.0.1"]);
         expect(git("ls-remote", "origin", "refs/heads/master")).toContain(git("rev-parse", "v1.0.1^{commit}"));
+    }
+
+    function expectLockfileUpToDate() {
+        updateLockfile();
+        expect(git("status", "--porcelain", "yarn.lock")).toBe("");
     }
 
     function addFailingHook(name: string, script = "exit 1") {
@@ -203,6 +217,7 @@ describe("publish", () => {
         expect(registry.getFiles("@test/app").sort()).toEqual(["package/LICENSE", "package/dist/esm/index.js", "package/dist/index.js", "package/package.json"]);
         expect(registry.getCommit("@test/app", "1.0.1")).toBe(git("rev-parse", "HEAD"));
         expectPushed();
+        expectLockfileUpToDate();
         expect(git("status", "--porcelain")).toBe("");
     });
 
@@ -315,6 +330,7 @@ describe("publish", () => {
 
     test("a package added since the last version", async () => {
         writePackage("added", "1.0.0");
+        updateLockfile();
         commit("add a package");
 
         const result = await publish();

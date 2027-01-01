@@ -180,7 +180,7 @@ Open http://localhost:3000/greetings/Ada, and it answers `{"message":"Hello, Ada
 
 ## Build and test the repository
 
-You need a current release of Node.js 22, 24 or 26, [Yarn 1](https://classic.yarnpkg.com), and Redis on `localhost:6379` for the `queue-bullmq` tests.
+You need a current release of Node.js 22, 24 or 26, and Redis on `localhost:6379` for the `queue-bullmq` tests. You also need Yarn, from `npm install --global yarn`. In this repository, it runs the Yarn 4 that shrub comes with.
 
 ```bash
 yarn install
@@ -217,6 +217,34 @@ yarn workspace @shrub/core test
 ```
 
 The [website](website) is built with the packages, and its README says how to run it.
+
+### Add or update a package from outside shrub
+
+`yarn install` gives everyone the versions in `yarn.lock`, and stops with an error instead of changing that file. To update a package everywhere shrub uses it, name the version:
+
+```bash
+yarn up express@4.22.0
+```
+
+To add a package to `@shrub/core`:
+
+```bash
+yarn workspace @shrub/core add url-join@4.0.1
+```
+
+Name the version, because without it you get the newest one, which can be a new major version. Yarn refuses a version that has been on npm for less than a day, unless it comes from `@sprig`. A harmful one is often found by then.
+
+For an urgent fix, skip that wait for the one command:
+
+```bash
+yarn up --no-time-gate express@4.22.0
+```
+
+After you add a package folder, or change a version in a `package.json` by hand, bring `yarn.lock` up to date:
+
+```bash
+yarn install --no-immutable
+```
 
 ## License
 

@@ -8,18 +8,24 @@
         "type": "git",
         "url": "https://github.com/jjvainav/shrub.git"
     },
+    "engines": {
+        "node": "^22.22.2 || ^24.15.0 || ^26.0.0"
+    },
     "workspaces": {
-        "packages": ["packages/*", "website"]
+        "packages": [
+            "packages/*",
+            "website"
+        ]
     },
     "scripts": {
         "bootstrap": "yarn install",
-        "build": "./node_modules/.bin/lerna run build --stream",
-        "build:esm": "./node_modules/.bin/lerna run build:esm --stream",
+        "build": "lerna run build --stream",
+        "build:esm": "lerna run build:esm --stream",
         "check:oldest-node": "node ./scripts/check-oldest-node.js",
-        "clean": "./node_modules/.bin/lerna run clean --stream --parallel",
+        "clean": "rimraf --glob \"{packages/*,website}/{dist,tsconfig.tsbuildinfo}\"",
         "publish": "node ./scripts/publish.js https://registry.npmjs.org/",
         "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --silent",
-        "test:integration": "./node_modules/.bin/jest --config ./scripts/jest.config.js"
+        "test:integration": "jest --config ./scripts/jest.config.js"
     },
     "devDependencies": {
         "@types/jest": "29.5.2",
