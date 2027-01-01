@@ -68,6 +68,9 @@ const defaultRetry = 2000;
 export class EventStreamConsumerService implements IEventStreamConsumerService {
     private configs: IEventStreamConsumerConfiguration[] = [];
 
+    constructor(@ILogger private readonly logger: ILogger) {
+    }
+
     addConsumer(config: IEventStreamConsumerConfiguration): void {
         this.configs.push(config);
     }
@@ -96,12 +99,12 @@ export class EventStreamConsumerService implements IEventStreamConsumerService {
             url: typeof endpoint.url === "string" ? endpoint.url : endpoint.url(channelNamePattern),
             interceptors: config.interceptors,
             retry: config.retry
-        });
+        }, this.logger);
     }
 }
 
 class EventStreamChannelConsumer implements IMessageChannelConsumer {
-    constructor(private readonly options: IEventStreamChannelConsumerOptions) {
+    constructor(private readonly options: IEventStreamChannelConsumerOptions, private readonly logger: ILogger) {
     }
 
     subscribe(options: ISubscribeOptions): Promise<ISubscription> {
@@ -111,6 +114,7 @@ class EventStreamChannelConsumer implements IMessageChannelConsumer {
             this.options.channelNamePattern,
             options.handler, 
             this.options.retry || defaultRetry,
+            options.logger ?? this.logger,
             this.options.interceptors,
             options.logger);
 
@@ -130,6 +134,7 @@ class Subscription implements ISubscription {
         private readonly channelNamePattern: string,
         private readonly handler: MessageHandler, 
         private readonly retry: number,
+        private readonly handlerLogger: ILogger,
         private readonly interceptors?: IEventStreamInterceptors,
         private readonly logger?: ILogger) {
         this.connect();
@@ -231,7 +236,39 @@ class Subscription implements ISubscription {
 
         // the 'current' promise will block handling the next message until the previous handler returns
         let current = Promise.resolve();
-        this.stream.onMessage(event => current = current.then(() => this.handler(event.data.msg, event.data.ch)));
+        this.stream.onMessage(({ data }) => current = current
+            .then(() => this.handler(data.msg, data.ch))
+            .catch(error => this.logHandlerError(data, error)));
+    }
+
+    private logHandlerError({ ch, msg }: IMessageEnvelope, error: unknown): void {
+        let message = "Unknown handler error";
+        let stack: string | undefined;
+        try {
+            if (error instanceof Error) {
+                message = error.message;
+                stack = error.stack;
+            }
+            else {
+                message = String(error);
+            }
+        }
+        catch {
+            // Some thrown values cannot be converted to text. Still report the message id and channel.
+        }
+
+        try {
+            this.handlerLogger.logError({
+                name: "event-stream-handler-error",
+                channel: ch,
+                messageId: msg.id,
+                "error.message": message,
+                "error.stack": stack
+            });
+        }
+        catch {
+            // A failing log writer must not leave the next message chained to a rejected promise.
+        }
     }
 
     private isMessageEnvelope(data: any): data is IMessageEnvelope {
