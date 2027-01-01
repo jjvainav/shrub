@@ -220,10 +220,9 @@ class EventStreamImplementation implements IEventStream {
             });
             
             this.write(":go\n\n");
-            this._open.emit();
-
             this.pending.forEach(data => this.send(data));
             this.pending.splice(0);
+            this._open.emit();
         }
     }
 
