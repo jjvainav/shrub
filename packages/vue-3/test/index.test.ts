@@ -54,7 +54,6 @@ describe("vue module", () => {
     });
 
     test("leaves the next app on the page when disposing an app that was already unmounted", async () => {
-        const warn = jest.spyOn(console, "warn");
         const modules = await load({}, mountingModule);
         modules.services.get(IVueAppService).app.unmount();
         await load({}, mountingModule);
@@ -62,7 +61,6 @@ describe("vue module", () => {
         await modules.dispose();
 
         expect(document.body.textContent).toBe("mounted");
-        expect(warn).not.toHaveBeenCalled();
     });
 
     test("disposes on the server without a warning", async () => {

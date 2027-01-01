@@ -142,7 +142,7 @@ export class VueModule implements IModule {
     }
 
     dispose(): void {
-        // Vue still counts an unmounted app as mounted, and unmounting it again takes down an app mounted in its element since
+        // Vue lets an app be unmounted twice, and the second time removes whichever app is in the element by then
         if (this.instance && !this.instance.$.isUnmounted) {
             this.app!.unmount();
         }
