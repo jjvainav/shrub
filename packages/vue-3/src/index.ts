@@ -141,6 +141,13 @@ export class VueModule implements IModule {
         }
     }
 
+    dispose(): void {
+        // Vue still counts an unmounted app as mounted, and unmounting it again takes down an app mounted in its element since
+        if (this.instance && !this.instance.$.isUnmounted) {
+            this.app!.unmount();
+        }
+    }
+
     private getElementId(settings: IVueModuleSettings): string {
         if (settings.el) {
             // Vue expects the element id to be prefixed with a '#'
