@@ -3,7 +3,7 @@ import { ExpressModule, IExpressConfiguration } from "@shrub/express";
 import { NextFunction, Request, Response } from "express";
 import type { ZodError } from "zod";
 
-/** By name, because an app's error can come from another copy of Zod, such as the one that `import` gives it. */
+/** Goes by the name instead of instanceof, because the app's error can come from a copy of Zod that isn't the one this package finds. */
 function isZodError(err: Error): err is ZodError {
     return err.name === "ZodError";
 }

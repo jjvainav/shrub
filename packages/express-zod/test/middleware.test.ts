@@ -20,7 +20,7 @@ describe("express zod middleware", () => {
         expect(result.body.message).toMatch(missingFooMessage);
     });
 
-    test("with an error from another copy of zod, as an app that uses import has", async () => {
+    test("with request that throws an error from another copy of zod", async () => {
         let otherZod!: typeof zod;
         jest.isolateModules(() => otherZod = require("zod"));
         expect(otherZod.ZodError).not.toBe(zod.ZodError);
