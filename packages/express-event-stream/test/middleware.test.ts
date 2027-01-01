@@ -1,20 +1,21 @@
 import { controller, ExpressFactory, ExpressModule, IExpressApplication, IExpressConfiguration, Route } from "@shrub/express";
 import { ILogEntry, ILoggingConfiguration, LogLevel } from "@shrub/logging";
 import { IMessageService } from "@shrub/messaging";
-import { NextFunction, Request, RequestHandler, Response } from "express";
+import { NextFunction, Request, Response } from "express";
 import { EventStream, EventStreamChannel, ExpressEventStreamModule, IEventStream, IEventStreamChannel, IExpressEventStreamConfiguration } from "../src";
 import { largeText, listen, requestUnread } from "./connection";
 import { createRequest, settle, timeToCatchUp, useFakeTimeouts } from "./request";
 import { subscribe } from "./subscribe";
 
 type RouteDecorator = ReturnType<typeof EventStreamChannel>;
+type Handler = (req: Request, res: Response, next: NextFunction) => void | Promise<void>;
 
-function createApp(decorator: RouteDecorator, handler: RequestHandler = (req, res, next) => next(), logs: ILogEntry[] = []): Promise<IExpressApplication> {
+function createApp(decorator: RouteDecorator, handler: Handler = (req, res, next) => next(), logs: ILogEntry[] = []): Promise<IExpressApplication> {
     @Route("/")
     class TestController {
         @decorator
-        bind(req: Request, res: Response, next: NextFunction): void {
-            return handler(req, res, next);
+        async bind(req: Request, res: Response, next: NextFunction): Promise<void> {
+            await handler(req, res, next);
         }
     }
 

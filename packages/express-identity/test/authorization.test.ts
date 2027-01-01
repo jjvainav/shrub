@@ -101,7 +101,7 @@ describe("authorization", () => {
     });
 
     describe.each(["challenge", "deny"])("error from the %s function of an authentication handler", name => {
-        function createApp(answer: (req: Request, result: IChallengeResult | IDenyResult) => void) {
+        function createApp(answer: (req: Request, result: IChallengeResult | IDenyResult) => void | Promise<void>) {
             return createTestApp([{
                 scheme: "test",
                 authenticate: (context, result) => name === "deny" ? result.success({ id: "1" }) : result.skip(),
@@ -121,7 +121,7 @@ describe("authorization", () => {
             expect(errors[0]).toBe(error);
         });
 
-        test.each<[string, (req: Request, result: IChallengeResult | IDenyResult) => void]>([
+        test.each<[string, (req: Request, result: IChallengeResult | IDenyResult) => void | Promise<void>]>([
             ["sends undefined", (req, result) => result.send(<any>undefined)],
             ["reports undefined", (req, result) => result.error(<any>undefined)],
             ["throws undefined", () => { throw undefined; }],

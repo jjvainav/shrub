@@ -1,6 +1,8 @@
-import { NextFunction, Request, RequestHandler, Response, Router } from "express";
+import { NextFunction, Request, Response, Router } from "express";
 import request from "supertest";
 import { controller, ExpressFactory, Get, IExpressApplication, Post, Route } from "../src";
+
+type Handler = (req: Request, res: Response, next: NextFunction) => void | Promise<void>;
 
 describe("controller middleware", () => {
     test("with basic GET handler", async () => {
@@ -46,7 +48,7 @@ describe("controller middleware", () => {
         expect(response.body.error).toBe(true);
     });
 
-    test.each<[string, RequestHandler]>([
+    test.each<[string, Handler]>([
         ["throws undefined", () => { throw undefined; }],
         ["rejects with undefined", () => Promise.reject()],
         ["rejects with 'route'", () => Promise.reject("route")]
@@ -153,11 +155,11 @@ function customRequestHandler(req: Request, res: Response, next: NextFunction): 
     next();
 }
 
-async function createAppWithHandler(handler: RequestHandler): Promise<IExpressApplication> {
+async function createAppWithHandler(handler: Handler): Promise<IExpressApplication> {
     @Route("/")
     class TestController {
         @Get()
-        handle(req: Request, res: Response, next: NextFunction): void {
+        handle(req: Request, res: Response, next: NextFunction): void | Promise<void> {
             return handler(req, res, next);
         }
     }
