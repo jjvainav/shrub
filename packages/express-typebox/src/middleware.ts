@@ -9,13 +9,15 @@ declare module "@shrub/express/dist/request-context" {
     }
 }
 
+type SchemaContext = Record<PropertyKey, Schema.XSchema>;
+
 interface ITypeboxSchema {
     parse<const Schema extends Schema.XSchema>(schema: Schema, value: unknown): Type.Static<Schema>;
-    parse<const Schema extends Schema.XSchema>(context: Record<PropertyKey, Schema.XSchema>, schema: Schema, value: unknown): Type.Static<Schema>;
+    parse<const Schema extends Schema.XSchema, const Context extends SchemaContext = SchemaContext>(context: Context, schema: Schema, value: unknown): Type.Static<Schema, Context>;
     /** Sends a 400 response and returns undefined when the value doesn't match the schema. */
     tryParse<const Schema extends Schema.XSchema>(schema: Schema, value: unknown): Type.Static<Schema> | undefined;
     /** Sends a 400 response and returns undefined when the value doesn't match the schema. */
-    tryParse<const Schema extends Schema.XSchema>(context: Record<PropertyKey, Schema.XSchema>, schema: Schema, value: unknown): Type.Static<Schema> | undefined;
+    tryParse<const Schema extends Schema.XSchema, const Context extends SchemaContext = SchemaContext>(context: Context, schema: Schema, value: unknown): Type.Static<Schema, Context> | undefined;
 }
 
 function match<Result>(args: unknown[], match: Record<number, (...args: unknown[]) => unknown>): Result {
