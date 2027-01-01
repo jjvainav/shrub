@@ -19,6 +19,7 @@ export interface IAuthorizationOptions {
     /** 
      * An optional callback to verify and authorize the specified claims information. 
      * If omitted, the authorization middleware will only verify that a request is made by an authenticated user.
+     * If it throws or rejects, the request is not authorized and the error is passed to the app's error handler.
      */
     readonly verify?: AuthorizeCallback;
 }
@@ -49,27 +50,27 @@ export function authorization(verifyOrOptions?: AuthorizeCallback | IAuthorizati
         return undefined;
     };
 
-    return (req, res, next) => {
-        if (!req.context.identity) {
-            return next(new Error("Identity middleware not installed."));
-        }
+    return async (req, res, next) => {
+        try {
+            const identity = req.context.identity;
 
-        if (!req.context.identity.isAuthenticated) {
-            return req.context.identity.challenge(req, res, next, { parameters: getChallengeParameters(req) });
-        }
+            if (!identity) {
+                return next(new Error("Identity middleware not installed."));
+            }
 
-        if (verify) {
-            verify({ request: req, claims: req.context.identity.claims }).then(result => {
-                if (result) {
-                    next();
-                }
-                else {
-                    req.context.identity!.deny(req, res, next);
-                }
-            });
-        }
-        else {
+            if (!identity.isAuthenticated) {
+                return identity.challenge(req, res, next, { parameters: getChallengeParameters(req) });
+            }
+
+            if (verify && !await verify({ request: req, claims: identity.claims })) {
+                return identity.deny(req, res, next);
+            }
+
             next();
+        }
+        catch (err) {
+            // Express continues with the request when next gets certain values, such as undefined or "route"
+            next(typeof err === "object" && err ? err : new Error("The authorization check failed without an error.", { cause: err }));
         }
     };
 }
