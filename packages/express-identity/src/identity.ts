@@ -94,6 +94,7 @@ function createIdentity(context: IRequestContext, options: IIdentityOptions): II
     let result: IAuthenticateResult | undefined;
     let scheme: string | undefined;
     let claims: any;
+    // onLogout gets these, because claims has no user who logs in during the request, and is cleared even when an onLogout throws
     let claimsForLogout: any;
 
     const authenticateWithHandlers = async (): Promise<IAuthenticateResult> => {
@@ -113,13 +114,13 @@ function createIdentity(context: IRequestContext, options: IIdentityOptions): II
     };
 
     return {
-        get claims(): string | undefined {
+        get claims(): any {
             return claims;
         },
         get isAuthenticated(): boolean | undefined { 
             return result && result.isAuthenticated === true;
         },
-        get scheme(): any {
+        get scheme(): string | undefined {
             return scheme;
         },
         authenticate(): Promise<IAuthenticateResult> {
@@ -158,7 +159,6 @@ function createIdentity(context: IRequestContext, options: IIdentityOptions): II
             }
         }, 
         login: function(claims: any) {
-            // logout needs these, because a user who logs in only shows up in the claims of the next request
             claimsForLogout = claimsForLogout || claims;
 
             // note: When a user is logged in do not set the claims, the authentication handlers
