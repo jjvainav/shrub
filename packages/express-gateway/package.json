@@ -30,8 +30,7 @@
     },
     "scripts": {
         "build": "run -T tsc -b .",
-        "build:esm": "run -T tsc -p tsconfig.esm.json",
-        "clean": "run -T rimraf ./dist && run -T rimraf tsconfig.tsbuildinfo"
+        "build:esm": "run -T tsc -p tsconfig.esm.json"
     },
     "devDependencies": {
         "@types/express": "4.17.9"

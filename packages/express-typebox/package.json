@@ -31,7 +31,6 @@
     "scripts": {
         "build": "run -T tsc -b .",
         "build:esm": "run -T tsc -p tsconfig.esm.json",
-        "clean": "run -T rimraf ./dist && run -T rimraf tsconfig.tsbuildinfo",
         "test": "node --experimental-vm-modules ../../node_modules/jest/bin/jest.js"
     },
     "devDependencies": {

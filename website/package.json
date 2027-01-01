@@ -5,7 +5,6 @@
     "license": "MIT",
     "scripts": {
         "build": "run -T tsc -b . && vite build",
-        "clean": "run -T rimraf ./dist && run -T rimraf tsconfig.tsbuildinfo",
         "start": "run -T tsc -b . && vite"
     },
     "dependencies": {

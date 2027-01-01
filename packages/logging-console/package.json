@@ -25,7 +25,6 @@
     },
     "scripts": {
         "build": "run -T tsc -b .",
-        "clean": "run -T rimraf ./dist && run -T rimraf tsconfig.tsbuildinfo",
         "test": "run -T jest"
     },
     "dependencies": {

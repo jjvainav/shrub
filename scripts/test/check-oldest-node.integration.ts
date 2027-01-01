@@ -70,7 +70,9 @@ describe("check of the oldest Node.js version", () => {
         writePackage("newer", { node: ">=20" });
         writePackage("dependent", { node: ">=16", dependencies: { "@test/newer": "1.0.0" } });
 
-        const { succeeded, output } = await check({ npm_config_force: "true" });
+        write(".npmrc", "force=true");
+
+        const { succeeded, output } = await check({ npm_config_force: "true", HOME: directory });
 
         expect(output).toContain("::error::@test/dependent can't be installed on Node.js 16.0.0");
         expect(succeeded).toBe(false);

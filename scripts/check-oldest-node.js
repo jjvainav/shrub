@@ -100,7 +100,8 @@ async function installAndLoad({ name, manifest }, binDirectory, registry, direct
     const options = { cwd: project, env: { ...cleanEnvironment, PATH: binDirectory + delimiter + process.env.PATH } };
 
     try {
-        await runQuietly("npm", ["install", `${name}@${manifest.version}`, "--engine-strict", "--no-audit", "--no-fund", "--registry", registry, "--userconfig", join(directory, "npmrc"), "--cache", join(directory, "cache")], options);
+        // With npm, because Yarn 4 doesn't run on the oldest versions
+        await runQuietly("npm", ["install", `${name}@${manifest.version}`, "--engine-strict", "--no-audit", "--no-fund", "--registry", registry, "--userconfig", "/dev/null", "--cache", join(directory, "cache")], options);
     }
     catch (error) {
         return { summary: "can't be installed", output: error.stdout + error.stderr };

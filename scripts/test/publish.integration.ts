@@ -3,9 +3,9 @@ import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSyn
 import { createServer, Server } from "http";
 import { AddressInfo } from "net";
 import { tmpdir } from "os";
-import { join, resolve } from "path";
+import { join } from "path";
+import { addYarnOfShrub, root } from "./setup";
 
-const root = resolve(__dirname, "../..");
 const token = "test-token";
 const success = { succeeded: true, output: expect.any(String) };
 const failure = { succeeded: false, output: expect.any(String) };
@@ -105,14 +105,13 @@ describe("publish", () => {
         git("remote", "add", "origin", path("remote.git"));
 
         copyFileSync(join(root, ".gitignore"), path("repository/.gitignore"));
-        copyFileSync(join(root, ".yarnrc.yml"), path("repository/.yarnrc.yml"));
-        mkdirSync(path("repository/.yarn"));
-        symlinkSync(join(root, ".yarn/releases"), path("repository/.yarn/releases"));
+        addYarnOfShrub(path("repository"));
         symlinkSync(join(root, "node_modules"), path("repository/node_modules"));
         write("LICENSE", "MIT");
         write("lerna.json", { version: "1.0.0", npmClient: "yarn" });
         write("nx.json", { neverConnectToCloud: true, useDaemonProcess: false });
-        write("package.json", { name: "test", private: true, workspaces: ["packages/*"], scripts: {
+        // Yarn runs scripts in a shell of its own, which has no "for" and stops at a "*" that matches nothing
+        write("package.json", { name: "test", private: true, engines: { node: "*" }, workspaces: ["packages/*"], scripts: {
             build: "sh -c 'for package in packages/*; do mkdir -p $package/dist && touch $package/dist/index.js; done'",
             "build:esm": "sh -c 'for package in packages/*; do mkdir -p $package/dist/esm && touch $package/dist/esm/index.js; done'",
             clean: "sh -c 'rm -rf packages/*/dist'"
@@ -150,7 +149,7 @@ describe("publish", () => {
     }
 
     function updateLockfile() {
-        // Without the installation itself, which would change shrub's own node_modules
+        // Installing would change shrub's own node_modules, which this folder links to
         execFileSync("yarn", ["install", "--mode=update-lockfile"], { cwd: path("repository"), stdio: "pipe" });
     }
 
@@ -184,7 +183,7 @@ describe("publish", () => {
     }
 
     function publish() {
-        return execute("node", [resolve(__dirname, "../publish.js"), registry.url, "patch", "--yes"], path("repository"));
+        return execute("node", [join(root, "scripts/publish.js"), registry.url, "patch", "--yes"], path("repository"));
     }
 
     function getRemoteTags() {
