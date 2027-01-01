@@ -76,7 +76,8 @@ export interface IServiceRegistration {
     register<T, TInstance extends T>(service: IService<T>, ctor: Constructor<TInstance>, options?: IServiceRegistrationOptions): void;
     /** 
      * Registers a singleton instance that lives within the collection and is available to all child scopes. A constructor can be provided to create a new instance and return a reference to it.
-     * Note: if the instance implements IDisposable it will not be disposed automatically. 
+     * An instance that implements IDisposable is disposed with the scope where it is registered.
+     * Instances registered on the root collection are not disposed automatically.
      */
     registerInstance<T, TInstance extends T>(service: IService<T>, instanceOrConstructor: TInstance | Constructor<TInstance>, options?: IServiceRegistrationOptions): TInstance;
     /** Registers a service that gets created once per service collection scope. */
@@ -87,7 +88,11 @@ export interface IServiceRegistration {
     registerTransient<T, TInstance extends T>(service: IService<T>, ctorOrFactory: Constructor<TInstance> | IServiceFactory<TInstance>, options?: IServiceRegistrationOptions): void;
     /** Attempts to register a service using its required scope but only if a service has not already been registered. Note: a service class must define a required scope decorator. */
     tryRegister<T, TInstance extends T>(service: IService<T>, ctor: Constructor<TInstance>, options?: IServiceRegistrationOptions): boolean;
-    /** Attempts to register a singleton instance that lives within the collection and is available to all child scopes but only if a service has not already been registered. Note: if the instance implements IDisposable it will not be disposed automatically. */
+    /**
+     * Attempts to register a singleton instance that lives within the collection and is available to all child scopes but only if a service has not already been registered.
+     * An instance that implements IDisposable is disposed with the scope where it is registered.
+     * Instances registered on the root collection are not disposed automatically.
+     */
     tryRegisterInstance<T, TInstance extends T>(service: IService<T>, instance: TInstance, options?: IServiceRegistrationOptions): boolean;
     /** Attempts to register a service that gets created once per service collection scope but only if a service has not already been registered. */
     tryRegisterScoped<T, TInstance extends T>(service: IService<T>, ctorOrFactory: Constructor<TInstance> | IServiceFactory<TInstance>, options?: IServiceRegistrationOptions): boolean;
