@@ -1,7 +1,10 @@
 import { Request, RequestHandler } from "express";
 import { IChallengeParameters } from "./authentication";
 
-/** A callback to authorize the provide claims info. */
+/** 
+ * A callback to authorize the provided claims info.
+ * If it throws or rejects, the request is not authorized and the error is passed to the app's error handler.
+ */
 export type AuthorizeCallback = (context: IAuthorizeContext) => Promise<boolean>;
 
 /** Defines the context in which to authorize a request. */
@@ -19,7 +22,6 @@ export interface IAuthorizationOptions {
     /** 
      * An optional callback to verify and authorize the specified claims information. 
      * If omitted, the authorization middleware will only verify that a request is made by an authenticated user.
-     * If it throws or rejects, the request is not authorized and the error is passed to the app's error handler.
      */
     readonly verify?: AuthorizeCallback;
 }
@@ -70,7 +72,7 @@ export function authorization(verifyOrOptions?: AuthorizeCallback | IAuthorizati
         }
         catch (err) {
             // Express continues with the request when next gets certain values, such as undefined or "route"
-            next(typeof err === "object" && err ? err : new Error("The authorization check failed without an error.", { cause: err }));
+            next(typeof err === "object" && err ? err : new Error(`The authorization check failed with a value that is not an error: ${String(err)}`, { cause: err }));
         }
     };
 }

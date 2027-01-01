@@ -78,7 +78,7 @@ describe("authorization", () => {
         const response = await request(app).get("/test");
 
         expect(response.status).toBe(500);
-        expect(response.body.message).toBe("The authorization check failed without an error.");
+        expect(response.body.message).toBe(`The authorization check failed with a value that is not an error: ${reason}`);
     });
 
     test("error from denying a user reaches the app's error handler", async () => {
