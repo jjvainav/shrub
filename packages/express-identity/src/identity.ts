@@ -98,14 +98,14 @@ function createIdentity(context: IRequestContext, options: IIdentityOptions): II
     let authentication: Promise<IAuthenticateResult> | undefined;
     let result: IAuthenticateResult | undefined;
     let scheme: string | undefined;
-    let loggedInUser: any;
+    let userClaims: any;
 
     const authenticateWithHandlers = async (): Promise<IAuthenticateResult> => {
         for (const handler of handlers) {
             const answer = await authenticateWithHandler(handler, context);
             if (answer !== "skipped") {
                 scheme = answer.scheme;
-                loggedInUser = answer.claims;
+                userClaims = answer.claims;
                 result = answer.result;
                 return result;
             }
@@ -117,7 +117,7 @@ function createIdentity(context: IRequestContext, options: IIdentityOptions): II
 
     return {
         get claims(): any {
-            return this.isAuthenticated ? loggedInUser : undefined;
+            return this.isAuthenticated ? userClaims : undefined;
         },
         get isAuthenticated(): boolean | undefined { 
             return result && result.isAuthenticated === true;
@@ -161,14 +161,15 @@ function createIdentity(context: IRequestContext, options: IIdentityOptions): II
             }
         }, 
         login: function(claims: any) {
-            loggedInUser = loggedInUser || claims;
+            // the current request keeps its user, so these claims only count when it has none
+            userClaims = userClaims || claims;
             observers.forEach(observer => observer.onLogin && observer.onLogin(context, claims));
         },
         logout: function() {
-            if (loggedInUser) {
+            if (userClaims) {
                 try {
-                    observers.forEach(observer => observer.onLogout && observer.onLogout(context, loggedInUser));
-                    loggedInUser = undefined;
+                    observers.forEach(observer => observer.onLogout && observer.onLogout(context, userClaims));
+                    userClaims = undefined;
                 }
                 finally {
                     scheme = undefined;

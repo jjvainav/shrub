@@ -37,7 +37,7 @@ interface IAuthenticateHeaderOptions {
 
 /** Express middleware for parsing bearer tokens for a request. */
 export const tokenMiddleware = (options: ITokenOptions) => (req: Request, res: Response, next: NextFunction) => {
-    // a token can come from the header, a form or the address: https://tools.ietf.org/html/rfc6750#section-2
+    // a token can come from the header, a form or the query string: https://tools.ietf.org/html/rfc6750#section-2
     if (req.headers) {
         const key = options.key || "access_token";
         const match = req.headers.authorization && req.headers.authorization.match(/^Bearer\s(.*)$/i);

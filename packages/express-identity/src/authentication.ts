@@ -39,7 +39,7 @@ export interface IDenyResult {
 export interface IAuthenticationObserver {
     /** Gets invoked when a user has logged in. */
     readonly onLogin?: (context: IRequestContext, claims: any) => void;
-    /** Gets invoked when a user has logged out. */
+    /** Gets invoked when a user has logged out. The claims are those the request was authenticated with, or those of the login when it had none. */
     readonly onLogout?: (context: IRequestContext, claims: any) => void;
 }
 
