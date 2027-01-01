@@ -69,7 +69,16 @@ Open http://localhost:8000 and switch between the languages.
 
 ## Choose the language
 
-The app starts in the language that the `lang` attribute of the page's `html` element names, or in `en-US`. The `locale` setting under `vue-i18n` chooses it instead.
+The app starts in the language that the `lang` attribute of the page's `html` element names, or in `en-US`. The name has to match one that the messages are registered under, such as `en-US` rather than `en`.
+
+The `locale` setting under `vue-i18n` chooses the language instead:
+
+```typescript
+ModuleLoader.load({
+    modules: [GreetingModule],
+    settings: { "vue-i18n": { locale: "es" } }
+});
+```
 
 ## Load a language when it is needed
 

@@ -139,7 +139,7 @@ connect(req: Request, res: Response, next: NextFunction): void {
 }
 ```
 
-The consumer sends the token with its requests. Start both servers with the same `EVENTS_TOKEN`:
+The consumer sends the token with its requests:
 
 ```typescript
 config.get(IExpressEventStreamConfiguration).addConsumer({
@@ -148,6 +148,17 @@ config.get(IExpressEventStreamConfiguration).addConsumer({
         beforeRequest: request => request.withHeader("authorization", `Bearer ${process.env.EVENTS_TOKEN}`)
     }
 });
+```
+
+Build, then start each server in its own terminal, with the same `EVENTS_TOKEN`:
+
+```bash
+npx tsc
+EVENTS_TOKEN=a-long-secret node dist/producer.js
+```
+
+```bash
+EVENTS_TOKEN=a-long-secret node dist/consumer.js
 ```
 
 To limit which channels an endpoint gives out, name a pattern, such as `@EventStreamChannel("/events", "orders:*")`.
@@ -185,7 +196,7 @@ Add it in the `configure` of `ReceiptModule`:
 config.get(IExpressConfiguration).use(controller(OrderUpdatesController));
 ```
 
-Check who is asking here too, before calling `next`. To watch the stream, run this and place an order:
+Check who is asking here too, before calling `next`. `EventSource` can't send the header above, so use what a browser does send, such as a session cookie. To watch the stream, run this and place an order:
 
 ```bash
 curl -N http://localhost:3001/orders/updates

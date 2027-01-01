@@ -169,18 +169,29 @@ import { renderToString } from "vue/server-renderer";
 import { AppModule } from "./app";
 
 const server = express();
-server.use(express.static("public"));
+// index: false leaves "/" to the route below, whatever is in the folder
+server.use(express.static("public", { index: false }));
 
-server.get("/", async (req, res) => {
-    // each request gets its own app, so no state is shared between visitors
-    const modules = await ModuleLoader.load({
-        modules: [AppModule],
-        settings: { vue: { ssr: true, isServer: true } }
-    });
-    const html = await renderToString(modules.services.get(IVueAppService).app);
-    await modules.dispose();
+server.get("/", async (req, res, next) => {
+    try {
+        // each request gets its own app, so no state is shared between visitors
+        const modules = await ModuleLoader.load({
+            modules: [AppModule],
+            settings: { vue: { ssr: true, isServer: true } }
+        });
 
-    res.send(`<!DOCTYPE html><div id="app">${html}</div><script src="/client.js"></script>`);
+        try {
+            const html = await renderToString(modules.services.get(IVueAppService).app);
+            res.send(`<!DOCTYPE html><div id="app">${html}</div><script src="/client.js"></script>`);
+        }
+        finally {
+            await modules.dispose();
+        }
+    }
+    catch (error) {
+        // Express 4 doesn't catch what an async handler throws
+        next(error);
+    }
 });
 
 server.listen(3000, () => console.log("Listening on http://localhost:3000"));
