@@ -23,7 +23,5 @@ updates:
           - express
           - http-errors
           - socket.io
-          - typebox
           - url-join
           - yup
-          - zod

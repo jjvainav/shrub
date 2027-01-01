@@ -1,7 +1,12 @@
 import { IModule, IModuleConfigurator } from "@shrub/core";
 import { ExpressModule, IExpressConfiguration } from "@shrub/express";
 import { NextFunction, Request, Response } from "express";
-import * as zod from "zod";
+import type { ZodError } from "zod";
+
+/** By name, because an app's error can come from another copy of Zod, such as the one that `import` gives it. */
+function isZodError(err: Error): err is ZodError {
+    return err.name === "ZodError";
+}
 
 export class ExpressZodModule implements IModule {
     readonly name = "express-zod";
@@ -10,7 +15,7 @@ export class ExpressZodModule implements IModule {
     async configure({ config, next }: IModuleConfigurator): Promise<void> {
         await next();
         config.get(IExpressConfiguration).use((err: Error, req: Request, res: Response, next: NextFunction) => {
-            if (err instanceof zod.ZodError) {
+            if (isZodError(err)) {
                 res.status(400).json({ message: err.issues.map(issue => `${issue.path.join("/")} - ${issue.message}`).join("/n") });
             }
             else {
