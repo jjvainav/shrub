@@ -6,11 +6,13 @@ It builds on [@shrub/vue](https://github.com/jjvainav/shrub/tree/master/packages
 
 ```bash
 npm init -y
-npm install --save-exact @shrub/core @shrub/vue @shrub/vue-i18n vue@3 vue-i18n@9
+npm install --save-exact @shrub/core @shrub/vue @shrub/vue-i18n vue@3 vue-i18n@11
 npm install --save-dev esbuild
 ```
 
-Your app installs Vue and Vue I18n itself, as above, and shrub uses those copies. Vue 3 from 3.3.4 works, with Vue I18n 9 from 9.3.
+Your app installs Vue and Vue I18n itself, as above, and shrub uses those copies. Vue 3 from 3.3.4 works, with Vue I18n 11 from 11.4.22.
+
+In a TypeScript app, turn on `skipLibCheck` in your `tsconfig.json` until the app uses Vue 3.6. The types of Vue I18n 11 need it with earlier versions.
 
 ## Add messages from a module
 

@@ -1,20 +1,7 @@
-import { IRequestContext } from "@shrub/express";
 import createError from "http-errors";
 import request from "supertest";
 import { AuthenticationVerifyResult, IAuthenticationHandler, IChallengeResult } from "../src/authentication";
-import { identityMiddleware, IIdentity, IIdentityOptions } from "../src/identity";
-import { sessionAuthentication } from "../src/session";
-import { tokenAuthentication } from "../src/token";
 import { createTestApp, errors, ITestResponse } from "./app";
-
-type OnLogout = NonNullable<IAuthenticationHandler["onLogout"]>;
-
-/** Creates the context of a request that has been through the identity middleware. */
-async function createContext(options: IIdentityOptions): Promise<IRequestContext> {
-    const req: any = { context: {} };
-    await new Promise(resolve => identityMiddleware(options)(req, <any>{}, resolve));
-    return req.context;
-}
 
 describe("identity", () => {
     test("identity middleware with authenticated user", async () => {
@@ -116,105 +103,6 @@ describe("identity", () => {
         expect((<ITestResponse>response.body).scheme).toBeUndefined();
         expect((<ITestResponse>response.body).claims).toBeUndefined();
     });    
-
-    test("identity that is asked to authenticate again gives the same result", async () => {
-        const authenticate = jest.fn<void, Parameters<IAuthenticationHandler["authenticate"]>>((context, result) => result.success({ id: "1" }));
-        const { identity } = await createContext({ authenticationHandlers: [{ scheme: "test", authenticate }] });
-
-        const result = await identity!.authenticate();
-
-        expect(result).toEqual({ isAuthenticated: true });
-        expect(identity!.claims).toEqual({ id: "1" });
-        expect(authenticate).toHaveBeenCalledTimes(1);
-    });
-
-    test("login leaves the current request without a user", async () => {
-        const { identity } = await createContext({ authenticationHandlers: [{ scheme: "test", authenticate: (context, result) => result.skip() }] });
-
-        identity!.login({ id: "1" });
-
-        expect(identity!.isAuthenticated).toBe(false);
-        expect(identity!.claims).toBeUndefined();
-    });
-
-    describe.each<[string, IAuthenticationHandler]>([
-        ["a session", sessionAuthentication()],
-        ["a bearer token", tokenAuthentication({ verifyToken: (token, success) => success({ id: "1" }) })]
-    ])("logout of a user with %s", (_, handler) => {
-        test("leaves the rest of the request without a user", async () => {
-            const app = await createTestApp([handler]);
-            await request(app).post("/login?id=1");
-            const before = await request(app).get("/test").set("Authorization", "Bearer my_token");
-
-            const response = await request(app).post("/logout/test").set("Authorization", "Bearer my_token");
-
-            expect((<ITestResponse>before.body).isAuthenticated).toBe(true);
-            expect(response.body).toEqual({ isAuthenticated: false });
-        });
-
-        test("challenges the rest of the request", async () => {
-            const app = await createTestApp([handler], {});
-            await request(app).post("/login?id=1");
-            const before = await request(app).get("/test").set("Authorization", "Bearer my_token");
-
-            const response = await request(app).post("/logout/test").set("Authorization", "Bearer my_token");
-
-            expect(before.status).toBe(200);
-            expect(response.status).toBe(401);
-        });
-    });
-
-    describe("logout", () => {
-        const succeeds: IAuthenticationHandler = { scheme: "test", authenticate: (context, result) => result.success({ id: "1" }) };
-        const skips: IAuthenticationHandler = { scheme: "test", authenticate: (context, result) => result.skip() };
-
-        test("lets a bearer token authenticate the next request", async () => {
-            const app = await createTestApp([tokenAuthentication({ verifyToken: (token, success) => success({ id: "1" }) })]);
-            const logout = await request(app).post("/logout/test").set("Authorization", "Bearer my_token");
-
-            const response = await request(app).get("/test").set("Authorization", "Bearer my_token");
-
-            expect((<ITestResponse>logout.body).isAuthenticated).toBe(false);
-            expect((<ITestResponse>response.body).isAuthenticated).toBe(true);
-        });
-
-        test("gives authenticate a result without a user and does not ask the handlers again", async () => {
-            const authenticate = jest.fn<void, Parameters<IAuthenticationHandler["authenticate"]>>((context, result) => result.success({ id: "1" }));
-            const { identity } = await createContext({ authenticationHandlers: [{ scheme: "test", authenticate }] });
-
-            identity!.logout();
-
-            expect(await identity!.authenticate()).toEqual({ isAuthenticated: false });
-            expect(identity!.isAuthenticated).toBe(false);
-            expect(authenticate).toHaveBeenCalledTimes(1);
-        });
-
-        test.each<[string, IAuthenticationHandler, (identity: IIdentity) => void, any[]]>([
-            ["once for the user", succeeds, identity => { identity.logout(); identity.logout(); }, [{ id: "1" }]],
-            ["for a user who logged in during the request", skips, identity => { identity.login({ id: "2" }); identity.logout(); }, [{ id: "2" }]],
-            ["for a user who logged in after another logged out", succeeds, identity => { identity.logout(); identity.login({ id: "2" }); identity.logout(); }, [{ id: "1" }, { id: "2" }]],
-            ["for the user of the request when another logged in", succeeds, identity => { identity.login({ id: "2" }); identity.logout(); }, [{ id: "1" }]]
-        ])("invokes onLogout %s", async (_, handler, act, expected) => {
-            const onLogout = jest.fn<void, Parameters<OnLogout>>();
-            const context = await createContext({ authenticationHandlers: [handler], authenticationObservers: [{ onLogout }] });
-
-            act(context.identity!);
-
-            expect(onLogout.mock.calls).toEqual(expected.map(claims => [context, claims]));
-        });
-
-        test("leaves the rest of the request without a user when onLogout throws, and can be invoked again", async () => {
-            const error = new Error("Audit log unavailable.");
-            const onLogout = jest.fn<void, Parameters<OnLogout>>().mockImplementationOnce(() => { throw error; });
-            const context = await createContext({ authenticationHandlers: [succeeds], authenticationObservers: [{ onLogout }] });
-
-            expect(() => context.identity!.logout()).toThrow(error);
-            expect(context.identity!.isAuthenticated).toBe(false);
-            context.identity!.logout();
-
-            expect(onLogout.mock.calls).toEqual([[context, { id: "1" }], [context, { id: "1" }]]);
-        });
-    });
 
     describe("first answer from an authentication handler", () => {
         const answerNow = (answer: (result: AuthenticationVerifyResult) => void | Promise<void>): IAuthenticationHandler => ({ scheme: "first", authenticate: (context, result) => answer(result) });

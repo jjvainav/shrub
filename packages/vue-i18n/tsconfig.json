@@ -2,7 +2,10 @@
     "extends": "../tsconfig.base.json",
     "compilerOptions": {
         "outDir": "dist",
-        "rootDir": "src"
+        "rootDir": "src",
+        // Vue I18n 11's types import GenericComponentInstance from vue, which Vue 3.5 and earlier don't have.
+        // This can go once shrub is built with Vue 3.6.
+        "skipLibCheck": true
     },
     "include": ["src"],
     "references": [
