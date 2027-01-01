@@ -26,9 +26,7 @@ updates:
           - typebox
           - url-join
           - vue
-          - vue-class-component
           - vue-i18n
           - vue-router
-          - vue-server-renderer
           - yup
           - zod
