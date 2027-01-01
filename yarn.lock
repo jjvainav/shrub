@@ -2000,6 +2000,8 @@ __metadata:
     "@types/express": "npm:4.17.9"
     express: "npm:4.18.2"
     typebox: "npm:1.1.28"
+  peerDependencies:
+    typebox: ^1.1.28
   languageName: unknown
   linkType: soft
 
@@ -2023,7 +2025,10 @@ __metadata:
     "@shrub/express": "npm:0.5.93"
     "@types/express": "npm:4.17.9"
     express: "npm:4.18.2"
-    zod: "npm:3.21.4"
+    zod: "npm:4.6.7"
+    zod-3: "npm:zod@3.21.4"
+  peerDependencies:
+    zod: ^3.21.4 || ^4.0.0
   languageName: unknown
   linkType: soft
 
@@ -9787,9 +9792,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"zod@npm:3.21.4":
+"zod-3@npm:zod@3.21.4":
   version: 3.21.4
   resolution: "zod@npm:3.21.4"
   checksum: 10c0/161e8cf7aea38a99244d65da4a9477d9d966f6a533e503feaa20ff7968a9691065c38c6f1eab5cbbdc8374142fff4a05c9cacb8479803ab50ab6a6ca80e5d624
+  languageName: node
+  linkType: hard
+
+"zod@npm:4.6.7":
+  version: 4.6.7
+  resolution: "zod@npm:4.6.7"
+  checksum: 10c0/4ce2eb14034317b7254e347ca37b5ad591cf8333147030cf05b9b5d31692d45073f7f2747aa50cf8c6b29012194d2b22978cecc89969cf34a0d18e89d0ee7d7b
   languageName: node
   linkType: hard

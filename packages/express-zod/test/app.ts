@@ -4,6 +4,7 @@ import { ExpressFactory, IExpressApplication, IExpressConfiguration } from "@shr
 import { ExpressZodModule } from "../src";
 
 export interface ITestContextOptions {
+    readonly schema?: zod.Schema<ITestObject>;
     readonly shouldFail?: boolean;
 }
 
@@ -27,7 +28,7 @@ export function createApp(options?: ITestContextOptions): Promise<IExpressApplic
                         const obj = options && options.shouldFail ? { } : { foo: "test" };
                         
                         try {
-                            const result = schema.parse(obj);
+                            const result = (options && options.schema || schema).parse(obj);
                             res.status(200).json(result);
                         }
                         catch (err) {
