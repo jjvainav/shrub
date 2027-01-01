@@ -14,7 +14,7 @@ function createApp(decorator: RouteDecorator, handler: RequestHandler = (req, re
     class TestController {
         @decorator
         bind(req: Request, res: Response, next: NextFunction): void {
-            handler(req, res, next);
+            return handler(req, res, next);
         }
     }
 
@@ -164,6 +164,21 @@ describe.each<[string, RouteDecorator]>([
         app(req, res);
 
         await expect(passedOn).resolves.toBe(error);
+        expect(onOpen).not.toHaveBeenCalled();
+    });
+
+    test("passes an error to the app's error handler when the handler rejects with undefined", async () => {
+        const onOpen = jest.fn();
+        const app = await createApp(decorator, (req, res, next) => {
+            getStream(req).onOpen(onOpen);
+            return Promise.reject();
+        });
+        app.use((err: Error, req: Request, res: Response, next: NextFunction) => res.status(500).json({ isError: err instanceof Error }));
+
+        const response = await subscribe(app, "orders");
+
+        expect(response.status).toBe(500);
+        expect(response.body.isError).toBe(true);
         expect(onOpen).not.toHaveBeenCalled();
     });
 });

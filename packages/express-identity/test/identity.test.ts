@@ -1,6 +1,7 @@
 import createError from "http-errors";
 import request from "supertest";
-import { createTestApp, ITestResponse } from "./app";
+import { IAuthenticationHandler, IChallengeResult } from "../src/authentication";
+import { createTestApp, errors, ITestResponse } from "./app";
 
 describe("identity", () => {
     test("identity middleware with authenticated user", async () => {
@@ -102,4 +103,78 @@ describe("identity", () => {
         expect((<ITestResponse>response.body).scheme).toBeUndefined();
         expect((<ITestResponse>response.body).claims).toBeUndefined();
     });    
+
+    describe("error from an authentication handler", () => {
+        const error = createError(503, "Accounts unavailable.", { headers: { "Retry-After": "10" } });
+        const skip: IAuthenticationHandler = { scheme: "skip", authenticate: (context, result) => result.skip() };
+        const skipLater: IAuthenticationHandler = { scheme: "skip", authenticate: (context, result) => { setTimeout(() => result.skip(), 1); } };
+        const throws: IAuthenticationHandler = { scheme: "test", authenticate: () => { throw error; } };
+        const rejects: IAuthenticationHandler = { scheme: "test", authenticate: async () => { throw error; } };
+
+        test.each<[string, IAuthenticationHandler[]]>([
+            ["a handler throws", [throws]],
+            ["an async handler throws", [rejects]],
+            ["the second handler throws after the first skips", [skip, throws]],
+            ["an async second handler throws after the first skips", [skip, rejects]],
+            ["the second handler throws after the first skips later", [skipLater, throws]],
+            ["an async second handler throws after the first skips later", [skipLater, rejects]],
+            ["an async challenge throws", [{ scheme: "test", authenticate: (context, result) => result.fail("Testing"), challenge: async () => { throw error; } }]]
+        ])("reaches the app's error handler as it was thrown when %s", async (_, handlers) => {
+            const app = await createTestApp(handlers);
+
+            const response = await request(app).get("/test");
+
+            expect(response.status).toBe(503);
+            expect(errors).toHaveLength(1);
+            expect(errors[0]).toBe(error);
+        });
+
+        test.each<[string, IAuthenticationHandler["authenticate"]]>([
+            ["reports undefined", (context, result) => result.error(<any>undefined)],
+            ["throws undefined", () => { throw undefined; }],
+            ["rejects with undefined", () => Promise.reject()]
+        ])("reaches the app's error handler when authenticate %s", async (_, authenticate) => {
+            const app = await createTestApp([{ scheme: "test", authenticate }]);
+
+            const response = await request(app).get("/test");
+
+            expect(response.status).toBe(500);
+            expect(response.body.message).toBe("The authenticate function of the 'test' authentication handler failed with a value that is not an error: undefined");
+            expect(errors).toHaveLength(1);
+        });
+
+        test.each<[string, (result: IChallengeResult) => void]>([
+            ["sends undefined", result => result.send(<any>undefined)],
+            ["reports undefined", result => result.error(<any>undefined)],
+            ["throws undefined", () => { throw undefined; }]
+        ])("reaches the app's error handler when challenge %s", async (_, challenge) => {
+            const app = await createTestApp([{
+                scheme: "test",
+                authenticate: (context, result) => result.fail("Testing"),
+                challenge: (req, result) => challenge(result)
+            }]);
+
+            const response = await request(app).get("/test");
+
+            expect(response.status).toBe(500);
+            expect(response.body.message).toBe("The challenge function of the 'test' authentication handler failed with a value that is not an error: undefined");
+            expect(errors).toHaveLength(1);
+        });
+
+        test("leaves the answer as it is when an async handler throws after it", async () => {
+            const app = await createTestApp([{
+                scheme: "test",
+                authenticate: async (context, result) => {
+                    result.success({ id: "1" });
+                    throw new Error("Thrown after answering.");
+                }
+            }]);
+
+            const response = await request(app).get("/test");
+
+            expect(response.status).toBe(200);
+            expect((<ITestResponse>response.body).claims.id).toBe("1");
+            expect(errors).toHaveLength(0);
+        });
+    });
 });

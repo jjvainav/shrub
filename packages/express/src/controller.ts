@@ -1,6 +1,7 @@
 import { IInstantiationService } from "@shrub/core";
 import { RequestHandler, Router } from "express";
 import { PathParams } from "express-serve-static-core";
+import { toError } from "./to-error";
 
 export type Constructor<T> = { new(...args: any[]): T };
 
@@ -101,9 +102,9 @@ function getControllerActionRouteHandler(proto: any, propertyKey: string): Reque
             return next(new Error(`Request handler method '${propertyKey}' not found on controller '${proto.constructor.name}'.`));
         }
 
-        // a request handler may return a promise or not; if the request handler is async capture unhandled errors and pass them to next
-        // this can easly be done by wrapping the result in a Promise.resolve() and handling catch 
-        Promise.resolve(handler.call(controller, req, res, next)).catch(err => next(err));
+        // a request handler may be async or not; the async function captures the errors of both
+        (async () => handler.call(controller, req, res, next))()
+            .catch(err => next(toError(err, `The '${propertyKey}' method of controller '${proto.constructor.name}'`)));
     };
 }
 

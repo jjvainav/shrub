@@ -43,7 +43,10 @@ export interface IAuthenticationObserver {
     readonly onLogout?: (context: IRequestContext, claims: any) => void;
 }
 
-/** Handles authenticating a request. */
+/** 
+ * Handles authenticating a request. 
+ * The authenticate, challenge and deny functions may be async. If one throws or rejects before it answers, the error is passed to the app's error handler.
+ */
 export interface IAuthenticationHandler extends IAuthenticationObserver {
     /** The default scheme name for the authentication handler. */
     readonly scheme: string;

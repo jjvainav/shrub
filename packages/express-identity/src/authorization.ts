@@ -1,3 +1,4 @@
+import { toError } from "@shrub/express/dist/to-error";
 import { Request, RequestHandler } from "express";
 import { IChallengeParameters } from "./authentication";
 
@@ -71,8 +72,7 @@ export function authorization(verifyOrOptions?: AuthorizeCallback | IAuthorizati
             next();
         }
         catch (err) {
-            // Express continues with the request when next gets certain values, such as undefined or "route"
-            next(typeof err === "object" && err ? err : new Error(`The authorization check failed with a value that is not an error: ${String(err)}`, { cause: err }));
+            next(toError(err, "The authorization check"));
         }
     };
 }
