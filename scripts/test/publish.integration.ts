@@ -110,8 +110,8 @@ describe("publish", () => {
         write("LICENSE", "MIT");
         write("lerna.json", { version: "1.0.0", npmClient: "yarn" });
         write("nx.json", { neverConnectToCloud: true, useDaemonProcess: false });
-        // Yarn runs scripts in a shell of its own, which has no "for" and stops at a "*" that matches nothing
         write("package.json", { name: "test", private: true, engines: { node: "*" }, workspaces: ["packages/*"], scripts: {
+            // Yarn runs scripts in a shell of its own, which has no "for" and stops at a "*" that matches nothing
             build: "sh -c 'for package in packages/*; do mkdir -p $package/dist && touch $package/dist/index.js; done'",
             "build:esm": "sh -c 'for package in packages/*; do mkdir -p $package/dist/esm && touch $package/dist/esm/index.js; done'",
             clean: "sh -c 'rm -rf packages/*/dist'"
