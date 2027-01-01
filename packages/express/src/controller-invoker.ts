@@ -99,7 +99,7 @@ export abstract class ControllerInvoker {
                 // create the express Response object that will resolve the Promise when the response has ended (i.e. when res.end is inovked)
                 const res = this.createExpressResponse(resolve);
 
-                const invokeHandler = async (handler: ControllerRequestHandler, whatFailed: string, invokeNext: () => void) => {
+                const invokeStep = async (step: ControllerRequestHandler, whatFailed: string, invokeNext: () => Promise<void>) => {
                     let hasFailed = false;
                     let hasInvokedNext = false;
 
@@ -129,7 +129,7 @@ export abstract class ControllerInvoker {
                     };
 
                     try {
-                        await handler(req, res, next);
+                        await step(req, res, next);
                     }
                     catch (err) {
                         fail(err);
@@ -137,11 +137,11 @@ export abstract class ControllerInvoker {
                 };
 
                 // each step runs inside the 'next' of the one before, so the controller sees an async context that prepare or handler wraps around 'next'
-                invokeHandler(this.prepare, "The prepare function", () =>
-                    invokeHandler(this.options.app, "The application", () =>
-                        invokeHandler(this.handler, "The handler function", () =>
+                invokeStep(this.prepare, "The prepare function", () =>
+                    invokeStep(this.options.app, "The application", () =>
+                        invokeStep(this.handler, "The handler function", () =>
                             // the router handles invoking the controller and if next is invoked without an error assume a 404
-                            invokeHandler(router, "The controller", () =>
+                            invokeStep(router, "The controller", () =>
                                 handleError(new Error(`Path ${options.path} not found.`), req, res)))));
             };
 

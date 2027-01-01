@@ -203,7 +203,7 @@ describe("invoker", () => {
             await new Promise(resolve => setTimeout(resolve, 1));
             return retryCount ? next(err) : retry();
         };
-        const waitForRetry = () => new Promise(resolve => setTimeout(resolve, 20));
+        const waitForSecondRun = () => new Promise(resolve => setTimeout(resolve, 20));
 
         test.each<[string, ICreateControllerInvokerOptions]>([
             ["prepare throws", { prepare: throwError }],
@@ -243,10 +243,12 @@ describe("invoker", () => {
             ["invokes next with an error", (req, res, next) => { next(); next(error); }]
         ])("rejects the action without a retry when prepare invokes next and then %s", async (_, prepare) => {
             const handler = jest.fn<void, Parameters<ControllerRequestHandler>>((req, res, next) => next());
-            const invoker = context.createControllerInvoker(FooControllerInvoker, { prepare, handler, error: retryOnce });
+            const handleError = jest.fn<void | Promise<void>, Parameters<ControllerErrorRequestHandler>>(retryOnce);
+            const invoker = context.createControllerInvoker(FooControllerInvoker, { prepare, handler, error: handleError });
 
             await expect(invoker.getFoo()).rejects.toBe(error);
-            await waitForRetry();
+            await waitForSecondRun();
+            expect(handleError).not.toHaveBeenCalled();
             expect(handler).toHaveBeenCalledTimes(1);
         });
 
@@ -280,7 +282,7 @@ describe("invoker", () => {
             const invoker = context.createControllerInvoker(FooControllerInvoker, { prepare: (req, res, next) => { next(); next(); }, handler });
 
             await expect(invoker.getFoo()).resolves.toBe("foo");
-            await waitForRetry();
+            await waitForSecondRun();
             expect(handler).toHaveBeenCalledTimes(1);
         });
 

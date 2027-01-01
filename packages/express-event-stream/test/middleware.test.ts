@@ -1,4 +1,4 @@
-import { controller, ExpressFactory, ExpressModule, IExpressApplication, IExpressConfiguration, Route } from "@shrub/express";
+import { controller, ControllerRequestHandler, ExpressFactory, ExpressModule, IExpressApplication, IExpressConfiguration, Route } from "@shrub/express";
 import { ILogEntry, ILoggingConfiguration, LogLevel } from "@shrub/logging";
 import { IMessageService } from "@shrub/messaging";
 import { NextFunction, Request, Response } from "express";
@@ -8,9 +8,8 @@ import { createRequest, settle, timeToCatchUp, useFakeTimeouts } from "./request
 import { subscribe } from "./subscribe";
 
 type RouteDecorator = ReturnType<typeof EventStreamChannel>;
-type Handler = (req: Request, res: Response, next: NextFunction) => void | Promise<void>;
 
-function createApp(decorator: RouteDecorator, handler: Handler = (req, res, next) => next(), logs: ILogEntry[] = []): Promise<IExpressApplication> {
+function createApp(decorator: RouteDecorator, handler: ControllerRequestHandler = (req, res, next) => next(), logs: ILogEntry[] = []): Promise<IExpressApplication> {
     @Route("/")
     class TestController {
         @decorator
