@@ -135,6 +135,27 @@ describe("token authentication", () => {
         expect(response.status).toBe(400);
     });
 
+    test("authorize user in another app with the token they sent", async () => {
+        const publicApp = await createTestApp([tokenAuthentication({ verifyToken: (token, success) => success({ accessToken: token }) })], {});
+        const internalApp = await createTestApp([tokenAuthentication({
+            verifyToken: async (token, success, fail) => token === "my_token" ? success({ id: "1" }) : fail("Invalid token")
+        })]);
+
+        const publicResponse = await request(publicApp)
+            .get("/test")
+            .set("Authorization", "Bearer my_token");
+        const invoker = new ClaimsControllerInvoker({
+            app: internalApp,
+            prepare: (req, res, next) => {
+                req.headers.authorization = `Bearer ${(<ITestResponse>publicResponse.body).claims.accessToken}`;
+                next();
+            }
+        });
+        const internalResponse = await invoker.postForm({});
+
+        expect(internalResponse.data).toEqual({ id: "1" });
+    });
+
     test("success without claims reaches the app's error handler", async () => {
         const readToken = (token: string, callback: (err?: Error, claims?: any) => void) => { setTimeout(() => callback(new Error("Invalid token")), 1); };
         const app = await createTestApp([tokenAuthentication({

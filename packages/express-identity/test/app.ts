@@ -6,6 +6,7 @@ import { ExpressSessionModule, IExpressSessionConfiguration, ISession, ISessionV
 import { IAuthenticationHandler } from "../src/authentication";
 import { authorization, IAuthorizationOptions } from "../src/authorization";
 import { ExpressIdentityModule, IExpressIdentityConfiguration } from "../src/module";
+import { sessionAuthentication } from "../src/session";
 import { ITokenOptions } from "../src/token";
 
 export interface ITestResponse {
@@ -17,6 +18,11 @@ export interface ITestResponse {
 export interface ILoginRequest {
     readonly id: string;
     readonly scope: string;
+}
+
+interface ITeamClaims {
+    readonly id: string;
+    readonly team: string;
 }
 
 export const session = new class implements ISession {
@@ -144,6 +150,56 @@ export function createTestApp(authenticationHandlers: IAuthenticationHandler[], 
                     });
                 }
             });
+        }
+    }])
+    .create();
+}
+
+/** Creates an app in which a user logs in for a team, can switch to another one and logs out, with the session in a signed cookie. */
+export function createTeamApp(): Promise<IExpressApplication> {
+    return ExpressFactory.useSettings({ "express-cookies": { keys: ["test"] } }).useModules([{
+        name: "team-app",
+        dependencies: [ExpressSessionModule, ExpressIdentityModule],
+        configure: ({ config }) => {
+            config.get(IExpressSessionConfiguration).useCookieSession({ secure: false });
+            config.get(IExpressIdentityConfiguration).useAuthentication(sessionAuthentication({
+                failureRedirectUrl: "/login",
+                returnToUrlKey: "return_to"
+            }));
+
+            const logIn = (req: express.Request, claims: ITeamClaims) => {
+                req.context.identity!.login(claims);
+                // the app keeps a value of its own beside the claims
+                req.context.session!.values.teamToken = `token for ${claims.team}`;
+            };
+
+            const router = express.Router();
+
+            router.get("/login", (req, res) => {
+                res.json({ isAuthenticated: req.context.identity!.isAuthenticated });
+            });
+
+            router.post("/login", (req, res) => {
+                logIn(req, { id: "1", team: <string>req.query.team });
+                res.sendStatus(204);
+            });
+
+            router.patch("/login", authorization(), (req, res) => {
+                logIn(req, { ...req.context.identity!.claims, team: <string>req.query.team });
+                res.json(req.context.identity!.claims);
+            });
+
+            router.get("/reports", authorization(), (req, res) => {
+                res.json({ claims: req.context.identity!.claims, teamToken: req.context.session!.values.teamToken });
+            });
+
+            router.get("/logout", (req, res) => {
+                req.context.identity!.logout();
+                req.context.session!.values.teamToken = undefined;
+                res.redirect("/login");
+            });
+
+            config.get(IExpressConfiguration).use(router);
         }
     }])
     .create();
