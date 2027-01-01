@@ -17,7 +17,11 @@ export interface IChallengeOptions {
     readonly scheme?: string;
 }
 
-/** Manages authenticated users for a request. */
+/** 
+ * The user of the current request. 
+ * Each request is authenticated by the authentication handlers, which find the user's claims in it, such as in a session or a bearer token. 
+ * A login or logout is passed on to them and the observers, so a handler can keep the claims for the requests that follow, or remove them.
+ */
 export interface IIdentity {
     /** The authentication scheme responsible for authenticating or denying the user. */
     readonly scheme?: string;
@@ -31,10 +35,10 @@ export interface IIdentity {
     challenge(req: Request, res: Response, next: NextFunction, options?: IChallengeOptions): void;
     /** Denies access for the current user. This is intended to be used inside express middleware. */
     deny(req: Request, res: Response, next: NextFunction): void;    
-    /** Invoke to create a new session for an authenticated user with the provided claims. */
+    /** Invoke to log in a user with the provided claims. The current request stays as it was authenticated, and the handlers find the user from the next request on. */
     login(claims: any): void;
     /** 
-     * Invoke to log out and destroy the current session, also for a user who logged in during the request. 
+     * Invoke to log out the user, also one who logged in during the request. 
      * The rest of the request has no authenticated user. If an onLogout throws, this throws too and can be invoked again.
      */
     logout(): void;
@@ -90,17 +94,18 @@ export const identityMiddleware = (options: IIdentityOptions) => (req: Request, 
 
 function createIdentity(context: IRequestContext, options: IIdentityOptions): IIdentity {
     const handlers = options.authenticationHandlers;
+    const observers: IAuthenticationObserver[] = [...handlers, ...options.authenticationObservers || []];
     let authentication: Promise<IAuthenticateResult> | undefined;
     let result: IAuthenticateResult | undefined;
     let scheme: string | undefined;
-    let claims: any;
+    let loggedInUser: any;
 
     const authenticateWithHandlers = async (): Promise<IAuthenticateResult> => {
         for (const handler of handlers) {
             const answer = await authenticateWithHandler(handler, context);
             if (answer !== "skipped") {
                 scheme = answer.scheme;
-                claims = answer.claims;
+                loggedInUser = answer.claims;
                 result = answer.result;
                 return result;
             }
@@ -112,7 +117,7 @@ function createIdentity(context: IRequestContext, options: IIdentityOptions): II
 
     return {
         get claims(): any {
-            return this.isAuthenticated ? claims : undefined;
+            return this.isAuthenticated ? loggedInUser : undefined;
         },
         get isAuthenticated(): boolean | undefined { 
             return result && result.isAuthenticated === true;
@@ -155,20 +160,15 @@ function createIdentity(context: IRequestContext, options: IIdentityOptions): II
                 next(createError(403));
             }
         }, 
-        login: function(loginClaims: any) {
-            // note: A login does not authenticate the current request, the authentication handlers
-            // are responsible for that. In general, the identity will have the claims upon the next
-            // request. They are kept here so the user can be logged out during this one.
-            claims = claims || loginClaims;
-            on(options.authenticationHandlers, o => o.onLogin, fn => fn(context, loginClaims));
-            on(options.authenticationObservers, o => o.onLogin, fn => fn(context, loginClaims));
+        login: function(claims: any) {
+            loggedInUser = loggedInUser || claims;
+            observers.forEach(observer => observer.onLogin && observer.onLogin(context, claims));
         },
         logout: function() {
-            if (claims) {
+            if (loggedInUser) {
                 try {
-                    on(options.authenticationHandlers, o => o.onLogout, fn => fn(context, claims));
-                    on(options.authenticationObservers, o => o.onLogout, fn => fn(context, claims));
-                    claims = undefined;
+                    observers.forEach(observer => observer.onLogout && observer.onLogout(context, loggedInUser));
+                    loggedInUser = undefined;
                 }
                 finally {
                     scheme = undefined;
@@ -178,20 +178,6 @@ function createIdentity(context: IRequestContext, options: IIdentityOptions): II
             }
         }
     };
-}
-
-function on<TFunction extends Function>(
-    observers: IAuthenticationObserver[] | undefined, 
-    getCallback: (observer: IAuthenticationObserver) => TFunction | undefined,
-    invoke: (fn: TFunction) => void): void {
-    if (observers) {
-        observers.forEach(observer => {
-            const fn = getCallback(observer);
-            if (fn) {
-                invoke(fn);
-            }
-        });
-    }
 }
 
 function authenticateWithHandler(handler: IAuthenticationHandler, context: IRequestContext): Promise<IAuthenticationAnswer | "skipped"> {
