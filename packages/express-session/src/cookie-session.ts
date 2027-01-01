@@ -21,7 +21,6 @@ const defaultCookieName = "_sess";
 export class CookieSession implements ISession {
     private readonly context = new SessionContext();
     private readonly cookie: ICookie;
-    private pendingDelete?: boolean;
 
     constructor(cookies: ICookies, options: ICookieSessionOptions) {
         this.cookie = cookies.get(options.cookieName || defaultCookieName, {
@@ -55,7 +54,7 @@ export class CookieSession implements ISession {
     }
 
     delete(): void {
-        this.pendingDelete = true;
+        this.context.clear();
     }
 
     keepAlive(): void {
@@ -63,7 +62,7 @@ export class CookieSession implements ISession {
     }
 
     saveChanges(): void {
-        if (this.context.isEmpty || this.pendingDelete) {
+        if (this.context.isEmpty) {
             // only need to delete if the session is not new
             if (!this.context.isNew) {
                 this.cookie.delete();
@@ -135,6 +134,12 @@ class SessionContext {
 
     acceptChanges(): void {
         this._hasChanges = false;
+    }
+
+    clear(): void {
+        for (const key of Object.keys(this.values)) {
+            delete this.values[key];
+        }
     }
 
     keepAlive(): void {
