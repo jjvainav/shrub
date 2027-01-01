@@ -1,7 +1,7 @@
 import { IRequestContext } from "@shrub/express";
 import { NextFunction, Request, Response } from "express";
 import createError from "http-errors";
-import { AuthenticationVerifyResult, IAuthenticationHandler, IAuthenticationObserver, IChallengeParameters, IChallengeResult, IDenyResult } from "./authentication";
+import { AuthenticationVerifyResult, IAuthenticationHandler, IChallengeParameters, IChallengeResult, IDenyResult } from "./authentication";
 import { toError } from "./utils";
 
 declare module "@shrub/express/dist/request-context" {
@@ -19,8 +19,8 @@ export interface IChallengeOptions {
 
 /** 
  * The user of the current request. 
- * Each request is authenticated by the authentication handlers, which find the user's claims in it, such as in a session or a bearer token. 
- * A login or logout is passed on to them and the observers, so a handler can keep the claims for the requests that follow, or remove them.
+ * Each request is authenticated by the authentication handlers, which find the user's claims in it, such as in a login session or a bearer token. 
+ * From then on, the user stays the same until the request is answered.
  */
 export interface IIdentity {
     /** The authentication scheme responsible for authenticating or denying the user. */
@@ -29,108 +29,61 @@ export interface IIdentity {
     readonly claims?: any;
     /** Indicates if the current request has an authenticated user; if not defined, then the current request has not yet been authenticated. */
     readonly isAuthenticated?: boolean;
-    /** Authenticates the current request; invoking it again gives the same result, until the user is logged out. */
-    authenticate(): Promise<IAuthenticateResult>;
     /** Challenges the current authentication scheme. This is intended to be used inside express middleware. */
     challenge(req: Request, res: Response, next: NextFunction, options?: IChallengeOptions): void;
     /** Denies access for the current user. This is intended to be used inside express middleware. */
-    deny(req: Request, res: Response, next: NextFunction): void;    
-    /** 
-     * Invoke to log in a user with the provided claims. The current request keeps the user it has, and the handlers find the new one from the next request on. 
-     * The latest login wins: a user who is already logged in is replaced, and onLogout is not invoked for them. An app that doesn't want that checks isAuthenticated first. 
-     */
-    login(claims: any): void;
-    /** 
-     * Invoke to log out the user, also one who logged in during the request. 
-     * The rest of the request has no authenticated user. If an onLogout throws, this throws too and can be invoked again.
-     */
-    logout(): void;
-}
-
-/** The result from initializing and authenticating an identity for the current request. */
-export interface IAuthenticateResult {
-    /** An error if the creation or authentication of the identity resulted in an error. */
-    readonly error?: Error;
-    /** This will be the authentication handler if a failure was reported by an authentication handler. */
-    readonly handler?: IAuthenticationHandler;
-    /** True if the request has been authenticated. */
-    readonly isAuthenticated?: boolean;
-    /** True if the request authentication had failed; the handler will be the handler that challenged the authentication. */
-    readonly isChallenged?: boolean;
-    /** True if the request was authenticated but was not authorized to make the request. */
-    readonly isDenied?: boolean;
-    /** An optional message describing the result of the authentication. */
-    readonly message?: string;
+    deny(req: Request, res: Response, next: NextFunction): void;
 }
 
 /** Defines options for the identity middleware. */
 export interface IIdentityOptions {
     /** A list of authentication handlers responsible for authenticating a request. */
     readonly authenticationHandlers: IAuthenticationHandler[];
-    /** An optional list of authentication observers. */
-    readonly authenticationObservers?: IAuthenticationObserver[];
 }
 
 interface IAuthenticationAnswer {
-    readonly result: IAuthenticateResult;
+    readonly isAuthenticated: boolean;
     readonly scheme?: string;
     readonly claims?: any;
+    /** True if an authentication handler reported a failure. */
+    readonly isChallenged?: boolean;
+    /** The reason an authentication handler gave for a failure. */
+    readonly message?: string;
+    readonly error?: Error;
 }
 
 /** Identity middleware for adding the identity and authenticating the current request. */
-export const identityMiddleware = (options: IIdentityOptions) => (req: Request, res: Response, next: NextFunction) => {
-    const identity = createIdentity(req.context, options);
-    req.context.identity = identity
-    identity.authenticate().then(result => {
-        if (result.isChallenged) {
+export const identityMiddleware = (options: IIdentityOptions) => async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    const handlers = options.authenticationHandlers;
+    let answer: IAuthenticationAnswer | undefined;
+
+    const identity = createIdentity(handlers, () => answer);
+    req.context.identity = identity;
+
+    try {
+        answer = await authenticate(handlers, req.context);
+        if (answer.isChallenged) {
             identity.challenge(req, res, next);
         }
-        else if (result.isDenied) {
-            identity.deny(req, res, next);
-        }
         else {
-            next(result.error);
+            next(answer.error);
         }
-    })
-    .catch(err => next(err));
+    }
+    catch (err) {
+        next(err);
+    }
 };
 
-function createIdentity(context: IRequestContext, options: IIdentityOptions): IIdentity {
-    const handlers = options.authenticationHandlers;
-    const observers: IAuthenticationObserver[] = [...handlers, ...options.authenticationObservers || []];
-    let authentication: Promise<IAuthenticateResult> | undefined;
-    let result: IAuthenticateResult | undefined;
-    let scheme: string | undefined;
-    let userClaims: any;
-
-    const authenticateWithHandlers = async (): Promise<IAuthenticateResult> => {
-        for (const handler of handlers) {
-            const answer = await authenticateWithHandler(handler, context);
-            if (answer !== "skipped") {
-                scheme = answer.scheme;
-                userClaims = answer.claims;
-                result = answer.result;
-                return result;
-            }
-        }
-
-        result = { isAuthenticated: false };
-        return result;
-    };
-
+function createIdentity(handlers: IAuthenticationHandler[], getAnswer: () => IAuthenticationAnswer | undefined): IIdentity {
     return {
         get claims(): any {
-            return this.isAuthenticated ? userClaims : undefined;
+            return getAnswer()?.claims;
         },
-        get isAuthenticated(): boolean | undefined { 
-            return result && result.isAuthenticated === true;
+        get isAuthenticated(): boolean | undefined {
+            return getAnswer()?.isAuthenticated;
         },
         get scheme(): string | undefined {
-            return scheme;
-        },
-        authenticate(): Promise<IAuthenticateResult> {
-            authentication = authentication || authenticateWithHandlers();
-            return authentication;
+            return getAnswer()?.scheme;
         },
         challenge: function(req: Request, res: Response, next: NextFunction, options?: IChallengeOptions) {
             const scheme = options && options.scheme || this.scheme;
@@ -154,7 +107,7 @@ function createIdentity(context: IRequestContext, options: IIdentityOptions): II
             }
         },
         deny: function(req: Request, res: Response, next: NextFunction) {
-            const handler = scheme && getHandler(options.authenticationHandlers, scheme);
+            const handler = this.scheme && getHandler(handlers, this.scheme);
 
             if (handler) {
                 deny(handler, req, res, next);
@@ -162,38 +115,31 @@ function createIdentity(context: IRequestContext, options: IIdentityOptions): II
             else {
                 next(createError(403));
             }
-        }, 
-        login: function(claims: any) {
-            // the current request keeps its user, so these claims only count when it has none
-            userClaims = userClaims || claims;
-            observers.forEach(observer => observer.onLogin && observer.onLogin(context, claims));
-        },
-        logout: function() {
-            if (userClaims) {
-                try {
-                    observers.forEach(observer => observer.onLogout && observer.onLogout(context, userClaims));
-                    userClaims = undefined;
-                }
-                finally {
-                    scheme = undefined;
-                    result = { isAuthenticated: false };
-                    authentication = Promise.resolve(result);
-                }
-            }
         }
     };
+}
+
+async function authenticate(handlers: IAuthenticationHandler[], context: IRequestContext): Promise<IAuthenticationAnswer> {
+    for (const handler of handlers) {
+        const answer = await authenticateWithHandler(handler, context);
+        if (answer !== "skipped") {
+            return answer;
+        }
+    }
+
+    return { isAuthenticated: false };
 }
 
 function authenticateWithHandler(handler: IAuthenticationHandler, context: IRequestContext): Promise<IAuthenticationAnswer | "skipped"> {
     // a promise settles once, so anything the handler does after its first answer changes nothing
     return new Promise(resolve => {
-        const error = (err: Error) => resolve({ result: { error: toHandlerError(err, handler, "authenticate") } });
+        const error = (err: Error) => resolve({ isAuthenticated: false, error: toHandlerError(err, handler, "authenticate") });
 
         invokeAuthenticate(handler, context, {
             success: claims => claims
-                ? resolve({ result: { isAuthenticated: true }, scheme: handler.scheme, claims })
+                ? resolve({ isAuthenticated: true, scheme: handler.scheme, claims })
                 : error(new Error(`The authenticate function of the '${handler.scheme}' authentication handler succeeded without claims.`)),
-            fail: message => resolve({ result: { handler, isChallenged: true, message }, scheme: handler.scheme }),
+            fail: message => resolve({ isAuthenticated: false, scheme: handler.scheme, isChallenged: true, message }),
             error,
             skip: () => resolve("skipped")
         });
