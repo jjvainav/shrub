@@ -35,7 +35,10 @@ export interface IIdentity {
     challenge(req: Request, res: Response, next: NextFunction, options?: IChallengeOptions): void;
     /** Denies access for the current user. This is intended to be used inside express middleware. */
     deny(req: Request, res: Response, next: NextFunction): void;    
-    /** Invoke to log in a user with the provided claims. The current request stays as it was authenticated, and the handlers find the user from the next request on. */
+    /** 
+     * Invoke to log in a user with the provided claims. The current request keeps the user it has, and the handlers find the new one from the next request on. 
+     * The latest login wins: a user who is already logged in is replaced, and onLogout is not invoked for them. An app that doesn't want that checks isAuthenticated first. 
+     */
     login(claims: any): void;
     /** 
      * Invoke to log out the user, also one who logged in during the request. 
