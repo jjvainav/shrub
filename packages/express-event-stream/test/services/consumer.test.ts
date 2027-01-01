@@ -86,9 +86,9 @@ describe("consumer service", () => {
                 }
             }])
             .create();
-        const { close, url } = await listen(app);
+        const port = await listen(app);
         const service = new EventStreamConsumerService();
-        service.addConsumer({ endpoints: [{ url: `${url}/bind` }] });
+        service.addConsumer({ endpoints: [{ url: `http://127.0.0.1:${port}/bind` }] });
         const received: any[] = [];
         const send = (data: any) => messages.getProducer().send("orders", { data });
         /** Sends the data again until the consumer gets it, since it misses what is sent while it isn't connected. */
@@ -120,8 +120,10 @@ describe("consumer service", () => {
             })]);
         }
         finally {
+            // the app waits for its connections with a timeout of its own
+            jest.useRealTimers();
             await subscription?.unsubscribe();
-            await close();
+            await app.dispose();
         }
     });
 });

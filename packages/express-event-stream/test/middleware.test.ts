@@ -194,8 +194,8 @@ describe.each<[string, RouteDecorator, object]>([
             }, logs);
             const ahead = new Promise<Response>(resolve => app.get("/ahead", (req, res) => resolve(res)));
 
-            const { close, port } = await listen(app);
-            cleanup.push(close);
+            const port = await listen(app);
+            cleanup.push(() => app.dispose());
             const client = await requestUnread(port, isQueued ? ["/ahead", streamUrl] : [streamUrl]);
             cleanup.push(client.disconnect);
 
@@ -250,23 +250,23 @@ describe.each<[string, RouteDecorator, object]>([
             }]);
         });
 
-        test("starts again each time the client has caught up", async () => {
+        test("stays open when the client catches up in time, each time it falls behind", async () => {
             const { endAhead, logs, readUntil, send, stream } = await setupTest();
-            await endAhead();
             await send(largeText);
             jest.advanceTimersByTime(timeToCatchUp - 1);
             await send("first");
-            const received = await readUntil('"first"');
+            await endAhead();
+            await readUntil('"first"');
 
             await send(largeText);
             jest.advanceTimersByTime(timeToCatchUp - 1);
             await send("second");
-            await readUntil('"second"');
+            const received = await readUntil('"second"');
             await settle();
             jest.advanceTimersByTime(timeToCatchUp);
             await settle();
 
-            expect(received.includes(largeText)).toBe(true);
+            expect(received.split(largeText).length - 1).toBe(2);
             expect(stream.isOpen()).toBe(true);
             expect(logs).toEqual([]);
         });
@@ -337,7 +337,7 @@ describe("EventStream decorator", () => {
         });
     });
 
-    describe("when nothing says that the client is behind", () => {
+    describe("with a write that says whether the client is behind", () => {
         beforeEach(useFakeTimeouts);
         afterEach(() => { jest.useRealTimers(); });
 
@@ -352,6 +352,19 @@ describe("EventStream decorator", () => {
             await settle();
 
             expect(request.req.context.eventStream!.isOpen()).toBe(true);
+        });
+
+        test("disconnects a client that falls behind again after it caught up", async () => {
+            const request = createRequest({ url: "/bind" });
+            request.res.write = () => false;
+            const next = await handleRequest(EventStream("/bind"), request);
+            next();
+            request.res.emit("drain");
+
+            request.req.context.eventStream!.send({ id: 1 });
+            jest.advanceTimersByTime(timeToCatchUp);
+
+            expect(request.socket.destroyed).toBe(true);
         });
     });
 

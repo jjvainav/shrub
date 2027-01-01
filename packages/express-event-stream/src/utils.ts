@@ -1,4 +1,4 @@
-import { ILogEvent, ILogger } from "@shrub/logging";
+import { ILogger } from "@shrub/logging";
 import { Request, Response } from "express";
 import { finished } from "stream";
 
@@ -8,20 +8,20 @@ const secondsToCatchUp = 30;
  * Creates a function that writes to an event stream. A client that falls behind gets 30 seconds to catch up with 
  * everything it was sent. After that its connection is closed and the reason is logged.
  */
-export function createStreamWriter(req: Request, res: Response, logger: ILogger | undefined, logDetails?: Omit<ILogEvent, "name">): (text: string) => void {
+export function createStreamWriter(req: Request, res: Response, logger: ILogger | undefined, subscription?: { readonly channel: string, readonly subscriptionId: string }): (text: string) => void {
     let timer: NodeJS.Timeout | undefined;
     const stopTimer = () => {
         clearTimeout(timer);
         timer = undefined;
     };
     const closeConnection = () => {
-        // a response waiting behind another on its connection only closes with the connection
+        // on Node 22 and earlier, a response waiting behind another only closes with its connection
         req.socket.destroy();
         logger?.logWarn({
             name: "event-stream-client-behind",
             message: `Closed the connection because the client did not catch up with its event stream within ${secondsToCatchUp} seconds.`,
             path: req.originalUrl.split("?")[0],
-            ...logDetails
+            ...subscription
         });
     };
 

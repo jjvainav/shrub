@@ -16,13 +16,15 @@ declare module "@shrub/express/dist/request-context" {
     }
 }
 
-/** 
- * Provides access to the currently opened event stream. A client gets 30 seconds to catch up with what it was sent. After 
- * that its connection closes, onClose is raised, and a warning in the app's log says why. A client that connects again gets
- * what is sent from then on, and misses what it had not received by then.
- */
+/** Provides access to the currently opened event stream. */
 export interface IEventStream {
-    /** Raised once when the event stream has closed. A stream can close right after it opens, so add the handler before opening it, or right after without awaiting anything. */
+    /** 
+     * Raised once when the event stream has closed, also because its client fell behind. Once more is waiting for a client 
+     * than its connection takes, it gets 30 seconds to receive all of it. Then its connection closes, and a warning in the 
+     * app's log says why, if the app has logging. A client that connects again misses what it had not received by then.
+     * 
+     * A stream can close right after it opens, so add the handler before opening it, or right after without awaiting anything.
+     */
     readonly onClose: IEvent;
     /** Raised when the event stream has opened. */
     readonly onOpen: IEvent;
@@ -34,13 +36,9 @@ export interface IEventStream {
     send(data: any): void;
 }
 
-/** 
- * Provides access to the subscribed consumer channel. A consumer gets 30 seconds to catch up with what it was sent. After 
- * that its connection closes, onClose is raised, and a warning in the app's log says why. A consumer that connects again gets
- * what is sent from then on, and misses what it had not received by then.
- */
+/** Provides access to the subscribed consumer channel. */
 export interface IEventStreamChannel {
-    /** Raised once when the consumer has unsubscribed and the event-stream has closed. A stream can close right after it opens, so add the handler before opening it, or right after without awaiting anything. */
+    /** Raised once when the consumer has unsubscribed and the event-stream has closed, also because the consumer fell behind, as described for onClose of IEventStream. A stream can close right after it opens, so add the handler before opening it, or right after without awaiting anything. */
     readonly onClose: IEvent;
     /** Raised when the consumer has subscribed. */
     readonly onOpen: IEvent;
@@ -181,11 +179,14 @@ class EventStreamImplementation implements IEventStream {
     private readonly _open = new EventEmitter("event-stream-open");
     private pending: any[] = [];
     private state: StreamState = "unopened";
-    private write!: (text: string) => void;
+    private readonly write: (text: string) => void;
 
     constructor(
         private readonly req: Request, 
         private readonly res: Response) {
+        // an app can use the decorator without ExpressEventStreamModule, which brings logging
+        const logger = req.context.services.tryGet(ILoggingService)?.createLogger();
+        this.write = createStreamWriter(req, res, logger);
     }
 
     get onClose(): IEvent {
@@ -218,9 +219,6 @@ class EventStreamImplementation implements IEventStream {
                 this._close.emit();
             });
             
-            // an app can use the decorator without ExpressEventStreamModule, which brings logging
-            const logger = this.req.context.services.tryGet(ILoggingService)?.createLogger();
-            this.write = createStreamWriter(this.req, this.res, logger);
             this.write(":go\n\n");
             this._open.emit();
 
