@@ -9,6 +9,7 @@ export interface IExpressSessionConfiguration {
     /** 
      * Enables cookie sessions. Without this call the request context has no session and no session cookie is read.
      * If options are not provided they come from the settings.
+     * A session that can't be saved is logged, and the response is sent without its changes.
      */
     useCookieSession(options?: ICookieSessionOptions): void;
 }
