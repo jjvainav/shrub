@@ -1,7 +1,7 @@
 import request from "supertest";
 import { IAuthorizationOptions } from "../src/authorization";
 import { sessionAuthentication } from "../src/session";
-import { createTestApp, ITestResponse, session } from "./app";
+import { createTeamApp, createTestApp, ITestResponse, session } from "./app";
 
 function encode(obj: any): string {
     return Buffer.from(JSON.stringify(obj)).toString("base64");
@@ -178,4 +178,43 @@ describe("session authentication", () => {
         expect(session.isDeleted).toBeFalsy();
         expect(session.values["identity"]).toBeUndefined();
     });    
+
+    describe("in an app that keeps the session in a cookie", () => {
+        test("log in, switch to another team and log out", async () => {
+            // the agent sends the cookies it was given, like a browser does
+            const browser = request.agent(await createTeamApp());
+
+            const beforeLogin = await browser.get("/reports");
+            expect(beforeLogin.status).toBe(302);
+            expect(beforeLogin.header.location).toBe("/login?return_to=%2Freports");
+
+            await browser.post("/login?team=a");
+            const afterLogin = await browser.get("/reports");
+            expect(afterLogin.body).toEqual({ claims: { id: "1", team: "a" }, teamToken: "token for a" });
+
+            // the request that switches still has the claims it was authenticated with
+            const duringSwitch = await browser.patch("/login?team=b");
+            expect(duringSwitch.body).toEqual({ id: "1", team: "a" });
+            const afterSwitch = await browser.get("/reports");
+            expect(afterSwitch.body).toEqual({ claims: { id: "1", team: "b" }, teamToken: "token for b" });
+
+            await browser.get("/logout");
+            const afterLogout = await browser.get("/reports");
+            expect(afterLogout.status).toBe(302);
+            expect(afterLogout.header.location).toBe("/login?return_to=%2Freports");
+        });
+
+        test("log in again after a logout", async () => {
+            const browser = request.agent(await createTeamApp());
+            await browser.post("/login?team=a");
+            await browser.get("/logout");
+
+            const loginPage = await browser.get("/login");
+            await browser.post("/login?team=b");
+            const response = await browser.get("/reports");
+
+            expect(loginPage.body).toEqual({ isAuthenticated: false });
+            expect(response.body).toEqual({ claims: { id: "1", team: "b" }, teamToken: "token for b" });
+        });
+    });
 });

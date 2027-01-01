@@ -17,7 +17,11 @@ export interface IChallengeOptions {
     readonly scheme?: string;
 }
 
-/** Manages authenticated users for a request. */
+/** 
+ * The user of the current request. 
+ * Each request is authenticated by the authentication handlers, which find the user's claims in it, such as in a session or a bearer token. 
+ * A login or logout is passed on to them and the observers, so a handler can keep the claims for the requests that follow, or remove them.
+ */
 export interface IIdentity {
     /** The authentication scheme responsible for authenticating or denying the user. */
     readonly scheme?: string;
@@ -25,15 +29,21 @@ export interface IIdentity {
     readonly claims?: any;
     /** Indicates if the current request has an authenticated user; if not defined, then the current request has not yet been authenticated. */
     readonly isAuthenticated?: boolean;
-    /** Authenticates the current request; invoking it again gives the same result. */
+    /** Authenticates the current request; invoking it again gives the same result, until the user is logged out. */
     authenticate(): Promise<IAuthenticateResult>;
     /** Challenges the current authentication scheme. This is intended to be used inside express middleware. */
     challenge(req: Request, res: Response, next: NextFunction, options?: IChallengeOptions): void;
     /** Denies access for the current user. This is intended to be used inside express middleware. */
     deny(req: Request, res: Response, next: NextFunction): void;    
-    /** Invoke to create a new session for an authenticated user with the provided claims. */
+    /** 
+     * Invoke to log in a user with the provided claims. The current request keeps the user it has, and the handlers find the new one from the next request on. 
+     * The latest login wins: a user who is already logged in is replaced, and onLogout is not invoked for them. An app that doesn't want that checks isAuthenticated first. 
+     */
     login(claims: any): void;
-    /** Invoke to log out and destroy the current session. */
+    /** 
+     * Invoke to log out the user, also one who logged in during the request. 
+     * The rest of the request has no authenticated user. If an onLogout throws, this throws too and can be invoked again.
+     */
     logout(): void;
 }
 
@@ -87,17 +97,18 @@ export const identityMiddleware = (options: IIdentityOptions) => (req: Request, 
 
 function createIdentity(context: IRequestContext, options: IIdentityOptions): IIdentity {
     const handlers = options.authenticationHandlers;
+    const observers: IAuthenticationObserver[] = [...handlers, ...options.authenticationObservers || []];
     let authentication: Promise<IAuthenticateResult> | undefined;
     let result: IAuthenticateResult | undefined;
     let scheme: string | undefined;
-    let claims: any;
+    let userClaims: any;
 
     const authenticateWithHandlers = async (): Promise<IAuthenticateResult> => {
         for (const handler of handlers) {
             const answer = await authenticateWithHandler(handler, context);
             if (answer !== "skipped") {
                 scheme = answer.scheme;
-                claims = answer.claims;
+                userClaims = answer.claims;
                 result = answer.result;
                 return result;
             }
@@ -108,13 +119,13 @@ function createIdentity(context: IRequestContext, options: IIdentityOptions): II
     };
 
     return {
-        get claims(): string | undefined {
-            return claims;
+        get claims(): any {
+            return this.isAuthenticated ? userClaims : undefined;
         },
         get isAuthenticated(): boolean | undefined { 
             return result && result.isAuthenticated === true;
         },
-        get scheme(): any {
+        get scheme(): string | undefined {
             return scheme;
         },
         authenticate(): Promise<IAuthenticateResult> {
@@ -153,36 +164,24 @@ function createIdentity(context: IRequestContext, options: IIdentityOptions): II
             }
         }, 
         login: function(claims: any) {
-            // note: When a user is logged in do not set the claims, the authentication handlers
-            // are responsible for processing requests and setting the claims. In general,
-            // the claims will be available upon the next request.
-            on(options.authenticationHandlers, o => o.onLogin, fn => fn(context, claims));
-            on(options.authenticationObservers, o => o.onLogin, fn => fn(context, claims));
+            // the current request keeps its user, so these claims only count when it has none
+            userClaims = userClaims || claims;
+            observers.forEach(observer => observer.onLogin && observer.onLogin(context, claims));
         },
         logout: function() {
-            if (this.isAuthenticated) {
-                on(options.authenticationHandlers, o => o.onLogout, fn => fn(context, (<any>this).claims));
-                on(options.authenticationObservers, o => o.onLogout, fn => fn(context, (<any>this).claims));
-
-                scheme = undefined;
-                claims = undefined;
+            if (userClaims) {
+                try {
+                    observers.forEach(observer => observer.onLogout && observer.onLogout(context, userClaims));
+                    userClaims = undefined;
+                }
+                finally {
+                    scheme = undefined;
+                    result = { isAuthenticated: false };
+                    authentication = Promise.resolve(result);
+                }
             }
         }
     };
-}
-
-function on<TFunction extends Function>(
-    observers: IAuthenticationObserver[] | undefined, 
-    getCallback: (observer: IAuthenticationObserver) => TFunction | undefined,
-    invoke: (fn: TFunction) => void): void {
-    if (observers) {
-        observers.forEach(observer => {
-            const fn = getCallback(observer);
-            if (fn) {
-                invoke(fn);
-            }
-        });
-    }
 }
 
 function authenticateWithHandler(handler: IAuthenticationHandler, context: IRequestContext): Promise<IAuthenticationAnswer | "skipped"> {

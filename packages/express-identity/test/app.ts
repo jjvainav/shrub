@@ -1,11 +1,12 @@
 import express from "express";
 import { HttpError } from "http-errors";
 import { IModule } from "@shrub/core";
-import { ExpressFactory, IExpressApplication, IExpressConfiguration } from "@shrub/express";
+import { ExpressFactory, ExpressModule, IExpressApplication, IExpressConfiguration } from "@shrub/express";
 import { ExpressSessionModule, IExpressSessionConfiguration, ISession, ISessionValueCollection } from "@shrub/express-session";
 import { IAuthenticationHandler } from "../src/authentication";
 import { authorization, IAuthorizationOptions } from "../src/authorization";
 import { ExpressIdentityModule, IExpressIdentityConfiguration } from "../src/module";
+import { sessionAuthentication } from "../src/session";
 import { ITokenOptions } from "../src/token";
 
 export interface ITestResponse {
@@ -17,6 +18,11 @@ export interface ITestResponse {
 export interface ILoginRequest {
     readonly id: string;
     readonly scope: string;
+}
+
+interface ITeamClaims {
+    readonly id: string;
+    readonly team: string;
 }
 
 export const session = new class implements ISession {
@@ -34,6 +40,14 @@ export const session = new class implements ISession {
 
 /** The errors that reached the error handler of the current test app. */
 export const errors: unknown[] = [];
+
+const formModule: IModule = {
+    name: "form-test",
+    dependencies: [ExpressModule],
+    configure: ({ config }) => {
+        config.get(IExpressConfiguration).use(express.urlencoded({ extended: true }));
+    }
+};
 
 const sessionModule: IModule = {
     name: "session-test",
@@ -56,7 +70,8 @@ export function createTestApp(authenticationHandlers: IAuthenticationHandler[], 
     return ExpressFactory.useModules([{
         name: "test",
         dependencies: [
-            // sessionModule needs to go first so it can inject the test session before the express identity middleware
+            // formModule and sessionModule need to go first so the express identity middleware can read the form and the test session
+            formModule,
             sessionModule,
             ExpressIdentityModule
         ],
@@ -81,6 +96,7 @@ export function createTestApp(authenticationHandlers: IAuthenticationHandler[], 
             });
 
             router.get("/test", requestHandlers);
+            router.post("/test", requestHandlers);
 
             // this is intentional to test combining multiple sub routers into a single route
             const subRouter = express.Router();
@@ -89,7 +105,6 @@ export function createTestApp(authenticationHandlers: IAuthenticationHandler[], 
 
             // the login/logout routes are to simply test the identity login/logout methods
             router.post("/login", (req, res) => {
-                // just use the query for this, otherwise a body-parser would need to be installed
                 const claims = <ILoginRequest><unknown>req.query;
                 req.context.identity!.login(claims);
                 res.status(200).json(claims);
@@ -99,6 +114,11 @@ export function createTestApp(authenticationHandlers: IAuthenticationHandler[], 
                 req.context.identity!.logout();
                 res.status(200).json({ success: true });
             });
+
+            router.post("/logout/test", (req, res, next) => {
+                req.context.identity!.logout();
+                next();
+            }, ...requestHandlers);
 
             if (tokenOptions) {
                 config.get(IExpressIdentityConfiguration).useTokenOptions(tokenOptions);
@@ -130,6 +150,56 @@ export function createTestApp(authenticationHandlers: IAuthenticationHandler[], 
                     });
                 }
             });
+        }
+    }])
+    .create();
+}
+
+/** Creates an app in which a user logs in for a team, can switch to another one and logs out, with the session in a signed cookie. */
+export function createTeamApp(): Promise<IExpressApplication> {
+    return ExpressFactory.useSettings({ "express-cookies": { keys: ["test"] } }).useModules([{
+        name: "team-app",
+        dependencies: [ExpressSessionModule, ExpressIdentityModule],
+        configure: ({ config }) => {
+            config.get(IExpressSessionConfiguration).useCookieSession({ secure: false });
+            config.get(IExpressIdentityConfiguration).useAuthentication(sessionAuthentication({
+                failureRedirectUrl: "/login",
+                returnToUrlKey: "return_to"
+            }));
+
+            const logIn = (req: express.Request, claims: ITeamClaims) => {
+                req.context.identity!.login(claims);
+                // the app keeps a value of its own beside the claims
+                req.context.session!.values.teamToken = `token for ${claims.team}`;
+            };
+
+            const router = express.Router();
+
+            router.get("/login", (req, res) => {
+                res.json({ isAuthenticated: req.context.identity!.isAuthenticated });
+            });
+
+            router.post("/login", (req, res) => {
+                logIn(req, { id: "1", team: <string>req.query.team });
+                res.sendStatus(204);
+            });
+
+            router.patch("/login", authorization(), (req, res) => {
+                logIn(req, { ...req.context.identity!.claims, team: <string>req.query.team });
+                res.json(req.context.identity!.claims);
+            });
+
+            router.get("/reports", authorization(), (req, res) => {
+                res.json({ claims: req.context.identity!.claims, teamToken: req.context.session!.values.teamToken });
+            });
+
+            router.get("/logout", (req, res) => {
+                req.context.identity!.logout();
+                req.context.session!.values.teamToken = undefined;
+                res.redirect("/login");
+            });
+
+            config.get(IExpressConfiguration).use(router);
         }
     }])
     .create();
