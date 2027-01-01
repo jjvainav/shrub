@@ -138,4 +138,4 @@ start();
 
 ## Related packages
 
-[The package list](https://github.com/jjvainav/shrub#packages) has modules for cookies, sessions, authentication, tracing and validation errors in an Express app. [The hello example](https://github.com/jjvainav/shrub/tree/master/examples/01-hello) shows how a small app is laid out.
+[The package list](https://github.com/jjvainav/shrub#packages) has modules for cookies, sessions, authentication, tracing and validation errors in an Express app.
