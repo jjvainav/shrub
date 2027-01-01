@@ -9,6 +9,9 @@ export interface IExpressSessionConfiguration {
     /** 
      * Enables cookie sessions. Without this call the request context has no session and no session cookie is read.
      * If options are not provided they come from the settings.
+     * When a session can't be saved, the response is sent without the session cookie, and the reason is reported with
+     * process.emitWarning. Saving it needs https, unless `secure` is false, and the `keys` of `express-cookies`, unless
+     * `signed` is false. An app behind a proxy that handles https calls app.set("trust proxy", 1).
      */
     useCookieSession(options?: ICookieSessionOptions): void;
 }
