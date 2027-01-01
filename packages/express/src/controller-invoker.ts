@@ -1,29 +1,36 @@
 import { createService, Transient } from "@shrub/core";
-import { ErrorRequestHandler, NextFunction, Request, RequestHandler, Response } from "express";
+import { NextFunction, Request, Response } from "express";
 import { PathParams } from "express-serve-static-core";
 import { PassThrough } from "stream";
 import { IExpressApplication } from "./app";
-import { controller, Constructor } from "./controller";
+import { controller, Constructor, ControllerRequestHandler } from "./controller";
+import { toError } from "./utils";
 
 export type ControllerInvokerConstructor<T> = { new(options: IControllerInvokerOptions): T };
-export type ControllerErrorRequestHandler = (err: any, req: Request, res: Response, next: NextFunction, retry: Function, retryCount: number) => void;
+export type ControllerErrorRequestHandler = (err: any, req: Request, res: Response, next: NextFunction, retry: Function, retryCount: number) => void | Promise<void>;
 
 /** Defines options for a controller invoker. */
 export interface IControllerInvokerOptions {
     readonly app: IExpressApplication;
-    readonly handler?: RequestHandler;
-    readonly prepare?: RequestHandler;
+    readonly handler?: ControllerRequestHandler;
+    readonly prepare?: ControllerRequestHandler;
     readonly error?: ControllerErrorRequestHandler;
 }
 
-/** Defines options when creating a new controller invoker. */
+/** 
+ * Defines options when creating a new controller invoker. 
+ * An error that handler or prepare throws, rejects with or passes to 'next' goes to the error callback, or rejects the invoked action when there is none.
+ * If handler or prepare has already invoked 'next' when it throws or rejects, the error rejects the invoked action without a retry, unless the action has already completed.
+ */
 export interface ICreateControllerInvokerOptions {
     /** A handler that gets invoked prior to invoking the action but after any pre-configured application middleware. */
-    readonly handler?: RequestHandler;
+    readonly handler?: ControllerRequestHandler;
     /** A handler that gets invoked prior to invoking any middleware and is useful for pre-handling a request/response. */
-    readonly prepare?: RequestHandler;
+    readonly prepare?: ControllerRequestHandler;
     /** 
      * A callback that will get called when a request generates an error and allows the ability to retry a request. 
+     * It has to invoke 'retry' or 'next' or send a response, otherwise the invoked action never completes.
+     * The action rejects with the error given to 'next', or with the request's error when none is given. If this throws or rejects, the action rejects with that error.
      * Note: when retrying a request there is no need to invoke 'next'; the retry attempt will rebuild the request/response and invoke the request pipeline again.
      */
     readonly error?: ControllerErrorRequestHandler;
@@ -53,8 +60,8 @@ export const IControllerInvokerService = createService<IControllerInvokerService
 
 /** A class that is responsible for exposing and invoking controller actions. */
 export abstract class ControllerInvoker {
-    private readonly handler: RequestHandler;
-    private readonly prepare: RequestHandler;
+    private readonly handler: ControllerRequestHandler;
+    private readonly prepare: ControllerRequestHandler;
 
     constructor(private readonly options: IControllerInvokerOptions) {
         this.handler = !options.handler ? (_, __, next) => next() : options.handler;
@@ -65,28 +72,24 @@ export abstract class ControllerInvoker {
     protected invokeAction<TController>(options: IControllerRequestOptions<TController>): Promise<IControllerResponse> {
         const router = controller(options.controller);
         return new Promise((resolve, reject) => {
-            let retryCount: number | undefined;
-            // if an error is returned at any point reject the promise
-            const nextOrReject: ErrorRequestHandler = (err, req, res, next) => {
-                if (err) {
-                    if (this.options.error) {
-                        // 1) if the error handler invokes next reject using the provided error
-                        // 2) there doesn't seem to be a good way to retry a request so call invokeAction to rebuild request/response and try again
+            let retryCount = 0;
 
-                        const retry = () => {
-                            retryCount = retryCount || 0;
-                            retryCount++;
-                            invokeAction();
-                        };
-
-                        this.options.error(err, req, res, (err2: any) => reject(err2), retry, retryCount || 0);
-                    }
-                    else {
-                        reject(err);
-                    }
+            const handleError = async (err: Error, req: Request, res: Response) => {
+                if (!this.options.error) {
+                    return reject(err);
                 }
-                else {
-                    next();
+
+                // there doesn't seem to be a good way to retry a request so call invokeAction to rebuild request/response and try again
+                const retry = () => {
+                    retryCount++;
+                    invokeAction();
+                };
+
+                try {
+                    await this.options.error(err, req, res, nextErr => reject(nextErr ? toError(nextErr, "The error function") : err), retry, retryCount);
+                }
+                catch (thrown) {
+                    reject(toError(thrown, "The error function"));
                 }
             };
 
@@ -96,18 +99,32 @@ export abstract class ControllerInvoker {
                 // create the express Response object that will resolve the Promise when the response has ended (i.e. when res.end is inovked)
                 const res = this.createExpressResponse(resolve);
 
+                const invokeHandler = async (handler: ControllerRequestHandler, whatFailed: string, invokeNext: () => void) => {
+                    let hasInvokedNext = false;
+                    const next = (err?: any) => {
+                        hasInvokedNext = true;
+                        return err ? handleError(toError(err, whatFailed), req, res) : invokeNext();
+                    };
+
+                    try {
+                        await handler(req, res, next);
+                    }
+                    catch (thrown) {
+                        const err = toError(thrown, whatFailed);
+                        // once the request has moved on a retry could run the action twice, so don't offer one
+                        return hasInvokedNext ? reject(err) : handleError(err, req, res);
+                    }
+                };
+
                 // first invoke prepare
-                this.prepare(req, res, (err: any) => nextOrReject(err, req, res, () => {
+                invokeHandler(this.prepare, "The prepare function", () =>
                     // if successful, invoke the application middleware pipeline
-                    this.options.app(req, res, (err: any) => nextOrReject(err, req, res, () => {
+                    invokeHandler(this.options.app, "The application", () =>
                         // next, invoke the handler prior to invoking the route/controller
-                        // the router handles invoking the controller and if next is invoked assume an error or a 404
-                        this.handler(req, res, (err: any) => nextOrReject(err, req, res, () => router(req, res, (err: any) => {
-                            err = err || new Error(`Path ${options.path} not found.`);
-                            nextOrReject(err, req, res, () => reject(new Error("Failed to process request successfully.")));
-                        })));
-                    }));
-                }));
+                        invokeHandler(this.handler, "The handler function", () =>
+                            // the router handles invoking the controller and if next is invoked without an error assume a 404
+                            invokeHandler(router, "The controller", () =>
+                                handleError(new Error(`Path ${options.path} not found.`), req, res)))));
             };
 
             invokeAction();

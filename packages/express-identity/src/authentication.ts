@@ -3,7 +3,7 @@ import { Request } from "express";
 import { HttpError } from "http-errors";
 
 export type AuthenticationVerifyResult = {
-    /** Indicates the authentication was successful. */
+    /** Indicates the authentication was successful. Without claims, an error is passed to the app's error handler instead. */
     readonly success: (claims: any) => void;
     /** Indicates the authentication failed (e.g. invalid credentials). */
     readonly fail: (message: string) => void;
@@ -46,7 +46,8 @@ export interface IAuthenticationObserver {
 /** 
  * Handles authenticating a request. 
  * If authenticate, challenge or deny throws or rejects before it answers, the error is passed to the app's error handler.
- * An error from authenticate after it has answered is dropped, because the request has already moved on.
+ * The first answer from authenticate is the one that counts, and skip is an answer too. Anything it does after that,
+ * such as answering again or throwing, is ignored without a sign, because the request has already moved on.
  */
 export interface IAuthenticationHandler extends IAuthenticationObserver {
     /** The default scheme name for the authentication handler. */

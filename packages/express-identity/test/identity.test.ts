@@ -1,6 +1,7 @@
 import createError from "http-errors";
 import request from "supertest";
-import { IAuthenticationHandler, IChallengeResult } from "../src/authentication";
+import { AuthenticationVerifyResult, IAuthenticationHandler, IChallengeResult } from "../src/authentication";
+import { identityMiddleware } from "../src/identity";
 import { createTestApp, errors, ITestResponse } from "./app";
 
 describe("identity", () => {
@@ -103,6 +104,60 @@ describe("identity", () => {
         expect((<ITestResponse>response.body).scheme).toBeUndefined();
         expect((<ITestResponse>response.body).claims).toBeUndefined();
     });    
+
+    test("identity that is asked to authenticate again gives the same result", async () => {
+        const authenticate = jest.fn<void, Parameters<IAuthenticationHandler["authenticate"]>>((context, result) => result.success({ id: "1" }));
+        const req: any = { context: {} };
+        await new Promise(resolve => identityMiddleware({ authenticationHandlers: [{ scheme: "test", authenticate }] })(req, <any>{}, resolve));
+
+        const result = await req.context.identity.authenticate();
+
+        expect(result).toEqual({ isAuthenticated: true });
+        expect(req.context.identity.claims).toEqual({ id: "1" });
+        expect(authenticate).toHaveBeenCalledTimes(1);
+    });
+
+    describe("first answer from an authentication handler", () => {
+        const answerNow = (answer: (result: AuthenticationVerifyResult) => void): IAuthenticationHandler => ({ scheme: "first", authenticate: (context, result) => answer(result) });
+        const answerLater = (answer: (result: AuthenticationVerifyResult) => void): IAuthenticationHandler => ({ scheme: "first", authenticate: (context, result) => { setTimeout(() => answer(result), 1); } });
+        const second: IAuthenticationHandler = { scheme: "second", authenticate: (context, result) => result.success({ id: "2" }) };
+        const secondLater: IAuthenticationHandler = { scheme: "second", authenticate: (context, result) => { setTimeout(() => result.success({ id: "2" }), 10); } };
+
+        test.each<[string, IAuthenticationHandler[], ITestResponse]>([
+            ["succeeds twice", [answerLater(result => { result.success({ id: "1" }); result.success({ id: "other" }); })], { isAuthenticated: true, scheme: "first", claims: { id: "1" } }],
+            ["skips and then succeeds", [answerLater(result => { result.skip(); result.success({ id: "1" }); }), second], { isAuthenticated: true, scheme: "second", claims: { id: "2" } }],
+            ["skips twice", [answerLater(result => { result.skip(); result.skip(); }), secondLater], { isAuthenticated: true, scheme: "second", claims: { id: "2" } }],
+            ["skips and then succeeds while the next handler is working", [answerNow(result => { result.skip(); result.success({ id: "1" }); }), secondLater], { isAuthenticated: true, scheme: "second", claims: { id: "2" } }],
+            ["skips and then throws while the next handler is working", [answerNow(result => { result.skip(); throw new Error("Thrown after skipping."); }), secondLater], { isAuthenticated: true, scheme: "second", claims: { id: "2" } }],
+            ["skips and then throws when the next handler answers right away", [answerNow(result => { result.skip(); throw new Error("Thrown after skipping."); }), second], { isAuthenticated: true, scheme: "second", claims: { id: "2" } }]
+        ])("counts when the handler %s", async (_, handlers, expected) => {
+            const app = await createTestApp(handlers);
+
+            const response = await request(app).get("/test");
+
+            expect(response.status).toBe(200);
+            expect(response.body).toEqual(expected);
+            expect(errors).toHaveLength(0);
+        });
+
+        test("counts when the handler fails and then succeeds", async () => {
+            const app = await createTestApp([answerLater(result => { result.fail("Testing"); result.success({ id: "1" }); })]);
+
+            const response = await request(app).get("/test");
+
+            expect(response.status).toBe(401);
+        });
+
+        test("counts when the handler reports an error and then skips", async () => {
+            const error = new Error("Accounts unavailable.");
+            const app = await createTestApp([answerLater(result => { result.error(error); result.skip(); }), second]);
+
+            const response = await request(app).get("/test");
+
+            expect(response.status).toBe(500);
+            expect(errors).toEqual([error]);
+        });
+    });
 
     describe("error from an authentication handler", () => {
         const error = createError(503, "Accounts unavailable.", { headers: { "Retry-After": "10" } });

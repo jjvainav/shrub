@@ -5,7 +5,7 @@ import * as path from "path";
 import createError, { HttpError } from "http-errors";
 import { Readable } from "stream";
 import { buffer } from "stream/consumers";
-import { ControllerInvoker, ExpressModule, Get, IControllerInvokerService, IExpressConfiguration, Route } from "../src";
+import { ControllerErrorRequestHandler, ControllerInvoker, ControllerRequestHandler, ExpressModule, Get, IControllerInvokerService, IControllerResponse, ICreateControllerInvokerOptions, IExpressConfiguration, Route } from "../src";
 
 interface IInvokerTestContext extends IControllerInvokerService {
 }
@@ -182,6 +182,102 @@ describe("invoker", () => {
         // this will be the length of the files/test.png file
         expect(data.byteLength).toBe(166214);
     });
+
+    describe("error from a function given to the invoker", () => {
+        const error = new Error("Accounts unavailable.");
+        const throwError = () => { throw error; };
+        const throwUndefined = () => { throw undefined; };
+
+        test.each<[string, ICreateControllerInvokerOptions]>([
+            ["prepare throws", { prepare: throwError }],
+            ["an async prepare throws", { prepare: async () => throwError() }],
+            ["handler throws", { handler: throwError }],
+            ["an async handler throws", { handler: async () => throwError() }]
+        ])("rejects the action when %s", async (_, options) => {
+            const invoker = context.createControllerInvoker(FooControllerInvoker, options);
+
+            await expect(invoker.getFoo()).rejects.toBe(error);
+        });
+
+        test.each<[string, "prepare" | "handler", ControllerRequestHandler]>([
+            ["prepare throws", "prepare", throwUndefined],
+            ["prepare rejects with", "prepare", () => Promise.reject()],
+            ["handler throws", "handler", throwUndefined],
+            ["handler rejects with", "handler", () => Promise.reject()]
+        ])("rejects the action with an error when %s undefined", async (_, name, handler) => {
+            const invoker = context.createControllerInvoker(FooControllerInvoker, { [name]: handler });
+
+            await expect(invoker.getFoo()).rejects.toThrow(`The ${name} function failed with a value that is not an error: undefined`);
+        });
+
+        test.each<[string, ControllerErrorRequestHandler]>([
+            ["throws", throwError],
+            ["is async and throws", async () => throwError()],
+            ["invokes next", (err, req, res, next) => next(error)]
+        ])("rejects the action when a controller method fails and error %s", async (_, handleError) => {
+            const invoker = context.createControllerInvoker(FooControllerInvoker, { error: handleError });
+
+            await expect(invoker.getFailedFoo()).rejects.toBe(error);
+            await expect(invoker.getFailedFooAsync()).rejects.toBe(error);
+        });
+
+        test("rejects the action without a retry when an async prepare throws after it invoked next", async () => {
+            const handleError = jest.fn<void, Parameters<ControllerErrorRequestHandler>>((err, req, res, next, retry) => { retry(); });
+            const invoker = context.createControllerInvoker(FooControllerInvoker, {
+                prepare: async (req, res, next) => {
+                    next();
+                    throw error;
+                },
+                error: handleError
+            });
+
+            await expect(invoker.getFoo()).rejects.toBe(error);
+            expect(handleError).not.toHaveBeenCalled();
+        });
+
+        test("leaves the response as it is when an async handler throws after the controller responded", async () => {
+            const handleError = jest.fn<void, Parameters<ControllerErrorRequestHandler>>((err, req, res, next, retry) => { retry(); });
+            const invoker = context.createControllerInvoker(FooControllerInvoker, {
+                handler: async (req, res, next) => {
+                    next();
+                    throw error;
+                },
+                error: handleError
+            });
+
+            await expect(invoker.getFoo()).resolves.toBe("foo");
+            expect(handleError).not.toHaveBeenCalled();
+        });
+
+        test("rejects the action with an error when error throws undefined", async () => {
+            const invoker = context.createControllerInvoker(FooControllerInvoker, { error: throwUndefined });
+
+            await expect(invoker.getSecureFoo()).rejects.toThrow("The error function failed with a value that is not an error: undefined");
+        });
+
+        test("rejects the action with the error of the request when error invokes next without one", async () => {
+            const invoker = context.createControllerInvoker(FooControllerInvoker, { error: (err, req, res, next) => next() });
+
+            await expect(invoker.getSecureFoo()).rejects.toMatchObject({ statusCode: 401 });
+        });
+
+        test("can be retried when prepare throws", async () => {
+            let shouldThrow = true;
+            const invoker = context.createControllerInvoker(FooControllerInvoker, {
+                prepare: (req, res, next) => {
+                    if (shouldThrow) {
+                        shouldThrow = false;
+                        throw error;
+                    }
+
+                    next();
+                },
+                error: (err, req, res, next, retry) => { retry(); }
+            });
+
+            await expect(invoker.getFoo()).resolves.toBe("foo");
+        });
+    });
 });
 
 @Route("/foo")
@@ -208,10 +304,20 @@ class FooController {
         stream.on("error", err => next(err));
     }
 
-    // this needs to come before getFooById so it's route gets registered first
+    // these need to come before getFooById so their routes get registered first
     @Get("/secure", authorize())
     getSecureFoo(req: Request, res: Response, next: NextFunction): void {
         res.json({ foo: "foo" });
+    }
+
+    @Get("/failed")
+    getFailedFoo(req: Request, res: Response, next: NextFunction): void {
+        throw new Error("Failed.");
+    }
+
+    @Get("/failed-async")
+    async getFailedFooAsync(req: Request, res: Response, next: NextFunction): Promise<void> {
+        throw new Error("Failed.");
     }
 
     @Get("/:id")
@@ -256,6 +362,22 @@ class FooControllerInvoker extends ControllerInvoker {
             path: `/foo/${id}`
         })
         .then(response => response.data.foo);
+    }
+
+    getFailedFoo(): Promise<IControllerResponse> {
+        return this.invokeAction({
+            controller: FooController,
+            method: "GET",
+            path: "/foo/failed"
+        });
+    }
+
+    getFailedFooAsync(): Promise<IControllerResponse> {
+        return this.invokeAction({
+            controller: FooController,
+            method: "GET",
+            path: "/foo/failed-async"
+        });
     }
 
     getSecureFoo(): Promise<string> {

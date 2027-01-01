@@ -1,8 +1,10 @@
 import { IInstantiationService } from "@shrub/core";
 import { NextFunction, Request, RequestHandler, Response, Router } from "express";
 import { PathParams } from "express-serve-static-core";
+import { toError } from "./utils";
 
 export type Constructor<T> = { new(...args: any[]): T };
+export type ControllerRequestHandler = (req: Request, res: Response, next: NextFunction) => void | Promise<void>;
 
 interface IRouterMatcher {
     (path: PathParams, ...handlers: RequestHandler[]): Router;
@@ -96,7 +98,7 @@ function getControllerActionRouteHandler(proto: any, propertyKey: string): Reque
             return next(new Error(`Controller '${proto.constructor.name}' not found for request '${req.path}'.`));
         }
 
-        const handler: (req: Request, res: Response, next: NextFunction) => void | Promise<void> = controller[propertyKey];
+        const handler: ControllerRequestHandler = controller[propertyKey];
         if (!handler) {
             return next(new Error(`Request handler method '${propertyKey}' not found on controller '${proto.constructor.name}'.`));
         }
@@ -108,13 +110,6 @@ function getControllerActionRouteHandler(proto: any, propertyKey: string): Reque
             next(toError(err, `The '${propertyKey}' method of controller '${proto.constructor.name}'`));
         }
     };
-}
-
-/** Gets the error to pass to next; anything but an object is wrapped because Express gives some values, such as "route", a meaning of their own. */
-function toError(value: unknown, whatFailed: string): Error {
-    return typeof value === "object" && value
-        ? <Error>value
-        : new Error(`${whatFailed} failed with a value that is not an error: ${String(value)}`, { cause: value });
 }
 
 function registerRoute(path: PathParams, handlers: RequestHandler[], cb: (router: Router) => IRouterMatcher): (router: Router, handler: RequestHandler) => void {
