@@ -1,0 +1,14 @@
+{
+    "extends": "../../tsconfig.base.json",
+    "compilerOptions": {
+      "composite": false,
+      "declaration": false,
+      "declarationMap": false,
+      // otherwise ts-jest reports a type error in an ES module as a problem with outDir
+      "noEmitOnError": false,
+      "outDir": "dist",
+      "strictPropertyInitialization": true,
+      "types": ["jest"]
+    },
+    "include": [".", "../src"]
+  }

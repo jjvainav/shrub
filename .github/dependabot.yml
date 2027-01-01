@@ -25,8 +25,5 @@ updates:
           - socket.io
           - typebox
           - url-join
-          - vue
-          - vue-i18n
-          - vue-router
           - yup
           - zod

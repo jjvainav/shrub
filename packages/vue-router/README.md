@@ -1,16 +1,16 @@
-# @shrub/vue-3-router
+# @shrub/vue-router
 
 Lets each module of a [shrub](https://github.com/jjvainav/shrub) Vue 3 app add its own routes to [Vue Router](https://router.vuejs.org).
 
-It builds on [vue-3](https://github.com/jjvainav/shrub/tree/master/packages/vue-3). If you are new to shrub, start with [the core guide](https://github.com/jjvainav/shrub/blob/master/packages/core/README.md).
+It builds on [@shrub/vue](https://github.com/jjvainav/shrub/tree/master/packages/vue). If you are new to shrub, start with [the core guide](https://github.com/jjvainav/shrub/blob/master/packages/core/README.md).
 
 ```bash
 npm init -y
-npm install --save-exact @shrub/core @shrub/vue-3 @shrub/vue-3-router vue@3.3.4 vue-router@4.2.2
+npm install --save-exact @shrub/core @shrub/vue @shrub/vue-router vue@3 vue-router@5
 npm install --save-dev esbuild
 ```
 
-Install the exact versions of Vue and Vue Router that the packages depend on, as above, so an update doesn't bring in a second copy.
+Your app installs Vue and Vue Router itself, as above, and shrub uses those copies. Vue Router 5 works, and so does Vue Router 4 from 4.2.2. shrub needs Vue 3.3.4 or a later Vue 3, and a newer Vue Router can need a newer one.
 
 ## Add routes from modules
 
@@ -18,8 +18,8 @@ Here `HomeModule` and `AboutModule` each add a page, and `ShellModule` mounts th
 
 ```typescript
 import { IModule, IModuleConfigurator, ModuleLoader } from "@shrub/core";
-import { IVueConfiguration, VueModule } from "@shrub/vue-3";
-import { IVueRouterConfiguration, VueRouterModule } from "@shrub/vue-3-router";
+import { IVueConfiguration, VueModule } from "@shrub/vue";
+import { IVueRouterConfiguration, VueRouterModule } from "@shrub/vue-router";
 import { defineComponent, h } from "vue";
 import { RouterLink, RouterView } from "vue-router";
 
@@ -78,10 +78,10 @@ Open http://localhost:8000 and follow the links.
 
 ## Render on the server
 
-In an app that is [rendered on the server](https://github.com/jjvainav/shrub/tree/master/packages/vue-3#render-on-the-server), answer every page's URL, such as with `server.get("*", …)`, and send the router to that page before rendering:
+In an app that is [rendered on the server](https://github.com/jjvainav/shrub/tree/master/packages/vue#render-on-the-server), answer every page's URL, such as with `server.get("*", …)`, and send the router to that page before rendering:
 
 ```typescript
-import { IVueRouterService } from "@shrub/vue-3-router";
+import { IVueRouterService } from "@shrub/vue-router";
 
 const { router } = modules.services.get(IVueRouterService);
 await router.push(req.url);

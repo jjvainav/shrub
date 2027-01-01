@@ -1,16 +1,16 @@
-# @shrub/vue-3-i18n
+# @shrub/vue-i18n
 
 Translates a Vue 3 app made of [shrub](https://github.com/jjvainav/shrub) modules, with [Vue I18n](https://vue-i18n.intlify.dev). Each module adds the messages for its own part of the app.
 
-It builds on [vue-3](https://github.com/jjvainav/shrub/tree/master/packages/vue-3). If you are new to shrub, start with [the core guide](https://github.com/jjvainav/shrub/blob/master/packages/core/README.md).
+It builds on [@shrub/vue](https://github.com/jjvainav/shrub/tree/master/packages/vue). If you are new to shrub, start with [the core guide](https://github.com/jjvainav/shrub/blob/master/packages/core/README.md).
 
 ```bash
 npm init -y
-npm install --save-exact @shrub/core @shrub/vue-3 @shrub/vue-3-i18n vue@3.3.4
+npm install --save-exact @shrub/core @shrub/vue @shrub/vue-i18n vue@3 vue-i18n@9
 npm install --save-dev esbuild
 ```
 
-Install the exact version of Vue that the packages depend on, as above, so an update doesn't bring in a second copy.
+Your app installs Vue and Vue I18n itself, as above, and shrub uses those copies. Vue 3 from 3.3.4 works, with Vue I18n 9 from 9.3.
 
 ## Add messages from a module
 
@@ -18,8 +18,8 @@ A module registers its messages by language, and its components translate them w
 
 ```typescript
 import { IModule, IModuleConfigurator, ModuleLoader } from "@shrub/core";
-import { IVueConfiguration, useService, VueModule } from "@shrub/vue-3";
-import { IVueI18nConfiguration, IVueI18nService, VueI18nModule } from "@shrub/vue-3-i18n";
+import { IVueConfiguration, useService, VueModule } from "@shrub/vue";
+import { IVueI18nConfiguration, IVueI18nService, VueI18nModule } from "@shrub/vue-i18n";
 import { defineComponent, h } from "vue";
 
 const Greeting = defineComponent({
