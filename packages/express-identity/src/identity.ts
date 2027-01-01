@@ -25,7 +25,7 @@ export interface IIdentity {
     readonly claims?: any;
     /** Indicates if the current request has an authenticated user; if not defined, then the current request has not yet been authenticated. */
     readonly isAuthenticated?: boolean;
-    /** Authenticates the current request; invoking it again gives the same result. */
+    /** Authenticates the current request; invoking it again gives the same result, until the user is logged out. */
     authenticate(): Promise<IAuthenticateResult>;
     /** Challenges the current authentication scheme. This is intended to be used inside express middleware. */
     challenge(req: Request, res: Response, next: NextFunction, options?: IChallengeOptions): void;
@@ -33,7 +33,7 @@ export interface IIdentity {
     deny(req: Request, res: Response, next: NextFunction): void;    
     /** Invoke to create a new session for an authenticated user with the provided claims. */
     login(claims: any): void;
-    /** Invoke to log out and destroy the current session. */
+    /** Invoke to log out and destroy the current session. The rest of the request has no authenticated user. */
     logout(): void;
 }
 
@@ -91,6 +91,7 @@ function createIdentity(context: IRequestContext, options: IIdentityOptions): II
     let result: IAuthenticateResult | undefined;
     let scheme: string | undefined;
     let claims: any;
+    let claimsForLogout: any;
 
     const authenticateWithHandlers = async (): Promise<IAuthenticateResult> => {
         for (const handler of handlers) {
@@ -98,6 +99,7 @@ function createIdentity(context: IRequestContext, options: IIdentityOptions): II
             if (answer !== "skipped") {
                 scheme = answer.scheme;
                 claims = answer.claims;
+                claimsForLogout = answer.claims;
                 result = answer.result;
                 return result;
             }
@@ -153,6 +155,8 @@ function createIdentity(context: IRequestContext, options: IIdentityOptions): II
             }
         }, 
         login: function(claims: any) {
+            claimsForLogout = claimsForLogout || claims;
+
             // note: When a user is logged in do not set the claims, the authentication handlers
             // are responsible for processing requests and setting the claims. In general,
             // the claims will be available upon the next request.
@@ -160,12 +164,18 @@ function createIdentity(context: IRequestContext, options: IIdentityOptions): II
             on(options.authenticationObservers, o => o.onLogin, fn => fn(context, claims));
         },
         logout: function() {
-            if (this.isAuthenticated) {
-                on(options.authenticationHandlers, o => o.onLogout, fn => fn(context, (<any>this).claims));
-                on(options.authenticationObservers, o => o.onLogout, fn => fn(context, (<any>this).claims));
-
-                scheme = undefined;
-                claims = undefined;
+            if (claimsForLogout) {
+                try {
+                    on(options.authenticationHandlers, o => o.onLogout, fn => fn(context, claimsForLogout));
+                    on(options.authenticationObservers, o => o.onLogout, fn => fn(context, claimsForLogout));
+                    claimsForLogout = undefined;
+                }
+                finally {
+                    scheme = undefined;
+                    claims = undefined;
+                    result = { isAuthenticated: false };
+                    authentication = Promise.resolve(result);
+                }
             }
         }
     };

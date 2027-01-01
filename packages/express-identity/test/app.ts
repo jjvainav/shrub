@@ -1,7 +1,7 @@
 import express from "express";
 import { HttpError } from "http-errors";
 import { IModule } from "@shrub/core";
-import { ExpressFactory, IExpressApplication, IExpressConfiguration } from "@shrub/express";
+import { ExpressFactory, ExpressModule, IExpressApplication, IExpressConfiguration } from "@shrub/express";
 import { ExpressSessionModule, IExpressSessionConfiguration, ISession, ISessionValueCollection } from "@shrub/express-session";
 import { IAuthenticationHandler } from "../src/authentication";
 import { authorization, IAuthorizationOptions } from "../src/authorization";
@@ -35,6 +35,14 @@ export const session = new class implements ISession {
 /** The errors that reached the error handler of the current test app. */
 export const errors: unknown[] = [];
 
+const formModule: IModule = {
+    name: "form-test",
+    dependencies: [ExpressModule],
+    configure: ({ config }) => {
+        config.get(IExpressConfiguration).use(express.urlencoded({ extended: true }));
+    }
+};
+
 const sessionModule: IModule = {
     name: "session-test",
     dependencies: [ExpressSessionModule],
@@ -56,7 +64,8 @@ export function createTestApp(authenticationHandlers: IAuthenticationHandler[], 
     return ExpressFactory.useModules([{
         name: "test",
         dependencies: [
-            // sessionModule needs to go first so it can inject the test session before the express identity middleware
+            // formModule and sessionModule need to go first so the express identity middleware can read the form and the test session
+            formModule,
             sessionModule,
             ExpressIdentityModule
         ],
@@ -81,6 +90,7 @@ export function createTestApp(authenticationHandlers: IAuthenticationHandler[], 
             });
 
             router.get("/test", requestHandlers);
+            router.post("/test", requestHandlers);
 
             // this is intentional to test combining multiple sub routers into a single route
             const subRouter = express.Router();
@@ -89,7 +99,6 @@ export function createTestApp(authenticationHandlers: IAuthenticationHandler[], 
 
             // the login/logout routes are to simply test the identity login/logout methods
             router.post("/login", (req, res) => {
-                // just use the query for this, otherwise a body-parser would need to be installed
                 const claims = <ILoginRequest><unknown>req.query;
                 req.context.identity!.login(claims);
                 res.status(200).json(claims);
@@ -99,6 +108,11 @@ export function createTestApp(authenticationHandlers: IAuthenticationHandler[], 
                 req.context.identity!.logout();
                 res.status(200).json({ success: true });
             });
+
+            router.post("/logout/test", (req, res, next) => {
+                req.context.identity!.logout();
+                next();
+            }, ...requestHandlers);
 
             if (tokenOptions) {
                 config.get(IExpressIdentityConfiguration).useTokenOptions(tokenOptions);
