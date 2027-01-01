@@ -10,7 +10,7 @@ npm install --save-exact @shrub/core @shrub/vue @shrub/vue-router vue@3 vue-rout
 npm install --save-dev esbuild
 ```
 
-Your app installs Vue and Vue Router itself, as above, and shrub uses those copies. Vue Router 5 works, and so does Vue Router 4 from 4.2.2. shrub needs Vue 3.3.4 or a later Vue 3, and a newer Vue Router can need a newer one.
+Your app installs Vue and Vue Router itself, as above, and shrub uses those copies. Vue 3 from 3.3.4 works, with Vue Router 5, or 4 from 4.2.2. A newer Vue Router can need a newer Vue.
 
 ## Add routes from modules
 

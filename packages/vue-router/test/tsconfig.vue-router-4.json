@@ -1,10 +1,9 @@
 {
     "extends": "./tsconfig.json",
     "compilerOptions": {
-        // These replace all of the paths in tsconfig.base.json, so vue is here again.
+        "baseUrl": "../../..",
         "paths": {
-            "vue": ["../node_modules/vue"],
-            "vue-router": ["../node_modules/vue-router-4"]
+            "vue-router": ["node_modules/vue-router-4"]
         }
     }
 }

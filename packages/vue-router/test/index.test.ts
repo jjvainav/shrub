@@ -8,7 +8,9 @@ const shellModule: IModule = {
     name: "shell",
     dependencies: [VueModule, VueRouterModule],
     configure: ({ config }) => {
-        config.get(IVueConfiguration).mount(defineComponent({ render: () => h(RouterView) }));
+        config.get(IVueConfiguration).mount(defineComponent({
+            setup: () => () => h(RouterView)
+        }));
     }
 };
 
@@ -17,7 +19,7 @@ function createPageModule(name: string, path: string): IModule {
         name,
         dependencies: [VueRouterModule],
         configure: ({ config }) => {
-            config.get(IVueRouterConfiguration).addRoute({ path, component: { render: () => h("main", name) } });
+            config.get(IVueRouterConfiguration).addRoute({ path, component: { setup: () => () => h("main", name) } });
         }
     };
 }

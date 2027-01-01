@@ -18,7 +18,7 @@
         "lib": ["dom", "ESNext"],
         "types": ["node"],
         // Each of these has a shrub package of the same name in this folder, which an import would otherwise find.
-        // The paths needn't exist, because TypeScript then looks in node_modules as usual.
+        // These lead nowhere on purpose. TypeScript then looks in node_modules as usual, and finds a package's own copy first.
         "paths": {
             "express": ["../../node_modules/express"],
             "http": ["../../node_modules/@types/node/http"],
