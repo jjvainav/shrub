@@ -41,6 +41,6 @@
         "@sprig/async-queue": "0.2.23",
         "@sprig/event-emitter": "0.2.23",
         "@sprig/unique-id": "0.2.23",
-        "cron-parser": "4.8.1"
+        "cron-parser": "5.10.1"
     }
 }
