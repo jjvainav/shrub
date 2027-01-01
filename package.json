@@ -9,8 +9,7 @@
         "url": "https://github.com/jjvainav/shrub.git"
     },
     "workspaces": {
-        "packages": ["packages/*", "website"],
-        "nohoist": ["**/vue*", "**/vue*/**"]
+        "packages": ["packages/*", "website"]
     },
     "scripts": {
         "bootstrap": "yarn install",

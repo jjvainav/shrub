@@ -20,9 +20,7 @@
         "paths": {
             "express": ["../../node_modules/express"],
             "http": ["../../node_modules/@types/node/http"],
-            "socket.io": ["../../node_modules/socket.io"],
-            "vue": ["node_modules/vue"],
-            "vue-i18n": ["node_modules/vue-i18n"]
+            "socket.io": ["../../node_modules/socket.io"]
         }
     }
 }

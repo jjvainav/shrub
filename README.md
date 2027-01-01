@@ -2,7 +2,7 @@
 
 Shrub is a TypeScript framework for building Node servers and Vue apps out of modules. A module is a class that groups one part of an app: the services it provides, the modules it depends on and the settings it accepts. Shrub loads the modules in the right order and gives each class the services it asks for.
 
-Modules and services are written the same way for the server and the browser. Packages in this repository add support for Express, Vue, messaging, job queues, logging and tracing, and you install only the ones you need. In the browser you can use `core`, `model`, logging, `tracing`, messaging with `messaging-local`, job queues with `queue-local`, and the Vue packages other than `vue-server`.
+Modules and services are written the same way for the server and the browser. Packages in this repository add support for Express, Vue, messaging, job queues, logging and tracing, and you install only the ones you need. In the browser you can use `core`, `model`, logging, `tracing`, messaging with `messaging-local`, job queues with `queue-local`, and the Vue packages.
 
 ## When to use it
 
@@ -17,7 +17,7 @@ For a small app with a few routes or one page, Express or Vue alone is simpler.
 
 Before you choose it, know that shrub:
 
-- builds on Express 4, and on Vue 3.3 or Vue 2.7
+- builds on Express 4 and Vue 3.3
 - injects services with TypeScript's `experimentalDecorators`, so that option has to be on
 - is still on `0.x` versions
 
@@ -148,9 +148,6 @@ Open http://localhost:3000/greetings/Ada, and it answers `{"message":"Hello, Ada
 | [vue-3](packages/vue-3) | Runs a Vue 3 app made of modules, with components that use services |
 | [vue-3-i18n](packages/vue-3-i18n) | Translates a Vue 3 app, and loads each language when it is needed |
 | [vue-3-router](packages/vue-3-router) | Lets each module add its own routes to a Vue 3 app |
-| [vue](packages/vue) | Runs a Vue 2 app made of modules |
-| [vue-i18n](packages/vue-i18n) | Translates a Vue 2 app |
-| [vue-server](packages/vue-server) | Renders a Vue 2 app on the server |
 
 ### Messaging
 
