@@ -33,7 +33,7 @@
     "dependencies": {
         "@shrub/core": "0.5.93",
         "@shrub/vue-3": "0.5.93",
-        "vue": "3.3.4",
+        "vue": "3.0.0",
         "vue-router": "4.2.2"
     }
 }

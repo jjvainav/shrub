@@ -35,7 +35,7 @@
         "@shrub/core": "0.5.93",
         "@shrub/model": "0.5.93",
         "@sprig/serialization": "0.2.23",
-        "vue": "2.7.14",
+        "vue": "3.0.0",
         "vue-class-component": "7.2.6"
     }
 }

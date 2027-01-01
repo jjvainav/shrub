@@ -36,7 +36,7 @@
         "@shrub/core": "0.5.93",
         "@shrub/vue": "0.5.93",
         "@sprig/event-emitter": "0.2.23",
-        "vue": "2.7.14",
+        "vue": "3.0.0",
         "vue-i18n": "8.28.2"
     }
 }

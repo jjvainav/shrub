@@ -38,7 +38,7 @@
         "@shrub/model": "0.5.93",
         "@shrub/vue": "0.5.93",
         "@sprig/serialization": "0.2.23",
-        "vue": "2.7.14",
+        "vue": "3.0.0",
         "vue-router": "3.6.5",
         "vue-server-renderer": "2.7.14"
     }
