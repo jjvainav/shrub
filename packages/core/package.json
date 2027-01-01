@@ -30,9 +30,9 @@
         "access": "public"
     },
     "scripts": {
-        "build": "tsc",
-        "build:esm": "tsc -p tsconfig.esm.json",
-        "clean": "rimraf ./dist && rimraf tsconfig.tsbuildinfo",
-        "test": "jest"
+        "build": "run -T tsc",
+        "build:esm": "run -T tsc -p tsconfig.esm.json",
+        "clean": "run -T rimraf ./dist && run -T rimraf tsconfig.tsbuildinfo",
+        "test": "run -T jest"
     }
 }

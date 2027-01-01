@@ -29,9 +29,9 @@
         "node": "^20.19.0 || >=22.12.0"
     },
     "scripts": {
-        "build": "tsc -b .",
-        "build:esm": "tsc -p tsconfig.esm.json",
-        "clean": "rimraf ./dist && rimraf tsconfig.tsbuildinfo",
+        "build": "run -T tsc -b .",
+        "build:esm": "run -T tsc -p tsconfig.esm.json",
+        "clean": "run -T rimraf ./dist && run -T rimraf tsconfig.tsbuildinfo",
         "test": "node --experimental-vm-modules ../../node_modules/jest/bin/jest.js"
     },
     "devDependencies": {

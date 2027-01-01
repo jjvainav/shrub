@@ -12,9 +12,7 @@ describe("check of the oldest Node.js version", () => {
         directory = mkdtempSync(join(tmpdir(), "shrub-check-"));
         write("lerna.json", { version: "1.0.0", npmClient: "yarn" });
         write("nx.json", { neverConnectToCloud: true, useDaemonProcess: false });
-        write("package.json", { name: "test", private: true, workspaces: ["packages/*"], scripts: {
-            check: `node ${resolve(__dirname, "../check-oldest-node.js")}`
-        } });
+        write("package.json", { name: "test", private: true, workspaces: ["packages/*"] });
         symlinkSync(resolve(__dirname, "../../node_modules"), join(directory, "node_modules"));
     });
 
@@ -30,10 +28,10 @@ describe("check of the oldest Node.js version", () => {
         write(`packages/${name}/dist/index.js`, code);
     }
 
-    function check(settings: NodeJS.ProcessEnv = {}, packageManager = "yarn") {
+    function check(settings: NodeJS.ProcessEnv = {}) {
         const env = { ...process.env, ...settings };
 
-        return new Promise<{ succeeded: boolean, output: string }>(done => execFile(packageManager, ["run", "check"], { cwd: directory, env }, (error, stdout, stderr) => done({
+        return new Promise<{ succeeded: boolean, output: string }>(done => execFile("node", [resolve(__dirname, "../check-oldest-node.js")], { cwd: directory, env }, (error, stdout, stderr) => done({
             succeeded: !error,
             output: stdout + stderr
         })));
@@ -68,22 +66,13 @@ describe("check of the oldest Node.js version", () => {
         expect(succeeded).toBe(false);
     });
 
-    test("when whoever runs it has turned off Yarn's check of the Node.js version", async () => {
+    test("when whoever runs it has turned off npm's check of the Node.js version", async () => {
         writePackage("newer", { node: ">=20" });
         writePackage("dependent", { node: ">=16", dependencies: { "@test/newer": "1.0.0" } });
 
-        const { succeeded, output } = await check({ YARN_IGNORE_ENGINES: "true", npm_config_ignore_engines: "true" });
+        const { succeeded, output } = await check({ npm_config_force: "true" });
 
         expect(output).toContain("::error::@test/dependent can't be installed on Node.js 16.0.0");
-        expect(succeeded).toBe(false);
-    });
-
-    test("when run with npm", async () => {
-        writePackage("library", { node: ">=16" });
-
-        const { succeeded, output } = await check({}, "npm");
-
-        expect(output).toContain("Run this check with Yarn");
         expect(succeeded).toBe(false);
     });
 

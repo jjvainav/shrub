@@ -9,7 +9,10 @@
         "url": "https://github.com/jjvainav/shrub.git"
     },
     "workspaces": {
-        "packages": ["packages/*", "website"]
+        "packages": [
+            "packages/*",
+            "website"
+        ]
     },
     "scripts": {
         "bootstrap": "yarn install",

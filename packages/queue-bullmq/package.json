@@ -31,9 +31,9 @@
         "node": ">=16"
     },
     "scripts": {
-        "build": "tsc -b .",
-        "clean": "rimraf ./dist && rimraf tsconfig.tsbuildinfo",
-        "test": "jest"
+        "build": "run -T tsc -b .",
+        "clean": "run -T rimraf ./dist && run -T rimraf tsconfig.tsbuildinfo",
+        "test": "run -T jest"
     },
     "dependencies": {
         "@shrub/core": "0.5.93",

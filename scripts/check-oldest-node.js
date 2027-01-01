@@ -2,17 +2,15 @@ const { execFile, execFileSync } = require("child_process");
 const { createReadStream, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require("fs");
 const { createServer } = require("http");
 const { tmpdir } = require("os");
-const { basename, join } = require("path");
+const { delimiter, join } = require("path");
 const { promisify } = require("util");
 
 const lerna = "./node_modules/.bin/lerna";
 const npmRegistry = "https://registry.npmjs.org";
 const loadSeconds = 60;
-// Yarn's own file, so that it can be run with another Node.js than the one on the PATH
-const yarn = basename(process.env.npm_execpath ?? "").startsWith("yarn") ? process.env.npm_execpath : undefined;
-// Without the settings of whoever runs this, which could turn off Yarn's check of the Node.js version, or give Node.js
+// Without the settings of whoever runs this, which could turn off npm's check of the Node.js version, or give Node.js
 // packages that aren't installed
-const cleanEnvironment = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^((npm_config|yarn)_.*|node_options|node_path)$/i.test(name)));
+const cleanEnvironment = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(npm_config_.*|node_options|node_path)$/i.test(name)));
 const runQuietly = promisify(execFile);
 
 function pack(directory) {
@@ -92,16 +90,17 @@ async function downloadNode(version, directory) {
     await runQuietly("curl", ["--fail", "--silent", "--show-error", "--location", "--retry", "3", "--output", archive, `https://nodejs.org/dist/v${version}/${release}.tar.gz`]);
     await runQuietly("tar", ["-xzf", archive, "-C", directory]);
 
-    return join(directory, release, "bin", "node");
+    return join(directory, release, "bin");
 }
 
 // Returns what went wrong, or nothing when the package can be installed and loaded
-async function installAndLoad({ name, manifest }, node, registry, directory) {
+async function installAndLoad({ name, manifest }, binDirectory, registry, directory) {
     const project = mkdtempSync(join(directory, "project-"));
     writeFileSync(join(project, "package.json"), JSON.stringify({ private: true }));
+    const options = { cwd: project, env: { ...cleanEnvironment, PATH: binDirectory + delimiter + process.env.PATH } };
 
     try {
-        await runQuietly(node, [yarn, "add", `${name}@${manifest.version}`, "--no-default-rc", "--non-interactive", "--registry", registry, "--cache-folder", join(directory, "cache")], { cwd: project, env: cleanEnvironment });
+        await runQuietly("npm", ["install", `${name}@${manifest.version}`, "--engine-strict", "--no-audit", "--no-fund", "--registry", registry, "--userconfig", join(directory, "npmrc"), "--cache", join(directory, "cache")], options);
     }
     catch (error) {
         return { summary: "can't be installed", output: error.stdout + error.stderr };
@@ -109,7 +108,7 @@ async function installAndLoad({ name, manifest }, node, registry, directory) {
 
     try {
         const load = "if (!Object.keys(require(process.argv[1])).length) { throw new Error(process.argv[1] + ' exports nothing'); }";
-        await runQuietly(node, ["-e", load, name], { cwd: project, env: cleanEnvironment, timeout: loadSeconds * 1000 });
+        await runQuietly("node", ["-e", load, name], { ...options, timeout: loadSeconds * 1000 });
     }
     catch (error) {
         const output = error.killed ? `Loading it took longer than ${loadSeconds} seconds, so it was stopped.\n${error.stderr}` : error.stderr || error.message;
@@ -117,9 +116,9 @@ async function installAndLoad({ name, manifest }, node, registry, directory) {
     }
 }
 
-async function checkEach(toCheck, nodes, registry, directory) {
+async function checkEach(toCheck, binDirectories, registry, directory) {
     for (const packedPackage of toCheck) {
-        const failure = await installAndLoad(packedPackage, nodes.get(packedPackage.oldest), registry, directory);
+        const failure = await installAndLoad(packedPackage, binDirectories.get(packedPackage.oldest), registry, directory);
 
         if (failure) {
             console.log(`::error::${packedPackage.name} ${failure.summary} on Node.js ${packedPackage.oldest}\n${failure.output}`);
@@ -132,10 +131,6 @@ async function checkEach(toCheck, nodes, registry, directory) {
 }
 
 async function check() {
-    if (!yarn) {
-        throw new Error("Run this check with Yarn: yarn check:oldest-node");
-    }
-
     const directory = mkdtempSync(join(tmpdir(), "shrub-oldest-node-"));
 
     try {
@@ -148,16 +143,16 @@ async function check() {
             throw new Error("No package names a Node.js version, so there is nothing to check.");
         }
 
-        const nodes = new Map();
+        const binDirectories = new Map();
 
         for (const version of new Set(toCheck.map(({ oldest }) => oldest))) {
-            nodes.set(version, await downloadNode(version, directory));
+            binDirectories.set(version, await downloadNode(version, directory));
         }
 
         const registry = await startRegistry(packed, directory);
 
         try {
-            await checkEach(toCheck, nodes, registry.url, directory);
+            await checkEach(toCheck, binDirectories, registry.url, directory);
         }
         finally {
             registry.stop();
