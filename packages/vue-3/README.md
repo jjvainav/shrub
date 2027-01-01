@@ -109,11 +109,119 @@ ModuleLoader.load({
 });
 ```
 
+## Render on the server
+
+The server sends the page already rendered, and the browser takes it over.
+
+```bash
+npm init -y
+npm install --save-exact @shrub/core @shrub/vue-3 vue@3.3.4
+npm install express@4
+npm install --save-dev typescript @types/express@4 esbuild
+```
+
+Add a `tsconfig.json`:
+
+```json
+{
+    "compilerOptions": {
+        "module": "nodenext",
+        "outDir": "dist",
+        "rootDir": "src",
+        "strict": true,
+        "target": "es2022"
+    },
+    "include": ["src"]
+}
+```
+
+The server and the browser load the same module, in `src/app.ts`:
+
+```typescript
+import { IModule, IModuleConfigurator } from "@shrub/core";
+import { IVueConfiguration, VueModule } from "@shrub/vue-3";
+import { defineComponent, h, ref } from "vue";
+
+const Counter = defineComponent({
+    setup() {
+        const count = ref(0);
+        return () => h("button", { onClick: () => count.value++ }, `Clicked ${count.value} times`);
+    }
+});
+
+export class AppModule implements IModule {
+    readonly name = "app";
+    readonly dependencies = [VueModule];
+
+    configure({ config }: IModuleConfigurator): void {
+        config.get(IVueConfiguration).mount(Counter);
+    }
+}
+```
+
+`src/server.ts` renders it for each request:
+
+```typescript
+import { ModuleLoader } from "@shrub/core";
+import { IVueAppService } from "@shrub/vue-3";
+import express from "express";
+import { renderToString } from "vue/server-renderer";
+import { AppModule } from "./app";
+
+const server = express();
+// index: false leaves "/" to the route below, whatever is in the folder
+server.use(express.static("public", { index: false }));
+
+server.get("/", async (req, res, next) => {
+    try {
+        // each request gets its own app, so no state is shared between visitors
+        const modules = await ModuleLoader.load({
+            modules: [AppModule],
+            settings: { vue: { ssr: true, isServer: true } }
+        });
+
+        try {
+            const html = await renderToString(modules.services.get(IVueAppService).app);
+            res.send(`<!DOCTYPE html><div id="app">${html}</div><script src="/client.js"></script>`);
+        }
+        finally {
+            await modules.dispose();
+        }
+    }
+    catch (error) {
+        // Express 4 doesn't catch what an async handler throws
+        next(error);
+    }
+});
+
+server.listen(3000, () => console.log("Listening on http://localhost:3000"));
+```
+
+`src/client.ts` takes over in the browser:
+
+```typescript
+import { ModuleLoader } from "@shrub/core";
+import { AppModule } from "./app";
+
+ModuleLoader.load({
+    modules: [AppModule],
+    settings: { vue: { ssr: true } }
+});
+```
+
+Build and start it:
+
+```bash
+npx tsc
+npx esbuild src/client.ts --bundle --outfile=public/client.js
+node dist/server.js
+```
+
+Open http://localhost:3000. The button is in the page the server sends, and counts clicks once the browser code has run.
+
 ## Related packages
 
 - [vue-3-router](https://github.com/jjvainav/shrub/tree/master/packages/vue-3-router) lets each module add its own routes.
 - [vue-3-i18n](https://github.com/jjvainav/shrub/tree/master/packages/vue-3-i18n) translates the app.
 
 Both load Vue, so an app made with another framework needs the router and translations for that framework instead.
-
-[The examples](https://github.com/jjvainav/shrub#where-to-go-next) include several Vue 3 apps, bundled with webpack.

@@ -115,21 +115,6 @@ Open http://localhost:3000/greetings/Ada, and it answers `{"message":"Hello, Ada
 
 - **[The core guide](packages/core/README.md)** explains modules, services, configuration and settings. Everything else builds on these.
 - **The package guides** show the packages most apps start with: [express](packages/express/README.md), [vue-3](packages/vue-3/README.md), [messaging](packages/messaging/README.md) and [queue](packages/queue/README.md).
-- **The examples** show how the pieces fit together in larger apps.
-
-| Example | What it shows |
-| --- | --- |
-| [01-hello](examples/01-hello) | An Express app with one controller |
-| [02-vue-mvc](examples/02-vue-mvc) | A Vue 2 page served by a controller |
-| [03-vue-ssr](examples/03-vue-ssr) | A Vue 2 page rendered on the server |
-| [04-workbench](examples/04-workbench) | A larger Vue 2 app and its API, split into packages that plug into a shared shell |
-| [05-event-stream](examples/05-event-stream) | Messages sent from one server to another |
-| [06-vue-3-mvc](examples/06-vue-3-mvc) | Vue 3 pages served by a controller |
-| [07-vue-3-app-packages](examples/07-vue-3-app-packages) | Vue 3 pages that each live in their own package |
-| [08-vue-3-workbench](examples/08-vue-3-workbench) | A larger Vue 3 app, split into packages that plug into a shared shell |
-| [09-vue-3-ssr](examples/09-vue-3-ssr) | A Vue 3 page rendered on the server |
-| [10-vue-3-router](examples/10-vue-3-router) | A Vue 3 app with routes |
-| [11-vue-3-i18n](examples/11-vue-3-i18n) | A Vue 3 app in more than one language |
 
 ## Packages
 
