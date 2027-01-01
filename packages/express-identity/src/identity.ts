@@ -94,7 +94,7 @@ function createIdentity(context: IRequestContext, options: IIdentityOptions): II
 
     const authenticateWithHandlers = async (): Promise<IAuthenticateResult> => {
         for (const handler of handlers) {
-            const answer = await getFirstAnswer(handler, context);
+            const answer = await authenticateWithHandler(handler, context);
             if (answer !== "skipped") {
                 scheme = answer.scheme;
                 claims = answer.claims;
@@ -185,29 +185,29 @@ function on<TFunction extends Function>(
     }
 }
 
-/** A promise settles once, so anything the handler does after its first answer changes nothing. */
-function getFirstAnswer(handler: IAuthenticationHandler, context: IRequestContext): Promise<IAuthenticationAnswer | "skipped"> {
-    return new Promise((resolve, reject) => {
-        const verifyResult: AuthenticationVerifyResult = {
+function authenticateWithHandler(handler: IAuthenticationHandler, context: IRequestContext): Promise<IAuthenticationAnswer | "skipped"> {
+    // a promise settles once, so anything the handler does after its first answer changes nothing
+    return new Promise(resolve => {
+        const error = (err: Error) => resolve({ result: { error: toHandlerError(err, handler, "authenticate") } });
+
+        invokeAuthenticate(handler, context, {
             success: claims => claims
                 ? resolve({ result: { isAuthenticated: true }, scheme: handler.scheme, claims })
-                : reject(new Error("claims required")),
+                : error(new Error(`The authenticate function of the '${handler.scheme}' authentication handler succeeded without claims.`)),
             fail: message => resolve({ result: { handler, isChallenged: true, message }, scheme: handler.scheme }),
-            error: err => resolve({ result: { error: toHandlerError(err, handler, "authenticate") } }),
+            error,
             skip: () => resolve("skipped")
-        };
-
-        const invokeHandler = async () => {
-            try {
-                await handler.authenticate(context, verifyResult);
-            }
-            catch (err) {
-                reject(toHandlerError(err, handler, "authenticate"));
-            }
-        };
-
-        invokeHandler();
+        });
     });
+}
+
+async function invokeAuthenticate(handler: IAuthenticationHandler, context: IRequestContext, result: AuthenticationVerifyResult): Promise<void> {
+    try {
+        await handler.authenticate(context, result);
+    }
+    catch (err: any) {
+        result.error(err);
+    }
 }
 
 async function challenge(handler: IAuthenticationHandler, parameters: IChallengeParameters | undefined, message: string | undefined, req: Request, res: Response, next: NextFunction): Promise<void> {

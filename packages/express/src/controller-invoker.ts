@@ -19,8 +19,8 @@ export interface IControllerInvokerOptions {
 
 /** 
  * Defines options when creating a new controller invoker. 
- * An error that handler or prepare throws, rejects with or passes to 'next' goes to the error callback, or rejects the invoked action when there is none.
- * If handler or prepare has already invoked 'next' when it throws or rejects, the error rejects the invoked action without a retry, unless the action has already completed.
+ * An error from handler, prepare, the application middleware or the controller goes to the error callback, or rejects the invoked action when there is none.
+ * Only the first error from each counts. When it comes after 'next' was invoked, it rejects the invoked action without a retry, unless the action has already completed.
  */
 export interface ICreateControllerInvokerOptions {
     /** A handler that gets invoked prior to invoking the action but after any pre-configured application middleware. */
@@ -100,27 +100,45 @@ export abstract class ControllerInvoker {
                 const res = this.createExpressResponse(resolve);
 
                 const invokeHandler = async (handler: ControllerRequestHandler, whatFailed: string, invokeNext: () => void) => {
+                    let hasFailed = false;
                     let hasInvokedNext = false;
-                    const next = (err?: any) => {
-                        hasInvokedNext = true;
-                        return err ? handleError(toError(err, whatFailed), req, res) : invokeNext();
+
+                    const fail = (value: unknown) => {
+                        if (!hasFailed) {
+                            hasFailed = true;
+                            const err = toError(value, whatFailed);
+
+                            // once the request has moved on a retry could run the action twice, so don't offer one
+                            if (hasInvokedNext) {
+                                reject(err);
+                            }
+                            else {
+                                handleError(err, req, res);
+                            }
+                        }
+                    };
+
+                    const next = (err?: any): void => {
+                        if (err) {
+                            fail(err);
+                        }
+                        else if (!hasFailed && !hasInvokedNext) {
+                            hasInvokedNext = true;
+                            invokeNext();
+                        }
                     };
 
                     try {
                         await handler(req, res, next);
                     }
-                    catch (thrown) {
-                        const err = toError(thrown, whatFailed);
-                        // once the request has moved on a retry could run the action twice, so don't offer one
-                        return hasInvokedNext ? reject(err) : handleError(err, req, res);
+                    catch (err) {
+                        fail(err);
                     }
                 };
 
-                // first invoke prepare
+                // each step runs inside the 'next' of the one before, so the controller sees an async context that prepare or handler wraps around 'next'
                 invokeHandler(this.prepare, "The prepare function", () =>
-                    // if successful, invoke the application middleware pipeline
                     invokeHandler(this.options.app, "The application", () =>
-                        // next, invoke the handler prior to invoking the route/controller
                         invokeHandler(this.handler, "The handler function", () =>
                             // the router handles invoking the controller and if next is invoked without an error assume a 404
                             invokeHandler(router, "The controller", () =>

@@ -117,7 +117,7 @@ describe("token authentication", () => {
             .set("Authorization", "Bearer my_token");
 
         expect(response.status).toBe(500);
-        expect(response.body.message).toBe("claims required");
+        expect(response.body.message).toBe("The authenticate function of the 'bearer-token' authentication handler succeeded without claims.");
         expect(errors).toHaveLength(1);
     });
 

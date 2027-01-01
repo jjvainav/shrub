@@ -118,13 +118,14 @@ describe("identity", () => {
     });
 
     describe("first answer from an authentication handler", () => {
-        const answerNow = (answer: (result: AuthenticationVerifyResult) => void): IAuthenticationHandler => ({ scheme: "first", authenticate: (context, result) => answer(result) });
+        const answerNow = (answer: (result: AuthenticationVerifyResult) => void | Promise<void>): IAuthenticationHandler => ({ scheme: "first", authenticate: (context, result) => answer(result) });
         const answerLater = (answer: (result: AuthenticationVerifyResult) => void): IAuthenticationHandler => ({ scheme: "first", authenticate: (context, result) => { setTimeout(() => answer(result), 1); } });
         const second: IAuthenticationHandler = { scheme: "second", authenticate: (context, result) => result.success({ id: "2" }) };
         const secondLater: IAuthenticationHandler = { scheme: "second", authenticate: (context, result) => { setTimeout(() => result.success({ id: "2" }), 10); } };
 
         test.each<[string, IAuthenticationHandler[], ITestResponse]>([
             ["succeeds twice", [answerLater(result => { result.success({ id: "1" }); result.success({ id: "other" }); })], { isAuthenticated: true, scheme: "first", claims: { id: "1" } }],
+            ["succeeds and then throws", [answerNow(async result => { result.success({ id: "1" }); throw new Error("Thrown after succeeding."); })], { isAuthenticated: true, scheme: "first", claims: { id: "1" } }],
             ["skips and then succeeds", [answerLater(result => { result.skip(); result.success({ id: "1" }); }), second], { isAuthenticated: true, scheme: "second", claims: { id: "2" } }],
             ["skips twice", [answerLater(result => { result.skip(); result.skip(); }), secondLater], { isAuthenticated: true, scheme: "second", claims: { id: "2" } }],
             ["skips and then succeeds while the next handler is working", [answerNow(result => { result.skip(); result.success({ id: "1" }); }), secondLater], { isAuthenticated: true, scheme: "second", claims: { id: "2" } }],
@@ -214,22 +215,6 @@ describe("identity", () => {
             expect(response.status).toBe(500);
             expect(response.body.message).toBe("The challenge function of the 'test' authentication handler failed with a value that is not an error: undefined");
             expect(errors).toHaveLength(1);
-        });
-
-        test("leaves the answer as it is when an async handler throws after it", async () => {
-            const app = await createTestApp([{
-                scheme: "test",
-                authenticate: async (context, result) => {
-                    result.success({ id: "1" });
-                    throw new Error("Thrown after answering.");
-                }
-            }]);
-
-            const response = await request(app).get("/test");
-
-            expect(response.status).toBe(200);
-            expect((<ITestResponse>response.body).claims.id).toBe("1");
-            expect(errors).toHaveLength(0);
         });
     });
 });
