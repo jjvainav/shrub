@@ -128,6 +128,15 @@ describe("identity", () => {
         expect(authenticate).toHaveBeenCalledTimes(1);
     });
 
+    test("login leaves the current request without a user", async () => {
+        const { identity } = await createContext({ authenticationHandlers: [{ scheme: "test", authenticate: (context, result) => result.skip() }] });
+
+        identity!.login({ id: "1" });
+
+        expect(identity!.isAuthenticated).toBe(false);
+        expect(identity!.claims).toBeUndefined();
+    });
+
     describe.each<[string, IAuthenticationHandler]>([
         ["a session", sessionAuthentication()],
         ["a bearer token", tokenAuthentication({ verifyToken: (token, success) => success({ id: "1" }) })]

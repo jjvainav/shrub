@@ -94,8 +94,6 @@ function createIdentity(context: IRequestContext, options: IIdentityOptions): II
     let result: IAuthenticateResult | undefined;
     let scheme: string | undefined;
     let claims: any;
-    // onLogout gets these, because claims has no user who logs in during the request, and is cleared even when an onLogout throws
-    let claimsForLogout: any;
 
     const authenticateWithHandlers = async (): Promise<IAuthenticateResult> => {
         for (const handler of handlers) {
@@ -103,7 +101,6 @@ function createIdentity(context: IRequestContext, options: IIdentityOptions): II
             if (answer !== "skipped") {
                 scheme = answer.scheme;
                 claims = answer.claims;
-                claimsForLogout = answer.claims;
                 result = answer.result;
                 return result;
             }
@@ -115,7 +112,7 @@ function createIdentity(context: IRequestContext, options: IIdentityOptions): II
 
     return {
         get claims(): any {
-            return claims;
+            return this.isAuthenticated ? claims : undefined;
         },
         get isAuthenticated(): boolean | undefined { 
             return result && result.isAuthenticated === true;
@@ -158,25 +155,23 @@ function createIdentity(context: IRequestContext, options: IIdentityOptions): II
                 next(createError(403));
             }
         }, 
-        login: function(claims: any) {
-            claimsForLogout = claimsForLogout || claims;
-
-            // note: When a user is logged in do not set the claims, the authentication handlers
-            // are responsible for processing requests and setting the claims. In general,
-            // the claims will be available upon the next request.
-            on(options.authenticationHandlers, o => o.onLogin, fn => fn(context, claims));
-            on(options.authenticationObservers, o => o.onLogin, fn => fn(context, claims));
+        login: function(loginClaims: any) {
+            // note: A login does not authenticate the current request, the authentication handlers
+            // are responsible for that. In general, the identity will have the claims upon the next
+            // request. They are kept here so the user can be logged out during this one.
+            claims = claims || loginClaims;
+            on(options.authenticationHandlers, o => o.onLogin, fn => fn(context, loginClaims));
+            on(options.authenticationObservers, o => o.onLogin, fn => fn(context, loginClaims));
         },
         logout: function() {
-            if (claimsForLogout) {
+            if (claims) {
                 try {
-                    on(options.authenticationHandlers, o => o.onLogout, fn => fn(context, claimsForLogout));
-                    on(options.authenticationObservers, o => o.onLogout, fn => fn(context, claimsForLogout));
-                    claimsForLogout = undefined;
+                    on(options.authenticationHandlers, o => o.onLogout, fn => fn(context, claims));
+                    on(options.authenticationObservers, o => o.onLogout, fn => fn(context, claims));
+                    claims = undefined;
                 }
                 finally {
                     scheme = undefined;
-                    claims = undefined;
                     result = { isAuthenticated: false };
                     authentication = Promise.resolve(result);
                 }
