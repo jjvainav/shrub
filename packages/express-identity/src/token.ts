@@ -20,8 +20,11 @@ export interface ITokenAuthenticationOptions {
     readonly realm?: string;
     /** Gets one or more scopes for the provided claims; this is used when denying an unauthenticated request. */
     readonly getScopes?: (claims: any) => string | string[];
-    /** A callback to verify the bearer token and return the identity claims associated with the token if successful. */
-    readonly verifyToken: (token: string, success: (claims: any) => void, fail: (reason: string) => void) => void;
+    /** 
+     * A callback to verify the bearer token and return the identity claims associated with the token if successful. 
+     * If it throws or rejects before it answers, the error is passed to the app's error handler.
+     */
+    readonly verifyToken: (token: string, success: (claims: any) => void, fail: (reason: string) => void) => void | Promise<void>;
 }
 
 interface IAuthenticateHeaderOptions {
@@ -79,15 +82,14 @@ export function tokenAuthentication(options: ITokenAuthenticationOptions): IAuth
     return {
         scheme: "bearer-token",
         authenticate: (context, result) => {
-            if (context.token) {
-                options.verifyToken(
-                    context.token,
-                    claims => result.success(claims),
-                    reason => result.fail(reason));
+            if (!context.token) {
+                return result.skip();
             }
-            else {
-                result.skip();
-            }
+
+            return options.verifyToken(
+                context.token,
+                claims => result.success(claims),
+                reason => result.fail(reason));
         },
         challenge: (req, result, parameters, message) => result.send(invalidToken(message)),
         deny: (req, result) => {
