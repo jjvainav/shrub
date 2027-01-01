@@ -82,7 +82,7 @@ Open http://localhost:3000 and log in with the password `example`.
 - The claims are what your app wants to know about a user on each request. They are kept in a signed cookie that the browser can read, so leave out anything secret. Keep them under about 2 KB, and less when your app keeps other values in the session. A browser drops a cookie over 4 KB without an error, and the user isn't logged in.
 - `start` and `end` take effect from the next request. `identity` still says who the current one is from, so respond or redirect right after them.
 - `authorization()` only lets a request through when it has a user, and sends any other to `failureRedirectUrl`.
-- When a proxy handles https for your server, call `app.set("trust proxy", 1)`, so Express knows that a secure cookie can be sent.
+- When a proxy handles https for your server, call `app.set("trust proxy", 1)`, so Express knows that a secure cookie can be sent. Without it, a login gets its normal response, but the user isn't logged in on the next request, and the server's error output says why.
 
 ## Accept bearer tokens
 

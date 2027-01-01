@@ -43,10 +43,10 @@ describe.each<[string, string, string[] | undefined, ICookieSessionOptions]>([
         const response = await request(app).get("/test");
         const nextResponse = await request(app).get("/test");
 
-        for (const { status, body, headers } of [response, nextResponse]) {
-            expect(status).toBe(201);
-            expect(body).toEqual({ user: "Ann" });
-            expect(headers["set-cookie"]).toEqual(["a=1; Path=/", "b=2; Path=/"]);
+        for (const each of [response, nextResponse]) {
+            expect(each.status).toBe(201);
+            expect(each.body).toEqual({ user: "Ann" });
+            expect(each.get("Set-Cookie")).toEqual(["a=1; Path=/", "b=2; Path=/"]);
         }
 
         expect(emitWarning.mock.calls).toEqual([
@@ -56,7 +56,7 @@ describe.each<[string, string, string[] | undefined, ICookieSessionOptions]>([
     });
 
     test("sends no cookie when the response has none of its own", async () => {
-        jest.spyOn(process, "emitWarning").mockImplementation(() => {});
+        const emitWarning = jest.spyOn(process, "emitWarning").mockImplementation(() => {});
         const app = await createTestApp(keys, options, (req, res) => {
             req.context.session!.values.user = "Ann";
             res.sendStatus(204);
@@ -66,5 +66,6 @@ describe.each<[string, string, string[] | undefined, ICookieSessionOptions]>([
 
         expect(response.status).toBe(204);
         expect(response.get("Set-Cookie")).toBeUndefined();
+        expect(emitWarning.mock.calls).toEqual([[`The session was not saved. Error: ${reason}`]]);
     });
 });
