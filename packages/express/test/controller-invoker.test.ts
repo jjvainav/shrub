@@ -224,7 +224,7 @@ describe("invoker", () => {
         ])("rejects the action with an error when %s undefined", async (_, name, handler) => {
             const invoker = context.createControllerInvoker(FooControllerInvoker, { [name]: handler });
 
-            await expect(invoker.getFoo()).rejects.toThrow(`The ${name} function failed with a value that is not an error: undefined`);
+            await expect(invoker.getFoo()).rejects.toThrow(`The ${name} step failed with a value that is not an error: undefined`);
         });
 
         test.each<[string, ControllerErrorRequestHandler]>([
@@ -289,7 +289,7 @@ describe("invoker", () => {
         test("rejects the action with an error when prepare invokes next with a string", async () => {
             const invoker = context.createControllerInvoker(FooControllerInvoker, { prepare: (req, res, next) => next("route") });
 
-            await expect(invoker.getFoo()).rejects.toThrow("The prepare function failed with a value that is not an error: route");
+            await expect(invoker.getFoo()).rejects.toThrow("The prepare step failed with a value that is not an error: route");
         });
 
         test("rejects the action with an error when error invokes next with a string", async () => {

@@ -99,14 +99,14 @@ export abstract class ControllerInvoker {
                 // create the express Response object that will resolve the Promise when the response has ended (i.e. when res.end is inovked)
                 const res = this.createExpressResponse(resolve);
 
-                const invokeStep = async (step: ControllerRequestHandler, whatFailed: string, invokeNext: () => Promise<void>) => {
+                const invokeStep = async (name: string, step: ControllerRequestHandler, invokeNext: () => Promise<void>) => {
                     let hasFailed = false;
                     let hasInvokedNext = false;
 
                     const fail = (value: unknown) => {
                         if (!hasFailed) {
                             hasFailed = true;
-                            const err = toError(value, whatFailed);
+                            const err = toError(value, `The ${name} step`);
 
                             // once the request has moved on a retry could run the action twice, so don't offer one
                             if (hasInvokedNext) {
@@ -137,11 +137,11 @@ export abstract class ControllerInvoker {
                 };
 
                 // each step runs inside the 'next' of the one before, so the controller sees an async context that prepare or handler wraps around 'next'
-                invokeStep(this.prepare, "The prepare function", () =>
-                    invokeStep(this.options.app, "The application", () =>
-                        invokeStep(this.handler, "The handler function", () =>
+                invokeStep("prepare", this.prepare, () =>
+                    invokeStep("application", this.options.app, () =>
+                        invokeStep("handler", this.handler, () =>
                             // the router handles invoking the controller and if next is invoked without an error assume a 404
-                            invokeStep(router, "The controller", () =>
+                            invokeStep("controller", router, () =>
                                 handleError(new Error(`Path ${options.path} not found.`), req, res)))));
             };
 
