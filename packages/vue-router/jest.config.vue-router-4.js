@@ -1,4 +1,9 @@
 const config = require("./jest.config.js");
+const { version } = require("vue-router-4/package.json");
+
+if (!version.startsWith("4.")) {
+    throw new Error(`vue-router-4 has to be a release of Vue Router 4, but it is ${version}.`);
+}
 
 module.exports = {
     ...config,
