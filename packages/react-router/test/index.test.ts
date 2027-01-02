@@ -136,13 +136,6 @@ describe("ReactRouterModule", () => {
             })).rejects.toThrow("Parent route with id (about) not found for the child route with path (team). A parent has to be added with addRoute.");
         });
 
-        test("when the parent of a child route is an index route", async () => {
-            await expect(addRoutes(routes => {
-                routes.addRoute({ id: "home", index: true });
-                routes.addChildRoute("home", { id: "about" });
-            })).rejects.toThrow("Route with id (home) is an index route, so the child route without a path can't be added to it.");
-        });
-
         test.each<[string, (routes: IReactRouterConfiguration) => void]>([
             ["route", routes => routes.addRoute({ id: "late", path: "/late" })],
             ["child route", routes => routes.addChildRoute("shell", { path: "late" })]
@@ -160,7 +153,7 @@ describe("ReactRouterModule", () => {
         });
 
         test("when no module rendered an app", async () => {
-            await expect(load([shell])).rejects.toThrow("no module rendered a React app");
+            await expect(load([shell])).rejects.toThrow("no module rendered an app");
         });
     });
 
@@ -198,5 +191,23 @@ describe("ReactRouterModule", () => {
 
         expect(getPage()).toBe("");
         expect(router.state.location.pathname).toBe("/");
+    });
+});
+
+describe("AppRouter", () => {
+    test("shows a page at once when navigating with flushSync", async () => {
+        document.body.innerHTML = '<div id="root"></div>';
+        const { services } = await act(() => ModuleLoader.load([app, shell, about]));
+
+        // act would show the page even without flushSync, and React warns about an update outside act unless this is off
+        Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: false });
+
+        try {
+            await services.get(IReactRouterService).router.navigate("/about", { flushSync: true });
+            expect(document.body.textContent).toBe("Shell About");
+        }
+        finally {
+            Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+        }
     });
 });

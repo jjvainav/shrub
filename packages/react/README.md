@@ -5,20 +5,33 @@ Runs a [React](https://react.dev) app made of [shrub](https://github.com/jjvaina
 Use it when a React app is growing into several parts that share services. If you are new to shrub, start with [the core guide](https://github.com/jjvainav/shrub/blob/master/packages/core/README.md).
 
 ```bash
+npm init -y
 npm install --save-exact @shrub/core @shrub/react react@19 react-dom@19
+npm install --save-dev esbuild typescript @types/react@19 @types/react-dom@19
 ```
 
-It works in the browser, and rendering on the server isn't supported. The examples are TypeScript, which also needs React's types:
+Your app installs React itself, as above, and shrub uses that copy. Any React 19 release works. The app runs in the browser, and rendering on the server isn't supported.
 
-```bash
-npm install --save-dev @types/react@19 @types/react-dom@19
+Add a `tsconfig.json`:
+
+```json
+{
+    "compilerOptions": {
+        "experimentalDecorators": true,
+        "jsx": "react-jsx",
+        "module": "esnext",
+        "moduleResolution": "bundler",
+        "noEmit": true,
+        "strict": true,
+        "target": "es2022"
+    },
+    "include": ["src"]
+}
 ```
-
-In `tsconfig.json`, set `experimentalDecorators` to `true` and `jsx` to `react-jsx`.
 
 ## Render an app that uses a service
 
-One module renders the app, and `useService` gives a component a service.
+One module renders the app, and `useService` gives a component a service. Put this in `src/main.tsx`:
 
 ```tsx
 import { createService, ModuleLoader, Singleton, type IModule, type IModuleConfigurator, type IServiceRegistration } from "@shrub/core";
@@ -62,13 +75,23 @@ class CounterModule implements IModule {
 ModuleLoader.load([CounterModule]);
 ```
 
-The page needs an element with the id `root` for the app to render into:
+The page needs an element with the id `root` for the app to render into. Add `public/index.html`:
 
 ```html
+<!DOCTYPE html>
 <div id="root"></div>
+<script src="/main.js"></script>
 ```
 
-Only one app can be rendered. It appears once every module has been configured, and loading fails when no module rendered one. Use the packages made for React with it, since those for Vue show nothing in a React app.
+Bundle and serve it with [esbuild](https://esbuild.github.io):
+
+```bash
+npx esbuild src/main.tsx --bundle --outfile=public/main.js --servedir=public
+```
+
+Open http://localhost:8000 and click the button.
+
+An app renders exactly once. It appears after every module has been configured, so the modules can be loaded in any order. An app made with another framework needs the packages for that framework instead.
 
 ## Follow a value as it changes
 
@@ -147,4 +170,4 @@ ModuleLoader.load({
 
 ## Related packages
 
-- [react-router](https://github.com/jjvainav/shrub/tree/master/packages/react-router) lets each module add its own pages.
+- [@shrub/react-router](https://github.com/jjvainav/shrub/tree/master/packages/react-router) lets each module add its own pages.
