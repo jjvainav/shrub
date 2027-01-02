@@ -1,3 +1,4 @@
+// Kept the same as scripts/use-newest-versions.js in sprig, apart from the website.
 const { execFileSync } = require("child_process");
 const { readFileSync, writeFileSync } = require("fs");
 const { join } = require("path");
@@ -15,10 +16,9 @@ function replaceVersions(dependencies, ranges) {
 // exact version of the same packages without a peer range, and has to move with the packages it shows.
 function allowPeerRanges(files) {
     const manifests = files.map(file => JSON.parse(readFileSync(file, "utf8")));
-    const sharedRanges = Object.assign({}, ...manifests.map(({ peerDependencies }) => peerDependencies));
+    const ranges = Object.assign({}, ...manifests.map(({ peerDependencies }) => peerDependencies));
 
     manifests.forEach((manifest, index) => {
-        const ranges = { ...sharedRanges, ...manifest.peerDependencies };
         const dependencies = replaceVersions(manifest.dependencies, ranges);
         const devDependencies = replaceVersions(manifest.devDependencies, ranges);
         writeFileSync(files[index], `${JSON.stringify({ ...manifest, dependencies, devDependencies }, undefined, 4)}\n`);

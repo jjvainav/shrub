@@ -10,7 +10,7 @@ updates:
       security-fixes:
         applies-to: security-updates
         patterns: ["*"]
-        # What an app installs itself, in the peerDependencies of a package.json under packages/.
+        # Every package in the peerDependencies of a package.json under packages/.
         # Each gets a pull request of its own, because Dependabot can offer a major version that shrub
         # doesn't support yet, and in a group that holds up the other fixes.
         exclude-patterns:

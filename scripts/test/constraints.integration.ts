@@ -43,6 +43,13 @@ describe("check of the versions in each package.json", () => {
         expect(succeeded).toBe(true);
     });
 
+    test("when a package that isn't published has a range in dependencies", async () => {
+        const { succeeded, output } = await check({ private: true, dependencies: { uuid: "^11.1.1" } });
+
+        expect(output).toContain("packages/express/package.json: uuid ");
+        expect(succeeded).toBe(false);
+    });
+
     test.each([
         ["an exact version in dependencies", { dependencies: { uuid: "11.1.1" } }, "uuid"],
         ["a range in dependencies that allows every major version", { dependencies: { uuid: ">=11.1.1" } }, "uuid"],
@@ -50,7 +57,6 @@ describe("check of the versions in each package.json", () => {
         ["a peer dependency that is missing from devDependencies", { peerDependencies: { zod: "^4.0.0" } }, "zod"],
         ["a range in devDependencies", { devDependencies: { typescript: "^5.9.3" } }, "typescript"],
         ["a range under another name in devDependencies", { devDependencies: { "zod-3": "npm:zod@^3.21.4" } }, "zod-3"],
-        ["a range in dependencies, and isn't published", { private: true, dependencies: { uuid: "^11.1.1" } }, "uuid"],
         ["a range for a package of shrub", { dependencies: { "@shrub/core": "^1.0.0" } }, "@shrub/core"]
     ])("when a package has %s", async (_, fields, name) => {
         const { succeeded, output } = await check(fields);

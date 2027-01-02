@@ -1,3 +1,4 @@
+// Kept the same as yarn.config.cjs in sprig, apart from packages that aren't published.
 // The README says why each kind of dependency has the version it has
 
 const exactVersion = /^(npm:.+@)?\d+\.\d+\.\d+(-[\w.-]+)?$/;
