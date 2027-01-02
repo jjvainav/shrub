@@ -22,6 +22,8 @@
         "paths": {
             "express": ["../../node_modules/express"],
             "http": ["../../node_modules/@types/node/http"],
+            "react": ["../../node_modules/react"],
+            "react-router": ["../../node_modules/react-router"],
             "socket.io": ["../../node_modules/socket.io"],
             "vue": ["../../node_modules/vue"],
             "vue-i18n": ["../../node_modules/vue-i18n"],

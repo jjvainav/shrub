@@ -1,8 +1,8 @@
 # Shrub
 
-Shrub is a TypeScript framework for building Node servers and Vue apps out of modules. A module is a class that groups one part of an app: the services it provides, the modules it depends on and the settings it accepts. Shrub loads the modules in the right order and gives each class the services it asks for.
+Shrub is a TypeScript framework for building Node servers and React or Vue apps out of modules. A module is a class that groups one part of an app: the services it provides, the modules it depends on and the settings it accepts. Shrub loads the modules in the right order and gives each class the services it asks for.
 
-Modules and services are written the same way for the server and the browser. Packages in this repository add support for Express, Vue, messaging, job queues, logging and tracing, and you install only the ones you need. In the browser you can use `core`, `model`, logging, `tracing`, messaging with `messaging-local`, job queues with `queue-local`, and the Vue packages.
+Modules and services are written the same way for the server and the browser. Packages in this repository add support for Express, React, Vue, messaging, job queues, logging and tracing, and you install only the ones you need. In the browser you can use `core`, `model`, logging, `tracing`, messaging with `messaging-local`, job queues with `queue-local`, and the React and Vue packages.
 
 ## When to use it
 
@@ -13,11 +13,11 @@ Shrub suits an app that is growing into several parts, when you want to:
 - build several apps from the same set of parts
 - structure the server and the browser code the same way
 
-For a small app with a few routes or one page, Express or Vue alone is simpler.
+For a small app with a few routes or one page, Express, React or Vue alone is simpler.
 
 Before you choose it, know that shrub:
 
-- builds on Express 4 and Vue 3
+- builds on Express 4, React 19 and Vue 3
 - injects services with TypeScript's `experimentalDecorators`, so that option has to be on
 - is still on `0.x` versions
 
@@ -114,7 +114,7 @@ Open http://localhost:3000/greetings/Ada, and it answers `{"message":"Hello, Ada
 ## Where to go next
 
 - **[The core guide](packages/core/README.md)** explains modules, services, configuration and settings. Everything else builds on these.
-- **The package guides** show the packages most apps start with: [express](packages/express/README.md), [vue](packages/vue/README.md), [messaging](packages/messaging/README.md) and [queue](packages/queue/README.md).
+- **The package guides** show the packages most apps start with: [express](packages/express/README.md), [react](packages/react/README.md), [vue](packages/vue/README.md), [messaging](packages/messaging/README.md) and [queue](packages/queue/README.md).
 
 ## Packages
 
@@ -140,6 +140,13 @@ Open http://localhost:3000/greetings/Ada, and it answers `{"message":"Hello, Ada
 | [express-yup](packages/express-yup) | Turns Yup validation errors into 400 responses |
 | [express-zod](packages/express-zod) | Turns Zod validation errors into 400 responses |
 | [socket.io](packages/socket.io) | Runs a Socket.IO server on the shared HTTP server |
+
+### React
+
+| Package | What it does |
+| --- | --- |
+| [react](packages/react) | Runs a React app made of modules, with components that use services |
+| [react-router](packages/react-router) | Lets each module add its own pages to a React app |
 
 ### Vue
 

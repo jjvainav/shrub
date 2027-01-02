@@ -14,6 +14,9 @@ updates:
         # Each gets a pull request of its own, because Dependabot can offer a major version that shrub
         # doesn't support yet, and in a group that holds up the other fixes.
         exclude-patterns:
+          - react
+          - react-dom
+          - react-router
           - typebox
           - vue
           - vue-i18n
