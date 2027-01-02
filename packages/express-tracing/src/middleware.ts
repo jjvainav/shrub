@@ -28,11 +28,11 @@ export const requestTracing = (options?: IRequestTracingOptions): RequestHandler
         // request on the same connection (Node 22), the response may not emit
         // 'close' or 'finish' on disconnect; watch the socket too.
         let ended = false;
-        const stopWatching = [req.socket, res].map((source) =>
+        const stopWatching = [req.socket, res].map(source =>
             finished(source, () => {
                 if (!ended) {
                     ended = true;
-                    stopWatching.forEach((stop) => stop());
+                    stopWatching.forEach(stop => stop());
                     service.endSpan(span, req, res);
                 }
             }),
@@ -49,7 +49,7 @@ export const requestTracing = (options?: IRequestTracingOptions): RequestHandler
 
             if (!ended) {
                 ended = true;
-                stopWatching.forEach((stop) => stop());
+                stopWatching.forEach(stop => stop());
                 service.endSpan(span, req, res);
             }
         });
