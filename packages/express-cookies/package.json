@@ -36,8 +36,8 @@
     "dependencies": {
         "@shrub/core": "0.5.93",
         "@shrub/express": "0.5.93",
-        "@types/cookies": "0.7.7",
-        "cookies": "0.8.0",
-        "express": "4.18.2"
+        "@types/cookies": "^0.7.7",
+        "cookies": "^0.8.0",
+        "express": "^4.18.2"
     }
 }

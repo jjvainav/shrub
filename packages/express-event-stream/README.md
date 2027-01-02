@@ -6,7 +6,7 @@ Modules send and receive with [messaging](https://github.com/jjvainav/shrub/tree
 
 ```bash
 npm init -y
-npm install @shrub/core @shrub/express @shrub/messaging @shrub/express-event-stream express@4.18.2
+npm install @shrub/core @shrub/express @shrub/messaging @shrub/express-event-stream express@4
 npm install --save-dev typescript @types/express@4
 ```
 

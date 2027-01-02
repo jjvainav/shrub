@@ -5,7 +5,7 @@ Finds out who each request to a [`@shrub/express`](https://github.com/jjvainav/s
 If you are new to shrub, start with [the first app](https://github.com/jjvainav/shrub#get-started), which has the `tsconfig.json` used here, and [the core guide](https://github.com/jjvainav/shrub/blob/master/packages/core/README.md).
 
 ```bash
-npm install @shrub/core @shrub/express @shrub/express-identity @shrub/express-session express@4.18.2
+npm install @shrub/core @shrub/express @shrub/express-identity @shrub/express-session express@4
 npm install --save-dev @types/express@4
 ```
 

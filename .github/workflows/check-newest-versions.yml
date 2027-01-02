@@ -1,0 +1,106 @@
+# Kept the same as check-newest-versions.yml in sprig, apart from Redis, the ES module build, the oldest-node job and the website.
+name: Check the newest versions
+
+on:
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  build-and-test:
+    name: Build and test with the newest versions (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24, 26]
+    services:
+      redis:
+        image: redis:8
+        ports:
+          - 6379:6379
+        # The steps wait until Redis answers
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node ./scripts/use-newest-versions.js
+      - run: yarn build
+      - run: yarn build:esm
+      - run: yarn test
+      - run: yarn test:integration
+
+  oldest-node:
+    name: Install and load the newest versions on the oldest Node
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # This Node.js builds and packs. The check downloads the ones it tries the packages on.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node ./scripts/use-newest-versions.js
+      - run: yarn build
+      - run: yarn build:esm
+      - run: yarn check:oldest-node
+
+  # Apart from the jobs above, so that no package it runs can write issues
+  report:
+    name: Report the failure
+    needs: [build-and-test, oldest-node]
+    # failure() leaves out a job that runs out of time, and that has to be reported too
+    if: ${{ !cancelled() && (needs.build-and-test.result != 'success' || needs.oldest-node.result != 'success') && github.ref == 'refs/heads/master' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: shrub works with the newest versions its ranges allow
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          issue=$(gh issue list --app github-actions --json number,title --jq 'map(select(.title == env.TITLE))[0].number // empty')
+
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body "The check failed again: $RUN_URL"
+            exit
+          fi
+
+          gh issue create --title "$TITLE" --body-file - <<BODY
+          The weekly check of the newest versions failed: $RUN_URL
+
+          An app that installs shrub can already get these versions. To see the failure in a clone of shrub, with Redis on localhost:6379:
+
+          \`\`\`bash
+          node ./scripts/use-newest-versions.js
+          yarn build
+          yarn build:esm
+          yarn test
+          yarn test:integration
+          yarn check:oldest-node
+          \`\`\`
+
+          The first command changes files in the clone. To undo that, run \`git restore packages website yarn.lock\`.
+
+          It is done when the check passes again. Start it by hand under "Actions" to see that.
+          BODY

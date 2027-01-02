@@ -35,6 +35,6 @@
         "@shrub/core": "0.5.93",
         "@shrub/logging": "0.5.93",
         "@shrub/tracing": "0.5.93",
-        "chalk": "2.4.2"
+        "chalk": "^2.4.2"
     }
 }
