@@ -108,9 +108,10 @@ Add `public/index.html`:
 <script src="/main.js"></script>
 ```
 
-Bundle and serve it with [esbuild](https://esbuild.github.io), which answers every route with the page:
+Check the types, then bundle and serve it with [esbuild](https://esbuild.github.io), which answers every route with the page:
 
 ```bash
+npx tsc
 npx esbuild src/main.tsx --bundle --outfile=public/main.js --servedir=public --serve-fallback=public/index.html
 ```
 
@@ -149,3 +150,5 @@ ModuleLoader.load({
     settings: { "react-router": { basename: "/my-app" } }
 });
 ```
+
+Open http://localhost:8000/my-app.

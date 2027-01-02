@@ -83,9 +83,10 @@ The page needs an element with the id `root` for the app to render into. Add `pu
 <script src="/main.js"></script>
 ```
 
-Bundle and serve it with [esbuild](https://esbuild.github.io):
+Check the types, then bundle and serve it with [esbuild](https://esbuild.github.io):
 
 ```bash
+npx tsc
 npx esbuild src/main.tsx --bundle --outfile=public/main.js --servedir=public
 ```
 

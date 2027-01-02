@@ -27,6 +27,7 @@ export interface IObservableValue<T> {
 
 export const IReactConfiguration = createConfig<IReactConfiguration>();
 
+/** Tells an app that is null apart from no app. */
 interface IRenderedApp {
     readonly node: ReactNode;
 }
