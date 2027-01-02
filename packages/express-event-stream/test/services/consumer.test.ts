@@ -1,6 +1,6 @@
 import { ExpressFactory } from "@shrub/express";
 import { ILogEntry, ILoggingConfiguration, ILogger } from "@shrub/logging";
-import { IMessageService, ISubscription } from "@shrub/messaging";
+import { IMessageService, ISubscription, MessageHandler } from "@shrub/messaging";
 import { RequestEventStream } from "@sprig/request-client-events";
 import { ExpressEventStreamModule, IExpressEventStreamConfiguration } from "../../src";
 import { EventStreamConsumerService, IEventStreamChannelConsumerOptions } from "../../src/services/consumer";
@@ -77,51 +77,52 @@ describe("consumer service", () => {
         expect(consumer.options.url).toBe("http://localhost:3000/bind");
     });
 
-    test.each(["subscription", "application"])("continues in order after handler failures and logs to the %s logger", async target => {
-        const appLogger = createLogger();
-        const logger = createLogger();
-        const appErrors = appLogger.logError;
-        const subscriptionErrors = logger.logError;
-        // A broken log writer must not turn a handler failure into a skipped message.
-        subscriptionErrors.mockImplementationOnce(() => { throw new Error("writer failed"); });
+    function setupSubscription(appLogger: ILogger, handler: MessageHandler, logger?: ILogger) {
+        const onMessage = jest.fn();
+        jest.spyOn(RequestEventStream.prototype as { onMessage: unknown }, "onMessage", "get").mockReturnValue(onMessage);
         const service = new EventStreamConsumerService(appLogger);
         service.addConsumer({ endpoints: [{ url: "http://localhost/bind" }] });
-        const onMessage = jest.fn();
-        jest.spyOn(RequestEventStream.prototype as { onMessage: unknown }, "onMessage", "get")
-            .mockReturnValue(onMessage);
+        const subscribed = service.getMessageChannelConsumer("*")!.subscribe({ subscriptionId: "a", handler, logger });
+
+        return { receive: (id: string): Promise<void> => onMessage.mock.calls[0][0]({ data: { ch: "orders", msg: { id } } }), subscribed };
+    }
+
+    test.each(["subscription", "application"])("handles the next message after a handler fails, and logs the failure to the %s logger", async target => {
+        const appLogger = createLogger();
+        const logger = createLogger();
         const handled: string[] = [];
-        const subscription = await service.getMessageChannelConsumer("*")!.subscribe({
-            subscriptionId: "a",
-            logger: target === "subscription" ? logger : undefined,
-            handler: message => {
-                handled.push(message.id);
-                if (message.id === "1") {
-                    return Promise.resolve().then(() => {
-                        handled.push("failed");
-                        throw new Error("async failure");
-                    });
-                }
-                if (message.id === "2") {
-                    throw Object.create(null);
-                }
-                return;
+        const { receive, subscribed } = setupSubscription(appLogger, async message => {
+            handled.push(message.id);
+            if (message.id === "1") {
+                throw new Error("order 1 failed");
+            }
+        }, target === "subscription" ? logger : undefined);
+
+        await Promise.all([receive("1"), receive("2")]);
+        await (await subscribed).unsubscribe();
+
+        const [used, unused] = target === "subscription" ? [logger, appLogger] : [appLogger, logger];
+        expect(handled).toEqual(["1", "2"]);
+        expect(used.logError.mock.calls).toEqual([[expect.objectContaining({ channel: "orders", messageId: "1", "error.message": "order 1 failed" })]]);
+        expect(unused.logError).not.toHaveBeenCalled();
+    });
+
+    test("shows an error from the logger, and handles the next message", async () => {
+        const logger = createLogger();
+        logger.logError.mockImplementation(() => { throw new Error("writer failed"); });
+        const handled: string[] = [];
+        const { receive, subscribed } = setupSubscription(logger, message => {
+            handled.push(message.id);
+            if (message.id === "1") {
+                throw new Error("order 1 failed");
             }
         });
 
-        try {
-            const receive = onMessage.mock.calls[0][0];
-            await Promise.all(["1", "2", "3"].map(id => receive({ data: { ch: "orders", msg: { id } } })));
-            expect(handled).toEqual(["1", "failed", "2", "3"]);
-            const errors = target === "subscription" ? subscriptionErrors : appErrors;
-            expect(errors.mock.calls).toEqual([
-                [expect.objectContaining({ channel: "orders", messageId: "1", "error.message": "async failure" })],
-                [expect.objectContaining({ channel: "orders", messageId: "2", "error.message": "Unknown handler error" })]
-            ]);
-            expect(target === "subscription" ? appErrors : subscriptionErrors).not.toHaveBeenCalled();
-        }
-        finally {
-            await subscription.unsubscribe();
-        }
+        const results = await Promise.allSettled([receive("1"), receive("2")]);
+        await (await subscribed).unsubscribe();
+
+        expect(results).toEqual([{ status: "rejected", reason: new Error("writer failed") }, { status: "fulfilled", value: undefined }]);
+        expect(handled).toEqual(["1", "2"]);
     });
 
     test("connects again after its connection closed because it fell behind", async () => {

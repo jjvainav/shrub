@@ -236,39 +236,25 @@ class Subscription implements ISubscription {
 
         // the 'current' promise will block handling the next message until the previous handler returns
         let current = Promise.resolve();
-        this.stream.onMessage(({ data }) => current = current
-            .then(() => this.handler(data.msg, data.ch))
-            .catch(error => this.logHandlerError(data, error)));
+        this.stream.onMessage(({ data }) => {
+            const handled = current
+                .then(() => this.handler(data.msg, data.ch))
+                .catch(error => this.logHandlerError(data, error));
+
+            // an error from the logger still shows, and the next message is handled
+            current = handled.catch(() => {});
+            return handled;
+        });
     }
 
     private logHandlerError({ ch, msg }: IMessageEnvelope, error: unknown): void {
-        let message = "Unknown handler error";
-        let stack: string | undefined;
-        try {
-            if (error instanceof Error) {
-                message = error.message;
-                stack = error.stack;
-            }
-            else {
-                message = String(error);
-            }
-        }
-        catch {
-            // Some thrown values cannot be converted to text. Still report the message id and channel.
-        }
-
-        try {
-            this.handlerLogger.logError({
-                name: "event-stream-handler-error",
-                channel: ch,
-                messageId: msg.id,
-                "error.message": message,
-                "error.stack": stack
-            });
-        }
-        catch {
-            // A failing log writer must not leave the next message chained to a rejected promise.
-        }
+        this.handlerLogger.logError({
+            name: "event-stream-handler-error",
+            channel: ch,
+            messageId: msg.id,
+            "error.message": error instanceof Error ? error.message : String(error),
+            "error.stack": error instanceof Error ? error.stack : undefined
+        });
     }
 
     private isMessageEnvelope(data: any): data is IMessageEnvelope {
