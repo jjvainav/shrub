@@ -50,6 +50,28 @@ export class QueueLocalModule implements IModule {
     }
 }
 
+// Node reduces waits above the signed 32-bit timer limit to one millisecond.
+const maxTimerDelay = 2_147_483_647;
+
+function scheduleJob(run: () => void, delay: number) {
+    if (delay <= maxTimerDelay || !Number.isFinite(delay)) {
+        setTimeout(run, delay);
+        return;
+    }
+
+    const due = Date.now() + delay;
+    const check = () => {
+        const remaining = due - Date.now();
+        if (remaining > 0) {
+            setTimeout(check, Math.min(remaining, maxTimerDelay));
+        }
+        else {
+            run();
+        }
+    };
+    setTimeout(check, maxTimerDelay);
+}
+
 export class QueueLocalAdapter extends QueueAdapter {
     private readonly queues = new Map<string, IQueue>();
 
@@ -154,7 +176,7 @@ export class QueueLocalAdapter extends QueueAdapter {
 
                     const delay = getDelay(options);
                     if (delay !== undefined) {
-                        setTimeout(() => pushJob(job, onFinished, onFailed), delay);
+                        scheduleJob(() => pushJob(job, onFinished, onFailed), delay);
                     }
                     else {
                         pushJob(job, onFinished, onFailed);
