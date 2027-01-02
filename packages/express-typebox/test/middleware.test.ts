@@ -34,6 +34,25 @@ describe("express typebox middleware", () => {
         expect(result.body.message).toBe("must have required properties foo");
     });
 
+    test("parse and tryParse infer the type of a schema referenced through the context", async () => {
+        const app = await createApp();
+        const context = { Person };
+        const ref = Type.Ref("Person");
+
+        app.get("/person", (req: Request, res: Response) => {
+            const schema = req.context.schema!;
+            const value = { name: "Ada" };
+            const parsed = schema.parse(context, ref, value);
+            const tried = schema.tryParse(context, ref, value);
+            res.json({ parsed: parsed.name, tried: tried?.name });
+        });
+
+        const result = await request(app).get("/person");
+
+        expect(result.status).toBe(200);
+        expect(result.body).toEqual({ parsed: "Ada", tried: "Ada" });
+    });
+
     test("with tryParse and valid data", async () => {
         const { result, parsed } = await tryParsePerson({ name: "Ada" });
 
