@@ -311,6 +311,18 @@ describe("EventStream decorator", () => {
             return { ...request, next, onClose, stream };
         }
 
+        test("sends buffered data before data sent by an onOpen handler", async () => {
+            const { disconnect, next, received, stream } = await setupTest();
+            stream.onOpen(() => stream.send({ id: 2 }));
+            stream.send({ id: 1 });
+            next();
+            stream.send({ id: 3 });
+
+            await disconnect();
+
+            expect(received).toEqual([{ id: 1 }, { id: 2 }, { id: 3 }]);
+        });
+
         test("sends what was sent before it opened and closes once when the client disconnects", async () => {
             const { disconnect, next, onClose, received, stream } = await setupTest();
             stream.send({ id: 1 });
