@@ -1,7 +1,10 @@
+import { IExpressConfiguration, ExpressFactory } from "@shrub/express";
 import { ILogEvent } from "@shrub/logging";
-import { ISpan } from "@shrub/tracing";
+import { ISpan, ITracingConfiguration } from "@shrub/tracing";
+import * as http from "http";
+import * as net from "net";
 import request from "supertest";
-import { TraceHeaders } from "../src";
+import { ExpressTracingModule, IExpressSessionConfiguration, TraceHeaders } from "../src";
 import { createApp } from "./app";
 
 describe("express tracing middleware", () => {
@@ -100,5 +103,41 @@ describe("express tracing middleware", () => {
         expect(span!.name).toBe("http.request");
         expect(span!.parentId).toBeUndefined();
         expect(span!.traceId).toBeDefined();
-    });   
+    });
+
+    test("ends spans for pipelined requests on the same connection when the client disconnects", async () => {
+        const open = new Map<string, ISpan>();
+        const app = await ExpressFactory.useModules([{
+            name: "pipelined-test",
+            dependencies: [ExpressTracingModule],
+            configure: ({ config }) => {
+                config.get(ITracingConfiguration).useTraceWriter({
+                    writeStart: context => { open.set(context.id, context); },
+                    writeTag: () => {},
+                    writeLog: () => {},
+                    writeDone: context => { open.delete(context.id); }
+                });
+                config.get(IExpressSessionConfiguration).useRequestTracing({});
+                config.get(IExpressConfiguration).get("/stall", () => {});
+            }
+        }]).create();
+
+        const server = http.createServer(app);
+        await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
+
+        try {
+            const addr = server.address() as net.AddressInfo;
+            const client = net.connect(addr.port, "127.0.0.1");
+            client.write("GET /stall HTTP/1.1\r\nHost: localhost\r\n\r\n".repeat(2));
+
+            await new Promise(resolve => setTimeout(resolve, 100));
+            expect(open.size).toBe(2);
+
+            client.destroy();
+            await new Promise(resolve => setTimeout(resolve, 100));
+            expect(open.size).toBe(0);
+        } finally {
+            await new Promise<void>(resolve => server.close(() => resolve()));
+        }
+    });
 });
