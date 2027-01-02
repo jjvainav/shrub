@@ -11,7 +11,7 @@
         "composition-api",
         "framework"
     ],
-    "version": "0.5.93",
+    "version": "0.6.0",
     "license": "MIT",
     "repository": {
         "type": "git",
@@ -32,7 +32,7 @@
         "test": "run -T jest"
     },
     "dependencies": {
-        "@shrub/core": "0.5.93"
+        "@shrub/core": "0.6.0"
     },
     "peerDependencies": {
         "vue": "^3.3.4"

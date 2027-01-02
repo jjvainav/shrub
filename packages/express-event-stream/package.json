@@ -11,7 +11,7 @@
         "messaging",
         "pubsub"
     ],
-    "version": "0.5.93",
+    "version": "0.6.0",
     "license": "MIT",
     "repository": {
         "type": "git",
@@ -35,12 +35,12 @@
         "test": "run -T jest"
     },
     "dependencies": {
-        "@shrub/core": "0.5.93",
-        "@shrub/express": "0.5.93",
-        "@shrub/express-tracing": "0.5.93",
-        "@shrub/logging": "0.5.93",
-        "@shrub/messaging": "0.5.93",
-        "@shrub/tracing": "0.5.93",
+        "@shrub/core": "0.6.0",
+        "@shrub/express": "0.6.0",
+        "@shrub/express-tracing": "0.6.0",
+        "@shrub/logging": "0.6.0",
+        "@shrub/messaging": "0.6.0",
+        "@shrub/tracing": "0.6.0",
         "@sprig/event-emitter": "^0.3.0",
         "@sprig/request-client": "^0.3.0",
         "@sprig/request-client-events": "^0.3.0",

@@ -1897,18 +1897,18 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@shrub/core@npm:0.5.93, @shrub/core@workspace:packages/core":
+"@shrub/core@npm:0.6.0, @shrub/core@workspace:packages/core":
   version: 0.0.0-use.local
   resolution: "@shrub/core@workspace:packages/core"
   languageName: unknown
   linkType: soft
 
-"@shrub/express-cookies@npm:0.5.93, @shrub/express-cookies@workspace:packages/express-cookies":
+"@shrub/express-cookies@npm:0.6.0, @shrub/express-cookies@workspace:packages/express-cookies":
   version: 0.0.0-use.local
   resolution: "@shrub/express-cookies@workspace:packages/express-cookies"
   dependencies:
-    "@shrub/core": "npm:0.5.93"
-    "@shrub/express": "npm:0.5.93"
+    "@shrub/core": "npm:0.6.0"
+    "@shrub/express": "npm:0.6.0"
     "@types/cookies": "npm:^0.7.7"
     "@types/express": "npm:4.17.9"
     cookies: "npm:^0.8.0"
@@ -1920,12 +1920,12 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@shrub/express-event-stream@workspace:packages/express-event-stream"
   dependencies:
-    "@shrub/core": "npm:0.5.93"
-    "@shrub/express": "npm:0.5.93"
-    "@shrub/express-tracing": "npm:0.5.93"
-    "@shrub/logging": "npm:0.5.93"
-    "@shrub/messaging": "npm:0.5.93"
-    "@shrub/tracing": "npm:0.5.93"
+    "@shrub/core": "npm:0.6.0"
+    "@shrub/express": "npm:0.6.0"
+    "@shrub/express-tracing": "npm:0.6.0"
+    "@shrub/logging": "npm:0.6.0"
+    "@shrub/messaging": "npm:0.6.0"
+    "@shrub/tracing": "npm:0.6.0"
     "@sprig/event-emitter": "npm:^0.3.0"
     "@sprig/request-client": "npm:^0.3.0"
     "@sprig/request-client-events": "npm:^0.3.0"
@@ -1940,8 +1940,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@shrub/express-gateway@workspace:packages/express-gateway"
   dependencies:
-    "@shrub/core": "npm:0.5.93"
-    "@shrub/express": "npm:0.5.93"
+    "@shrub/core": "npm:0.6.0"
+    "@shrub/express": "npm:0.6.0"
     "@sprig/request-client": "npm:^0.3.0"
     "@sprig/request-client-class": "npm:^0.3.0"
     "@types/express": "npm:4.17.9"
@@ -1953,8 +1953,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@shrub/express-http-errors@workspace:packages/express-http-errors"
   dependencies:
-    "@shrub/core": "npm:0.5.93"
-    "@shrub/express": "npm:0.5.93"
+    "@shrub/core": "npm:0.6.0"
+    "@shrub/express": "npm:0.6.0"
     "@types/express": "npm:4.17.9"
     "@types/http-errors": "npm:2.0.1"
     express: "npm:^4.18.2"
@@ -1966,9 +1966,9 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@shrub/express-identity@workspace:packages/express-identity"
   dependencies:
-    "@shrub/core": "npm:0.5.93"
-    "@shrub/express": "npm:0.5.93"
-    "@shrub/express-session": "npm:0.5.93"
+    "@shrub/core": "npm:0.6.0"
+    "@shrub/express": "npm:0.6.0"
+    "@shrub/express-session": "npm:0.6.0"
     "@types/express": "npm:4.17.9"
     "@types/http-errors": "npm:2.0.1"
     express: "npm:^4.18.2"
@@ -1976,26 +1976,26 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@shrub/express-session@npm:0.5.93, @shrub/express-session@workspace:packages/express-session":
+"@shrub/express-session@npm:0.6.0, @shrub/express-session@workspace:packages/express-session":
   version: 0.0.0-use.local
   resolution: "@shrub/express-session@workspace:packages/express-session"
   dependencies:
-    "@shrub/core": "npm:0.5.93"
-    "@shrub/express": "npm:0.5.93"
-    "@shrub/express-cookies": "npm:0.5.93"
+    "@shrub/core": "npm:0.6.0"
+    "@shrub/express": "npm:0.6.0"
+    "@shrub/express-cookies": "npm:0.6.0"
     "@types/express": "npm:4.17.9"
     express: "npm:^4.18.2"
   languageName: unknown
   linkType: soft
 
-"@shrub/express-tracing@npm:0.5.93, @shrub/express-tracing@workspace:packages/express-tracing":
+"@shrub/express-tracing@npm:0.6.0, @shrub/express-tracing@workspace:packages/express-tracing":
   version: 0.0.0-use.local
   resolution: "@shrub/express-tracing@workspace:packages/express-tracing"
   dependencies:
-    "@shrub/core": "npm:0.5.93"
-    "@shrub/express": "npm:0.5.93"
-    "@shrub/logging": "npm:0.5.93"
-    "@shrub/tracing": "npm:0.5.93"
+    "@shrub/core": "npm:0.6.0"
+    "@shrub/express": "npm:0.6.0"
+    "@shrub/logging": "npm:0.6.0"
+    "@shrub/tracing": "npm:0.6.0"
     "@sprig/event-emitter": "npm:0.3.0"
     "@types/express": "npm:4.17.9"
     express: "npm:^4.18.2"
@@ -2006,8 +2006,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@shrub/express-typebox@workspace:packages/express-typebox"
   dependencies:
-    "@shrub/core": "npm:0.5.93"
-    "@shrub/express": "npm:0.5.93"
+    "@shrub/core": "npm:0.6.0"
+    "@shrub/express": "npm:0.6.0"
     "@types/express": "npm:4.17.9"
     express: "npm:^4.18.2"
     typebox: "npm:1.1.28"
@@ -2020,8 +2020,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@shrub/express-yup@workspace:packages/express-yup"
   dependencies:
-    "@shrub/core": "npm:0.5.93"
-    "@shrub/express": "npm:0.5.93"
+    "@shrub/core": "npm:0.6.0"
+    "@shrub/express": "npm:0.6.0"
     "@types/express": "npm:4.17.9"
     express: "npm:^4.18.2"
     yup: "npm:1.2.0"
@@ -2034,8 +2034,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@shrub/express-zod@workspace:packages/express-zod"
   dependencies:
-    "@shrub/core": "npm:0.5.93"
-    "@shrub/express": "npm:0.5.93"
+    "@shrub/core": "npm:0.6.0"
+    "@shrub/express": "npm:0.6.0"
     "@types/express": "npm:4.17.9"
     express: "npm:^4.18.2"
     zod: "npm:4.6.7"
@@ -2045,22 +2045,22 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@shrub/express@npm:0.5.93, @shrub/express@workspace:packages/express":
+"@shrub/express@npm:0.6.0, @shrub/express@workspace:packages/express":
   version: 0.0.0-use.local
   resolution: "@shrub/express@workspace:packages/express"
   dependencies:
-    "@shrub/core": "npm:0.5.93"
-    "@shrub/http": "npm:0.5.93"
+    "@shrub/core": "npm:0.6.0"
+    "@shrub/http": "npm:0.6.0"
     "@types/express": "npm:4.17.9"
     express: "npm:^4.18.2"
   languageName: unknown
   linkType: soft
 
-"@shrub/http@npm:0.5.93, @shrub/http@workspace:packages/http":
+"@shrub/http@npm:0.6.0, @shrub/http@workspace:packages/http":
   version: 0.0.0-use.local
   resolution: "@shrub/http@workspace:packages/http"
   dependencies:
-    "@shrub/core": "npm:0.5.93"
+    "@shrub/core": "npm:0.6.0"
   languageName: unknown
   linkType: soft
 
@@ -2068,16 +2068,16 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@shrub/logging-console@workspace:packages/logging-console"
   dependencies:
-    "@shrub/core": "npm:0.5.93"
-    "@shrub/logging": "npm:0.5.93"
+    "@shrub/core": "npm:0.6.0"
+    "@shrub/logging": "npm:0.6.0"
   languageName: unknown
   linkType: soft
 
-"@shrub/logging@npm:0.5.93, @shrub/logging@workspace:packages/logging":
+"@shrub/logging@npm:0.6.0, @shrub/logging@workspace:packages/logging":
   version: 0.0.0-use.local
   resolution: "@shrub/logging@workspace:packages/logging"
   dependencies:
-    "@shrub/core": "npm:0.5.93"
+    "@shrub/core": "npm:0.6.0"
   languageName: unknown
   linkType: soft
 
@@ -2085,8 +2085,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@shrub/messaging-events@workspace:packages/messaging-events"
   dependencies:
-    "@shrub/core": "npm:0.5.93"
-    "@shrub/messaging": "npm:0.5.93"
+    "@shrub/core": "npm:0.6.0"
+    "@shrub/messaging": "npm:0.6.0"
   languageName: unknown
   linkType: soft
 
@@ -2094,19 +2094,19 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@shrub/messaging-local@workspace:packages/messaging-local"
   dependencies:
-    "@shrub/core": "npm:0.5.93"
-    "@shrub/messaging": "npm:0.5.93"
+    "@shrub/core": "npm:0.6.0"
+    "@shrub/messaging": "npm:0.6.0"
     "@sprig/event-emitter": "npm:^0.3.0"
     "@sprig/unique-id": "npm:^0.3.0"
   languageName: unknown
   linkType: soft
 
-"@shrub/messaging@npm:0.5.93, @shrub/messaging@workspace:packages/messaging":
+"@shrub/messaging@npm:0.6.0, @shrub/messaging@workspace:packages/messaging":
   version: 0.0.0-use.local
   resolution: "@shrub/messaging@workspace:packages/messaging"
   dependencies:
-    "@shrub/core": "npm:0.5.93"
-    "@shrub/logging": "npm:0.5.93"
+    "@shrub/core": "npm:0.6.0"
+    "@shrub/logging": "npm:0.6.0"
     "@sprig/unique-id": "npm:^0.3.0"
   languageName: unknown
   linkType: soft
@@ -2115,7 +2115,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@shrub/model@workspace:packages/model"
   dependencies:
-    "@shrub/core": "npm:0.5.93"
+    "@shrub/core": "npm:0.6.0"
     "@sprig/serialization": "npm:^0.3.0"
   languageName: unknown
   linkType: soft
@@ -2124,9 +2124,9 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@shrub/queue-bullmq@workspace:packages/queue-bullmq"
   dependencies:
-    "@shrub/core": "npm:0.5.93"
-    "@shrub/logging": "npm:0.5.93"
-    "@shrub/queue": "npm:0.5.93"
+    "@shrub/core": "npm:0.6.0"
+    "@shrub/logging": "npm:0.6.0"
+    "@shrub/queue": "npm:0.6.0"
     "@sprig/event-emitter": "npm:^0.3.0"
     "@sprig/unique-id": "npm:0.3.0"
     bullmq: "npm:^3.15.0"
@@ -2138,9 +2138,9 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@shrub/queue-local@workspace:packages/queue-local"
   dependencies:
-    "@shrub/core": "npm:0.5.93"
-    "@shrub/logging": "npm:0.5.93"
-    "@shrub/queue": "npm:0.5.93"
+    "@shrub/core": "npm:0.6.0"
+    "@shrub/logging": "npm:0.6.0"
+    "@shrub/queue": "npm:0.6.0"
     "@sprig/async-queue": "npm:^0.3.0"
     "@sprig/event-emitter": "npm:^0.3.0"
     "@sprig/unique-id": "npm:^0.3.0"
@@ -2148,12 +2148,12 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@shrub/queue@npm:0.5.93, @shrub/queue@workspace:packages/queue":
+"@shrub/queue@npm:0.6.0, @shrub/queue@workspace:packages/queue":
   version: 0.0.0-use.local
   resolution: "@shrub/queue@workspace:packages/queue"
   dependencies:
-    "@shrub/core": "npm:0.5.93"
-    "@shrub/logging": "npm:0.5.93"
+    "@shrub/core": "npm:0.6.0"
+    "@shrub/logging": "npm:0.6.0"
     "@sprig/event-emitter": "npm:^0.3.0"
   languageName: unknown
   linkType: soft
@@ -2162,8 +2162,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@shrub/request-client-logging@workspace:packages/request-client-logging"
   dependencies:
-    "@shrub/core": "npm:0.5.93"
-    "@shrub/logging": "npm:0.5.93"
+    "@shrub/core": "npm:0.6.0"
+    "@shrub/logging": "npm:0.6.0"
     "@sprig/request-client": "npm:^0.3.0"
   languageName: unknown
   linkType: soft
@@ -2172,9 +2172,9 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@shrub/request-client-tracing@workspace:packages/request-client-tracing"
   dependencies:
-    "@shrub/core": "npm:0.5.93"
-    "@shrub/logging": "npm:0.5.93"
-    "@shrub/tracing": "npm:0.5.93"
+    "@shrub/core": "npm:0.6.0"
+    "@shrub/logging": "npm:0.6.0"
+    "@shrub/tracing": "npm:0.6.0"
     "@sprig/request-client": "npm:^0.3.0"
   languageName: unknown
   linkType: soft
@@ -2183,8 +2183,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@shrub/socket.io@workspace:packages/socket.io"
   dependencies:
-    "@shrub/core": "npm:0.5.93"
-    "@shrub/http": "npm:0.5.93"
+    "@shrub/core": "npm:0.6.0"
+    "@shrub/http": "npm:0.6.0"
     socket.io: "npm:^4.6.2"
   languageName: unknown
   linkType: soft
@@ -2193,19 +2193,19 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@shrub/tracing-console@workspace:packages/tracing-console"
   dependencies:
-    "@shrub/core": "npm:0.5.93"
-    "@shrub/logging": "npm:0.5.93"
-    "@shrub/tracing": "npm:0.5.93"
+    "@shrub/core": "npm:0.6.0"
+    "@shrub/logging": "npm:0.6.0"
+    "@shrub/tracing": "npm:0.6.0"
     chalk: "npm:^2.4.2"
   languageName: unknown
   linkType: soft
 
-"@shrub/tracing@npm:0.5.93, @shrub/tracing@workspace:packages/tracing":
+"@shrub/tracing@npm:0.6.0, @shrub/tracing@workspace:packages/tracing":
   version: 0.0.0-use.local
   resolution: "@shrub/tracing@workspace:packages/tracing"
   dependencies:
-    "@shrub/core": "npm:0.5.93"
-    "@shrub/logging": "npm:0.5.93"
+    "@shrub/core": "npm:0.6.0"
+    "@shrub/logging": "npm:0.6.0"
     "@sprig/unique-id": "npm:^0.3.0"
   languageName: unknown
   linkType: soft
@@ -2214,8 +2214,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@shrub/vue-i18n@workspace:packages/vue-i18n"
   dependencies:
-    "@shrub/core": "npm:0.5.93"
-    "@shrub/vue": "npm:0.5.93"
+    "@shrub/core": "npm:0.6.0"
+    "@shrub/vue": "npm:0.6.0"
     "@sprig/event-emitter": "npm:^0.3.0"
     jest-environment-jsdom: "npm:29.7.0"
     vue: "npm:3.5.48"
@@ -2230,8 +2230,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@shrub/vue-router@workspace:packages/vue-router"
   dependencies:
-    "@shrub/core": "npm:0.5.93"
-    "@shrub/vue": "npm:0.5.93"
+    "@shrub/core": "npm:0.6.0"
+    "@shrub/vue": "npm:0.6.0"
     jest-environment-jsdom: "npm:29.7.0"
     vue: "npm:3.5.48"
     vue-router: "npm:5.7.7"
@@ -2242,11 +2242,11 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@shrub/vue@npm:0.5.93, @shrub/vue@workspace:packages/vue":
+"@shrub/vue@npm:0.6.0, @shrub/vue@workspace:packages/vue":
   version: 0.0.0-use.local
   resolution: "@shrub/vue@workspace:packages/vue"
   dependencies:
-    "@shrub/core": "npm:0.5.93"
+    "@shrub/core": "npm:0.6.0"
     jest-environment-jsdom: "npm:29.7.0"
     vue: "npm:3.5.48"
   peerDependencies:
@@ -2258,8 +2258,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@shrub/website@workspace:website"
   dependencies:
-    "@shrub/core": "npm:0.5.93"
-    "@shrub/vue": "npm:0.5.93"
+    "@shrub/core": "npm:0.6.0"
+    "@shrub/vue": "npm:0.6.0"
     vite: "npm:8.4.6"
     vue: "npm:3.5.48"
   languageName: unknown

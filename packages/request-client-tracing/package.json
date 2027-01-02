@@ -9,7 +9,7 @@
         "distributed-tracing",
         "trace-headers"
     ],
-    "version": "0.5.93",
+    "version": "0.6.0",
     "license": "MIT",
     "repository": {
         "type": "git",
@@ -31,9 +31,9 @@
         "build": "run -T tsc -b ."
     },
     "dependencies": {
-        "@shrub/core": "0.5.93",
-        "@shrub/logging": "0.5.93",
-        "@shrub/tracing": "0.5.93",
+        "@shrub/core": "0.6.0",
+        "@shrub/logging": "0.6.0",
+        "@shrub/tracing": "0.6.0",
         "@sprig/request-client": "^0.3.0"
     }
 }

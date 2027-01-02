@@ -9,7 +9,7 @@
         "error-handler",
         "middleware"
     ],
-    "version": "0.5.93",
+    "version": "0.6.0",
     "license": "MIT",
     "repository": {
         "type": "git",
@@ -33,8 +33,8 @@
         "test": "run -T jest"
     },
     "dependencies": {
-        "@shrub/core": "0.5.93",
-        "@shrub/express": "0.5.93",
+        "@shrub/core": "0.6.0",
+        "@shrub/express": "0.6.0",
         "express": "^4.18.2"
     },
     "peerDependencies": {

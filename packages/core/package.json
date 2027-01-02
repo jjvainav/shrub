@@ -14,7 +14,7 @@
         "typescript",
         "decorators"
     ],
-    "version": "0.5.93",
+    "version": "0.6.0",
     "license": "MIT",
     "repository": {
         "type": "git",

@@ -10,7 +10,7 @@
         "routing",
         "modules"
     ],
-    "version": "0.5.93",
+    "version": "0.6.0",
     "license": "MIT",
     "repository": {
         "type": "git",
@@ -31,8 +31,8 @@
         "test": "node --experimental-vm-modules ../../node_modules/jest/bin/jest.js --projects jest.config.js jest.config.vue-router-4.js --runInBand"
     },
     "dependencies": {
-        "@shrub/core": "0.5.93",
-        "@shrub/vue": "0.5.93"
+        "@shrub/core": "0.6.0",
+        "@shrub/vue": "0.6.0"
     },
     "peerDependencies": {
         "vue": "^3.3.4",

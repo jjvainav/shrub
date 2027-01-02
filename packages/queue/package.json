@@ -12,7 +12,7 @@
         "cron",
         "scheduler"
     ],
-    "version": "0.5.93",
+    "version": "0.6.0",
     "license": "MIT",
     "repository": {
         "type": "git",
@@ -35,8 +35,8 @@
         "test": "run -T jest"
     },
     "dependencies": {
-        "@shrub/core": "0.5.93",
-        "@shrub/logging": "0.5.93",
+        "@shrub/core": "0.6.0",
+        "@shrub/logging": "0.6.0",
         "@sprig/event-emitter": "^0.3.0"
     }
 }

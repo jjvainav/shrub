@@ -10,7 +10,7 @@
         "event-dispatcher",
         "domain-events"
     ],
-    "version": "0.5.93",
+    "version": "0.6.0",
     "license": "MIT",
     "repository": {
         "type": "git",
@@ -32,7 +32,7 @@
         "build": "run -T tsc -b ."
     },
     "dependencies": {
-        "@shrub/core": "0.5.93",
-        "@shrub/messaging": "0.5.93"
+        "@shrub/core": "0.6.0",
+        "@shrub/messaging": "0.6.0"
     }
 }

@@ -10,7 +10,7 @@
         "hydration",
         "ssr"
     ],
-    "version": "0.5.93",
+    "version": "0.6.0",
     "license": "MIT",
     "repository": {
         "type": "git",
@@ -30,7 +30,7 @@
         "build:esm": "run -T tsc -p tsconfig.esm.json"
     },
     "dependencies": {
-        "@shrub/core": "0.5.93",
+        "@shrub/core": "0.6.0",
         "@sprig/serialization": "^0.3.0"
     }
 }
