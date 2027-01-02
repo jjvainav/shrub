@@ -71,37 +71,49 @@ describe("module", () => {
         expect(receivedMessage).toBeUndefined();
     });
 
-    test("verify sending messages to multiple consumers with the same subscription id", async () => {
+    test("consumers with the same subscription id share messages one at a time", async () => {
         const context = await setupTest();
         const messaging = context.services.get(IMessageService);
+        const consumer = messaging.getConsumer();
+        const producer = messaging.getProducer();
+        const received: string[] = [];
 
-        let flag = false;
-        let messageReceived: (message: IMessage) => void;
-        const consumerPromise = new Promise<IMessage | undefined>(resolve => messageReceived = resolve);
-
-        await messaging.getConsumer().subscribe("*", { 
-            subscriptionId: "1",
-            handler: message => {
-                // assert that the other event was not raised
-                expect(flag).toBe(false);
-                messageReceived(message);
-                flag = true;
-            }
+        await consumer.subscribe("orders", {
+            subscriptionId: "receipts",
+            handler: message => { received.push(`first: ${message.data}`); }
+        });
+        await consumer.subscribe("orders", {
+            subscriptionId: "receipts",
+            handler: message => { received.push(`second: ${message.data}`); }
         });
 
-        await messaging.getConsumer().subscribe("*", { 
-            subscriptionId: "1",
-            handler: message => {
-                // assert that the other event was not raised
-                expect(flag).toBe(false);
-                messageReceived(message);
-                flag = true;
-            }
-        });
+        const random = jest.spyOn(Math, "random");
+        try {
+            random.mockReturnValue(0);
+            await producer.send("orders", { data: 1 });
+            random.mockReturnValue(0.99);
+            await producer.send("orders", { data: 2 });
+        } finally {
+            random.mockRestore();
+        }
 
-        messaging.getProducer().send("foo", { data: "Hello" });
+        expect(received).toEqual(["first: 1", "second: 2"]);
+    });
 
-        await consumerPromise;
-        await new Promise(resolve => setTimeout(resolve, 0));
+    test("unsubscribing leaves the other consumer with the same subscription id active", async () => {
+        const context = await setupTest();
+        const messaging = context.services.get(IMessageService);
+        const consumer = messaging.getConsumer();
+        const first = jest.fn();
+        const second = jest.fn();
+
+        const subscription = await consumer.subscribe("orders", { subscriptionId: "receipts", handler: first });
+        await consumer.subscribe("orders", { subscriptionId: "receipts", handler: second });
+
+        await subscription.unsubscribe();
+        await messaging.getProducer().send("orders", { data: 1 });
+
+        expect(first).not.toHaveBeenCalled();
+        expect(second).toHaveBeenCalledTimes(1);
     });
 });

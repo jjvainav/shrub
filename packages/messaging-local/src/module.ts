@@ -98,9 +98,10 @@ class Consumer implements IMessageConsumer {
 
         let subscriptionGroup = this.subscriptions.get(subscription.subscriptionId);
         if (!subscriptionGroup) {
-            subscriptionGroup = [subscription];
+            subscriptionGroup = [];
             this.subscriptions.set(subscription.subscriptionId, subscriptionGroup);
         }
+        subscriptionGroup.push(subscription);
 
         return Promise.resolve({
             unsubscribe: () => {
