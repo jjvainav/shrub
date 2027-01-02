@@ -1,4 +1,4 @@
-import { createConfig, IModule, IModuleConfigurator, IModuleInitializer, ModuleLoadError, ModuleLoader } from "../src/module";
+import { createConfig, IModule, IModuleConfigurator, IModuleInitializer, IModuleSettings, IModuleSettingsCollection, ModuleLoadError, ModuleLoader } from "../src/module";
 import { createOptions, createService, IOptionsService, IServiceRegistration } from "../src/service-collection";
 
 describe("module loader", () => {
@@ -60,6 +60,169 @@ describe("module loader", () => {
         expect(b.name).toBe("module-b");
         expect(c).toBe(instance);
     });     
+
+    async function loadSettings(...collections: IModuleSettingsCollection[]) {
+        const result: Record<string, IModuleSettings> = {};
+        const loader = ModuleLoader.useModules(["reports", "other"].map(name => ({
+            name,
+            configure({ settings }: IModuleConfigurator) {
+                result[name] = settings;
+            }
+        })));
+
+        for (const collection of collections) {
+            loader.useSettings(collection);
+        }
+
+        await loader.load();
+
+        expect(Object.keys(result).sort()).toEqual(["other", "reports"]);
+        return result;
+    }
+
+    class Store {
+        save() {}
+    }
+
+    test.each([
+        ["null", null],
+        ["a date", new Date(0)],
+        ["a map", new Map([["key", 1]])],
+        ["an instance of a class", new Store()],
+        ["an array", [1, 2]]
+    ])("load module with a setting that is %s", async (_, value) => {
+        const { reports } = await loadSettings({ reports: { value } });
+
+        expect(reports.value).toBe(value);
+    });
+
+    test("load module with nested plain settings combined without mutation", async () => {
+        const first = { filters: { dates: { first: 1 } } };
+        const second = { filters: { dates: { second: 2 } } };
+        const { reports } = await loadSettings({ reports: first }, { reports: second });
+
+        expect(reports.filters).toEqual({ dates: { first: 1, second: 2 } });
+        expect(first).toEqual({ filters: { dates: { first: 1 } } });
+        expect(second).toEqual({ filters: { dates: { second: 2 } } });
+    });
+
+    class PreviousValue {
+        old = 1;
+    }
+
+    test.each([
+        ["a number", 2],
+        ["a class instance", new PreviousValue()],
+        ["an array", [1, 2]]
+    ])("load module with a plain setting replacing %s", async (_, value) => {
+        const { reports } = await loadSettings(
+            { reports: { value } },
+            { reports: { value: { count: 5 } } }
+        );
+
+        expect(reports.value).toEqual({ count: 5 });
+    });
+
+    test("load module with a class instance replacing a plain setting", async () => {
+        const value = new PreviousValue();
+        const { reports } = await loadSettings(
+            { reports: { value: { earlier: 2 } } },
+            { reports: { value } }
+        );
+
+        expect(reports.value).toBe(value);
+    });
+
+    test("load module with null clearing an earlier setting", async () => {
+        const { reports } = await loadSettings(
+            { reports: { title: "old" } },
+            { reports: { title: null } }
+        );
+
+        expect(reports.title).toBeNull();
+    });
+
+    test("load module with undefined leaving an earlier setting unchanged", async () => {
+        const { reports } = await loadSettings(
+            { reports: { color: "blue" } },
+            { reports: { color: undefined } }
+        );
+
+        expect(reports.color).toBe("blue");
+    });
+
+    test("load module with plain settings from another realm", async () => {
+        const external = structuredClone({ reports: { filters: { second: 2 } } });
+        expect(Object.getPrototypeOf(external.reports.filters)).not.toBe(Object.prototype);
+
+        const { reports } = await loadSettings(
+            { reports: { filters: { first: 1 } } },
+            external
+        );
+
+        expect(reports.filters).toEqual({ first: 1, second: 2 });
+    });
+
+    test("load module with a null-prototype plain setting", async () => {
+        const filters = Object.assign(Object.create(null), { second: 2 });
+        const { reports } = await loadSettings(
+            { reports: { filters: { first: 1 } } },
+            { reports: { filters } }
+        );
+
+        expect(reports.filters).toEqual({ first: 1, second: 2 });
+    });
+
+    test.each([null, undefined])("load modules after a %s settings collection", async collection => {
+        const { reports, other } = await loadSettings(
+            { reports: { a: 1 }, other: { x: 1 } },
+            collection as unknown as IModuleSettingsCollection
+        );
+
+        expect(reports).toEqual({ a: 1 });
+        expect(other).toEqual({ x: 1 });
+    });
+
+    test.each([null, undefined])("load modules after %s module settings", async settings => {
+        const { reports, other } = await loadSettings(
+            { reports: { a: 1 }, other: { x: 1 } },
+            { reports: settings as IModuleSettings | undefined }
+        );
+
+        expect(reports).toEqual({ a: 1 });
+        expect(other).toEqual({ x: 1 });
+    });
+
+    class AppSettings {
+        readonly [name: string]: IModuleSettings | undefined;
+        reports = { b: 2 };
+    }
+
+    test.each([false, true])("load modules combining a class settings collection (instance first: %s)", async instanceFirst => {
+        const plain = { reports: { a: 1 }, other: { x: 1 } };
+        const instance = new AppSettings();
+        const { reports, other } = await loadSettings(
+            ...(instanceFirst ? [instance, plain] : [plain, instance])
+        );
+
+        expect(reports).toEqual({ a: 1, b: 2 });
+        expect(other).toEqual({ x: 1 });
+    });
+
+    class ReportSettings {
+        b = 2;
+    }
+
+    test.each([false, true])("load modules combining class module settings (instance first: %s)", async instanceFirst => {
+        const plain = { reports: { a: 1 }, other: { x: 1 } };
+        const instance = { reports: new ReportSettings() };
+        const { reports, other } = await loadSettings(
+            ...(instanceFirst ? [instance, plain] : [plain, instance])
+        );
+
+        expect(reports).toEqual({ a: 1, b: 2 });
+        expect(other).toEqual({ x: 1 });
+    });
 
     test("load module that binds options to its settings", async () => {
         const modules = await ModuleLoader

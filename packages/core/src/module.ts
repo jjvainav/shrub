@@ -256,7 +256,10 @@ export class ModuleLoader {
 
     useSettings(settings: IModuleSettingsCollection): this {
         this.ensureNotLoaded();
-        this.settings = this.merge(settings, this.settings);
+        for (const name in settings) {
+            this.settings = { ...this.settings, [name]: this.merge(settings[name], this.settings[name]) };
+        }
+
         return this;
     }
 
@@ -356,25 +359,29 @@ export class ModuleLoader {
     }
 
     private merge(source: any, target: any): any {
-        if (this.isObject(source) && this.isObject(target)) {
-            for (const key in source) {
-                if (source[key] === undefined) {
-                    // do not merge if the source value is undefined
-                    continue;
-                }
-    
-                target = { 
-                    ...target,
-                    [key]: this.isObject(source[key]) ? this.merge(source[key], target[key] || {}) : source[key] 
+        let result = target || {};
+        for (const key in source) {
+            const value = source[key];
+            if (value !== undefined) {
+                result = {
+                    ...result,
+                    [key]: this.isPlainObject(value)
+                        ? this.merge(value, this.isPlainObject(result[key]) ? result[key] : {})
+                        : value
                 };
             }
         }
-    
-        return target;
+
+        return result;
     }
-    
-    private isObject(obj: any): boolean {
-        return typeof obj === "object" && !Array.isArray(obj);
+
+    private isPlainObject(value: any): boolean {
+        if (value === null || typeof value !== "object") {
+            return false;
+        }
+
+        const prototype = Object.getPrototypeOf(value);
+        return prototype === null || Object.getPrototypeOf(prototype) === null;
     }
 
     private isModule(obj: any): obj is IModule {
