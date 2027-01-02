@@ -1,6 +1,6 @@
 import { createService, IModule, IModuleCollection, IModuleSettingsCollection, IService, IServiceCollection, ModuleLoader, ServiceMap } from "@shrub/core";
 import { EventEmitter } from "@sprig/event-emitter";
-import { act, createElement, Fragment, ReactNode, useEffect } from "react";
+import { act, createElement, Fragment, ReactElement, ReactNode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 
 import { IObservableValue, IReactConfiguration, ReactModule, ServicesContext, useObservableValue, useService, useServices } from "../src";
@@ -10,7 +10,7 @@ interface IGreetingService {
     greet(): string;
 }
 
-function Greeting() {
+function Greeting(): ReactElement {
     return createElement("p", null, useService(IGreetingService).greet());
 }
 
@@ -38,11 +38,7 @@ function provide(services: IServiceCollection, ...children: ReactNode[]): ReactN
     return createElement(ServicesContext.Provider, { value: services }, ...children);
 }
 
-interface INameFromProps {
-    readonly service: IService<INameService>;
-}
-
-function Name() {
+function Name(): string {
     return useService(INameService).name;
 }
 
@@ -68,11 +64,17 @@ interface INameProps {
     readonly name: IObservableValue<string>;
 }
 
-function ObservedName({ name }: INameProps) {
+function ObservedName({ name }: INameProps): string {
     return useObservableValue(name);
 }
 
-function render(initialNode: ReactNode) {
+interface IRendered {
+    readonly text: string | null;
+    rerender(node: ReactNode): void;
+    unmount(): void;
+}
+
+function render(initialNode: ReactNode): IRendered {
     const element = document.createElement("div");
     const root = createRoot(element);
     const rerender = (node: ReactNode) => act(() => root.render(node));
@@ -88,7 +90,7 @@ function render(initialNode: ReactNode) {
     };
 }
 
-describe("ReactModule", () => {
+describe("react module", () => {
     let loaded: IModuleCollection | undefined;
 
     async function load(modules: IModule[], settings?: IModuleSettingsCollection): Promise<IModuleCollection> {
@@ -168,6 +170,14 @@ describe("ReactModule", () => {
     });
 });
 
+interface INameFromProps {
+    readonly service: IService<INameService>;
+}
+
+function NameFrom({ service }: INameFromProps): string {
+    return useService(service).name;
+}
+
 describe("useService", () => {
     test("gets the service", () => {
         expect(render(provide(createServices("Ada"), createElement(Name))).text).toBe("Ada");
@@ -204,7 +214,6 @@ describe("useService", () => {
         const services = new ServiceMap();
         services.registerInstance(INameService, { name: "Ada" });
         services.registerInstance(IOtherNameService, { name: "Grace" });
-        const NameFrom = ({ service }: INameFromProps) => useService(service).name;
         const rendered = render(provide(services, createElement(NameFrom, { service: INameService })));
 
         rendered.rerender(provide(services, createElement(NameFrom, { service: IOtherNameService })));
@@ -245,7 +254,7 @@ describe("useObservableValue", () => {
 
     test("shows a value that changed before the component started listening", () => {
         const name = new ObservableName("Ada");
-        function ChangeName() {
+        function ChangeName(): null {
             useEffect(() => name.set("Grace"), []);
             return null;
         }

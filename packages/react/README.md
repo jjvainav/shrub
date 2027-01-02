@@ -91,7 +91,7 @@ npx esbuild src/main.tsx --bundle --outfile=public/main.js --servedir=public
 
 Open http://localhost:8000 and click the button.
 
-An app renders exactly once. It appears after every module has been configured, so the modules can be loaded in any order. An app made with another framework needs the packages for that framework instead.
+Exactly one module renders the app. It appears after every module has been configured, so the modules can be loaded in any order. An app made with another framework needs the packages for that framework instead.
 
 ## Follow a value as it changes
 

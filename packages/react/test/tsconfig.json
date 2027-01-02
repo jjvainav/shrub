@@ -3,12 +3,7 @@
     "compilerOptions": {
         "composite": false,
         "declaration": false,
-        "types": [
-            "jest"
-        ]
+        "types": ["jest"]
     },
-    "include": [
-        ".",
-        "../src"
-    ]
+    "include": [".", "../src"]
 }

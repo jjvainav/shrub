@@ -12,7 +12,7 @@ export interface IReactModuleSettings {
     readonly el?: string;
 }
 
-/** Is called back when a value changes, until it is removed. */
+/** Stops the calls that onChanged started. */
 export interface IValueListener {
     remove(): void;
 }

@@ -1,11 +1,11 @@
 import { IModule, IModuleCollection, IModuleConfigurator, IModuleSettingsCollection, ModuleLoader } from "@shrub/core";
 import { IReactConfiguration } from "@shrub/react";
-import { act, createElement } from "react";
+import { act, createElement, ReactElement } from "react";
 import { Outlet } from "react-router";
 
 import { AppRouter, IReactRouterConfiguration, IReactRouterService, ReactRouterModule } from "../src";
 
-function Shell() {
+function Shell(): ReactElement {
     return createElement("main", null, "Shell ", createElement(Outlet));
 }
 
@@ -24,7 +24,7 @@ const shell = createModule("shell", ({ config }) => config.get(IReactRouterConfi
 
 const about = createModule("about", ({ config }) => config.get(IReactRouterConfiguration).addChildRoute("shell", { path: "about", element: "About" }));
 
-describe("ReactRouterModule", () => {
+describe("react router module", () => {
     let loaded: IModuleCollection | undefined;
 
     async function load(modules: IModule[], settings?: IModuleSettingsCollection): Promise<IModuleCollection> {
@@ -192,19 +192,17 @@ describe("ReactRouterModule", () => {
         expect(getPage()).toBe("");
         expect(router.state.location.pathname).toBe("/");
     });
-});
 
-describe("AppRouter", () => {
     test("shows a page at once when navigating with flushSync", async () => {
-        document.body.innerHTML = '<div id="root"></div>';
-        const { services } = await act(() => ModuleLoader.load([app, shell, about]));
+        const { services } = await load([app, shell, about]);
+        expect(getPage()).toBe("Shell Home");
 
         // act would show the page even without flushSync, and React warns about an update outside act unless this is off
         Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: false });
 
         try {
             await services.get(IReactRouterService).router.navigate("/about", { flushSync: true });
-            expect(document.body.textContent).toBe("Shell About");
+            expect(getPage()).toBe("Shell About");
         }
         finally {
             Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });

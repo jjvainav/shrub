@@ -19,6 +19,7 @@ Add a `tsconfig.json`. React Router's types need `moduleResolution` to be `bundl
 ```json
 {
     "compilerOptions": {
+        "experimentalDecorators": true,
         "jsx": "react-jsx",
         "module": "esnext",
         "moduleResolution": "bundler",
