@@ -10,7 +10,7 @@
         "event-dispatcher",
         "domain-events"
     ],
-    "version": "0.5.92",
+    "version": "0.6.0",
     "license": "MIT",
     "repository": {
         "type": "git",
@@ -29,11 +29,10 @@
         "node": ">=16"
     },
     "scripts": {
-        "build": "tsc -b .",
-        "clean": "rimraf ./dist && rimraf tsconfig.tsbuildinfo"
+        "build": "run -T tsc -b ."
     },
     "dependencies": {
-        "@shrub/core": "0.5.92",
-        "@shrub/messaging": "0.5.92"
+        "@shrub/core": "0.6.0",
+        "@shrub/messaging": "0.6.0"
     }
 }

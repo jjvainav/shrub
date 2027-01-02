@@ -17,15 +17,17 @@
         "target": "ESNext",
         "lib": ["dom", "ESNext"],
         "types": ["node"],
-        // the paths for react, react-router and vue needn't exist: they keep an import of one from finding shrub's package in this folder
+        // Each of these has a shrub package of the same name in this folder, which an import would otherwise find.
+        // These lead nowhere on purpose. TypeScript then looks in node_modules as usual, and finds a package's own copy first.
         "paths": {
             "express": ["../../node_modules/express"],
             "http": ["../../node_modules/@types/node/http"],
-            "react": ["node_modules/react"],
-            "react-router": ["node_modules/react-router"],
+            "react": ["../../node_modules/react"],
+            "react-router": ["../../node_modules/react-router"],
             "socket.io": ["../../node_modules/socket.io"],
-            "vue": ["node_modules/vue"],
-            "vue-i18n": ["node_modules/vue-i18n"]
+            "vue": ["../../node_modules/vue"],
+            "vue-i18n": ["../../node_modules/vue-i18n"],
+            "vue-router": ["../../node_modules/vue-router"]
         }
     }
 }

@@ -2,7 +2,7 @@
 
 Shrub is a TypeScript framework for building Node servers and React or Vue apps out of modules. A module is a class that groups one part of an app: the services it provides, the modules it depends on and the settings it accepts. Shrub loads the modules in the right order and gives each class the services it asks for.
 
-Modules and services are written the same way for the server and the browser. Packages in this repository add support for Express, React, Vue, messaging, job queues, logging and tracing, and you install only the ones you need. In the browser you can use `core`, `model`, logging, `tracing`, messaging with `messaging-local`, job queues with `queue-local`, the React packages, and the Vue packages other than `vue-server`.
+Modules and services are written the same way for the server and the browser. Packages in this repository add support for Express, React, Vue, messaging, job queues, logging and tracing, and you install only the ones you need. In the browser you can use `core`, `model`, logging, `tracing`, messaging with `messaging-local`, job queues with `queue-local`, and the React and Vue packages.
 
 ## When to use it
 
@@ -17,7 +17,7 @@ For a small app with a few routes or one page, Express, React or Vue alone is si
 
 Before you choose it, know that shrub:
 
-- builds on Express 4, React 19, and Vue 3.3 or Vue 2.7
+- builds on Express 4, React 19 and Vue 3
 - injects services with TypeScript's `experimentalDecorators`, so that option has to be on
 - is still on `0.x` versions
 
@@ -114,22 +114,7 @@ Open http://localhost:3000/greetings/Ada, and it answers `{"message":"Hello, Ada
 ## Where to go next
 
 - **[The core guide](packages/core/README.md)** explains modules, services, configuration and settings. Everything else builds on these.
-- **The package guides** show the packages most apps start with: [express](packages/express/README.md), [react](packages/react/README.md), [vue-3](packages/vue-3/README.md), [messaging](packages/messaging/README.md) and [queue](packages/queue/README.md).
-- **The examples** show how the pieces fit together in larger apps.
-
-| Example | What it shows |
-| --- | --- |
-| [01-hello](examples/01-hello) | An Express app with one controller |
-| [02-vue-mvc](examples/02-vue-mvc) | A Vue 2 page served by a controller |
-| [03-vue-ssr](examples/03-vue-ssr) | A Vue 2 page rendered on the server |
-| [04-workbench](examples/04-workbench) | A larger Vue 2 app and its API, split into packages that plug into a shared shell |
-| [05-event-stream](examples/05-event-stream) | Messages sent from one server to another |
-| [06-vue-3-mvc](examples/06-vue-3-mvc) | Vue 3 pages served by a controller |
-| [07-vue-3-app-packages](examples/07-vue-3-app-packages) | Vue 3 pages that each live in their own package |
-| [08-vue-3-workbench](examples/08-vue-3-workbench) | A larger Vue 3 app, split into packages that plug into a shared shell |
-| [09-vue-3-ssr](examples/09-vue-3-ssr) | A Vue 3 page rendered on the server |
-| [10-vue-3-router](examples/10-vue-3-router) | A Vue 3 app with routes |
-| [11-vue-3-i18n](examples/11-vue-3-i18n) | A Vue 3 app in more than one language |
+- **The package guides** show the packages most apps start with: [express](packages/express/README.md), [react](packages/react/README.md), [vue](packages/vue/README.md), [messaging](packages/messaging/README.md) and [queue](packages/queue/README.md).
 
 ## Packages
 
@@ -167,12 +152,9 @@ Open http://localhost:3000/greetings/Ada, and it answers `{"message":"Hello, Ada
 
 | Package | What it does |
 | --- | --- |
-| [vue-3](packages/vue-3) | Runs a Vue 3 app made of modules, with components that use services |
-| [vue-3-i18n](packages/vue-3-i18n) | Translates a Vue 3 app, and loads each language when it is needed |
-| [vue-3-router](packages/vue-3-router) | Lets each module add its own routes to a Vue 3 app |
-| [vue](packages/vue) | Runs a Vue 2 app made of modules |
-| [vue-i18n](packages/vue-i18n) | Translates a Vue 2 app |
-| [vue-server](packages/vue-server) | Renders a Vue 2 app on the server |
+| [vue](packages/vue) | Runs a Vue 3 app made of modules, with components that use services |
+| [vue-i18n](packages/vue-i18n) | Translates a Vue 3 app, and loads each language when it is needed |
+| [vue-router](packages/vue-router) | Lets each module add its own routes to a Vue 3 app |
 
 ### Messaging
 
@@ -205,7 +187,7 @@ Open http://localhost:3000/greetings/Ada, and it answers `{"message":"Hello, Ada
 
 ## Build and test the repository
 
-You need a current release of Node.js 22, 24 or 26, [Yarn 1](https://classic.yarnpkg.com), and Redis on `localhost:6379` for the `queue-bullmq` tests.
+You need a current release of Node.js 22, 24 or 26, and Redis on `localhost:6379` for the `queue-bullmq` tests. You also need Yarn, from `npm install --global yarn`. In this repository, it runs the Yarn 4 that shrub comes with.
 
 ```bash
 yarn install
@@ -216,10 +198,24 @@ yarn build
 ```
 
 ```bash
+yarn build:esm
+```
+
+```bash
 yarn test
 ```
 
+```bash
+yarn test:integration
+```
+
+```bash
+yarn check:oldest-node
+```
+
 Build before testing, since the packages use each other's built code.
+
+`check:oldest-node` installs each package that has `engines` in its `package.json`, as it would be published, on the oldest Node.js version named there, and loads it. It and `test:integration` download older versions of Node.js from nodejs.org, and need Linux or macOS with `curl` and `tar`.
 
 To test one package, run its own script:
 
@@ -228,6 +224,54 @@ yarn workspace @shrub/core test
 ```
 
 The [website](website) is built with the packages, and its README says how to run it.
+
+### Add or update a package
+
+Where a package goes, and how its version is written, depends on who needs it:
+
+| A package from outside shrub | Where it goes | Its version |
+| --- | --- | --- |
+| An app gets it with shrub, such as Express | `dependencies` | A range, such as `^4.18.2`, so the app can take a fix without a release of shrub |
+| shrub has to recognize what an app made with it, such as a Vue component or a Zod error | `peerDependencies`, and `devDependencies` too | A range with the major versions the tests cover, and an exact version to build and test with |
+| Only the build and the tests use it, such as Jest | `devDependencies` | An exact version |
+
+shrub's own packages name each other's exact version, because they are released together. The website names only exact versions, because no app installs it.
+
+`yarn constraints` names each `package.json` that doesn't follow this.
+
+`yarn install` gives everyone the versions in `yarn.lock`, and stops with an error instead of changing that file. To update a package everywhere shrub uses it, name the version as the table asks for:
+
+```bash
+yarn up 'express@^4.22.0'
+```
+
+```bash
+yarn up typescript@5.9.3
+```
+
+That writes the same version everywhere. For a package in two rows of the table, such as `@sprig/event-emitter`, put the exact version back by hand where `yarn constraints` asks for it.
+
+To add a package to `@shrub/core`:
+
+```bash
+yarn workspace @shrub/core add 'url-join@^4.0.1'
+```
+
+Add `--dev` for a package that only the build and the tests use. For one whose objects shrub has to recognize, run it once with `--peer` and once with `--dev`.
+
+Name the version, because without it you get the newest one, which can be a new major version. For a range, you get the newest version in it. Yarn refuses a version that has been on npm for less than a day, unless it comes from `@sprig`. A harmful one is often found by then.
+
+For an urgent fix, skip that wait for the one command:
+
+```bash
+yarn up --no-time-gate 'express@^4.22.0'
+```
+
+After you add a package folder, or change a version in a `package.json` by hand, bring `yarn.lock` up to date:
+
+```bash
+yarn install --no-immutable
+```
 
 ## License
 

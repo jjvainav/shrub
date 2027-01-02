@@ -10,5 +10,5 @@
         "types": []
     },
     "include": ["src"],
-    "references": [{ "path": "../packages/core" }, { "path": "../packages/vue-3" }]
+    "references": [{ "path": "../packages/core" }, { "path": "../packages/vue" }]
 }

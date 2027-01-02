@@ -17,6 +17,8 @@ export interface IQueueManager<TJobTypes extends JobTypes> {
 /** A helper class responsible for managing multiple queues. The manager will maintain a single instance of each queue as they are referenced. */
 export class QueueManager<TJobTypes extends JobTypes> implements IQueueManager<TJobTypes> {
     private readonly queues = new Map<string, IQueue>();
+    // A queue can be reopened under the same name while its previous instance drains.
+    private readonly closing = new Set<{ name: string, promise: Promise<void> }>();
     private isDisposed = false;
 
     constructor(
@@ -29,29 +31,54 @@ export class QueueManager<TJobTypes extends JobTypes> implements IQueueManager<T
     }
 
     async close<T extends keyof TJobTypes>(name?: T): Promise<void> {
-        if (name !== undefined) {
-            const queueName = this.getQueueName(name);
-            const queue = this.queues.get(queueName);
-            this.queues.delete(queueName);
-            return queue ? queue.close() : Promise.resolve();
+        const queueName = name === undefined ? undefined : this.getQueueName(name);
+        const pending: Promise<void>[] = [];
+        for (const { name: key, promise } of this.closing) {
+            if (queueName === undefined || key === queueName) {
+                pending.push(promise);
+            }
         }
 
-        const queues = Array.from(this.queues.values());
-        this.queues.clear();
-        await Promise.all(queues.map(queue => queue.close()));
+        if (queueName !== undefined) {
+            const queue = this.queues.get(queueName);
+            if (queue) {
+                pending.push(this.closeQueue(queueName, queue));
+            }
+        }
+        else {
+            for (const [key, queue] of Array.from(this.queues)) {
+                pending.push(this.closeQueue(key, queue));
+            }
+        }
+
+        // A failed close must not let callers tear down resources other jobs still need.
+        const results = await Promise.allSettled(pending);
+        for (const result of results) {
+            if (result.status === "rejected") {
+                throw result.reason;
+            }
+        }
     }
 
     dispose(): Promise<void> {
-        if (!this.isDisposed) {
-            this.isDisposed = true;
-            return this.close();
-        }
-
-        return Promise.resolve();
+        this.isDisposed = true;
+        return this.close();
     }
 
     process<T extends keyof TJobTypes>(name: T, callback: WorkerCallback<JobData<TJobTypes[T]>, JobReturnValue<TJobTypes[T]>>): IWorker<JobData<TJobTypes[T]>, JobReturnValue<TJobTypes[T]>> | undefined {
         return !this.isDisposed ? this.getQueue(name).createWorker(callback) : undefined;
+    }
+
+    private async closeQueue(name: string, queue: IQueue): Promise<void> {
+        this.queues.delete(name);
+        const entry = { name, promise: queue.close() };
+        this.closing.add(entry);
+        try {
+            await entry.promise;
+        }
+        finally {
+            this.closing.delete(entry);
+        }
     }
 
     private getQueue(jobName: keyof TJobTypes): IQueue {

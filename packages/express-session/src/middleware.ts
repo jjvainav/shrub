@@ -26,8 +26,22 @@ export function cookieSession(options: ICookieSessionOptions): RequestHandler {
         const ref = res.writeHead;
 
         res.writeHead = function writeHead() {
-            // gets invoked just before writing headers
-            session.saveChanges();
+            // gets invoked just before writing headers, the last point where the session cookie can be added
+            const cookies = res.getHeader("Set-Cookie");
+            // copied because a save that fails may already have added its cookie to the array
+            const cookiesBeforeSave = Array.isArray(cookies) ? [...cookies] : cookies;
+
+            try {
+                session.saveChanges();
+            }
+            catch (err) {
+                if (cookiesBeforeSave !== undefined) {
+                    res.setHeader("Set-Cookie", cookiesBeforeSave);
+                }
+
+                process.emitWarning(`The session was not saved. ${err}`);
+            }
+
             return ref.apply(res, arguments as any);
         };
 

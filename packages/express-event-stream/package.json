@@ -11,7 +11,7 @@
         "messaging",
         "pubsub"
     ],
-    "version": "0.5.92",
+    "version": "0.6.0",
     "license": "MIT",
     "repository": {
         "type": "git",
@@ -30,24 +30,23 @@
         "node": ">=16"
     },
     "scripts": {
-        "build": "tsc -b .",
-        "build:esm": "tsc -p tsconfig.esm.json",
-        "clean": "rimraf ./dist && rimraf tsconfig.tsbuildinfo",
-        "test": "jest"
+        "build": "run -T tsc -b .",
+        "build:esm": "run -T tsc -p tsconfig.esm.json",
+        "test": "run -T jest"
     },
     "dependencies": {
-        "@shrub/core": "0.5.92",
-        "@shrub/express": "0.5.92",
-        "@shrub/express-tracing": "0.5.92",
-        "@shrub/logging": "0.5.92",
-        "@shrub/messaging": "0.5.92",
-        "@shrub/tracing": "0.5.92",
-        "@sprig/event-emitter": "0.2.23",
-        "@sprig/request-client": "0.2.23",
-        "@sprig/request-client-events": "0.2.23",
-        "@sprig/request-client-mock": "0.2.23",
-        "@sprig/unique-id": "0.2.23",
-        "url-join": "4.0.1"
+        "@shrub/core": "0.6.0",
+        "@shrub/express": "0.6.0",
+        "@shrub/express-tracing": "0.6.0",
+        "@shrub/logging": "0.6.0",
+        "@shrub/messaging": "0.6.0",
+        "@shrub/tracing": "0.6.0",
+        "@sprig/event-emitter": "^0.3.0",
+        "@sprig/request-client": "^0.3.0",
+        "@sprig/request-client-events": "^0.3.0",
+        "@sprig/request-client-mock": "^0.3.0",
+        "@sprig/unique-id": "^0.3.0",
+        "url-join": "^4.0.1"
     },
     "devDependencies": {
         "@types/url-join": "4.0.1"

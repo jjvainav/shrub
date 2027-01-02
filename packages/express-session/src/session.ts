@@ -6,7 +6,7 @@ export interface ISession {
     maxAge?: number;
     /** A collection of values for the session. */
     readonly values: ISessionValueCollection;
-    /** Force delete the session. */
+    /** Ends the session and empties its values right away. Values set after this call start a new session. */
     delete(): void;
     /** Reset the session's expiration based on its max age. */
     keepAlive(): void;

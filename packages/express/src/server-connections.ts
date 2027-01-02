@@ -10,7 +10,6 @@ const gracePeriodInMilliseconds = 1000;
  */
 export class ServerConnections {
     private readonly connections = new Set<Socket>();
-    private readonly responses = new Set<ServerResponse>();
     private closing = false;
 
     /** Create this before the server starts listening, since it can only close the connections it saw open. */
@@ -22,12 +21,16 @@ export class ServerConnections {
 
         // run before the other listeners, since one may send the response right away
         server.prependListener("request", (request: IncomingMessage, response: ServerResponse) => {
-            if (this.closing) {
-                response.shouldKeepAlive = false;
-            }
+            // Node raises no event before it writes a response's headers, so writeHead is replaced. Node calls it
+            // as it writes the headers of any response, so none has to be kept until closing starts.
+            const writeHead = response.writeHead;
+            response.writeHead = (...args: any) => {
+                if (this.closing) {
+                    response.shouldKeepAlive = false;
+                }
 
-            this.responses.add(response);
-            response.once("close", () => this.responses.delete(response));
+                return writeHead.apply(response, args);
+            };
         });
     }
 
@@ -37,7 +40,6 @@ export class ServerConnections {
         }
 
         this.closing = true;
-        this.responses.forEach(response => response.shouldKeepAlive = false);
         await new Promise<void>((resolve, reject) => {
             const timer = setTimeout(() => this.connections.forEach(connection => connection.destroy()), gracePeriodInMilliseconds);
             this.server.close(err => {

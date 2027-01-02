@@ -5,7 +5,11 @@ import { ISession, ISessionOptions, ISessionValueCollection } from "./session";
 export interface ICookieSessionOptions extends ISessionOptions {
     /** The name of the cookie used for a session; the default is '_sess'. */
     readonly cookieName?: string;
-    /** True if the session is only used with a secure connection; the default is true. */
+    /**
+     * True if the session is only used with a secure connection; the default is true. On any other connection the session
+     * is not saved: the response is sent without the session cookie, and the reason is reported with process.emitWarning.
+     * An app behind a proxy that handles https calls app.set("trust proxy", 1).
+     */
     readonly secure?: boolean;
     /** True if the session values should be signed to detect tampering; the default is true. */
     readonly signed?: boolean;
@@ -21,7 +25,6 @@ const defaultCookieName = "_sess";
 export class CookieSession implements ISession {
     private readonly context = new SessionContext();
     private readonly cookie: ICookie;
-    private pendingDelete?: boolean;
 
     constructor(cookies: ICookies, options: ICookieSessionOptions) {
         this.cookie = cookies.get(options.cookieName || defaultCookieName, {
@@ -55,7 +58,7 @@ export class CookieSession implements ISession {
     }
 
     delete(): void {
-        this.pendingDelete = true;
+        this.context.clear();
     }
 
     keepAlive(): void {
@@ -63,7 +66,7 @@ export class CookieSession implements ISession {
     }
 
     saveChanges(): void {
-        if (this.context.isEmpty || this.pendingDelete) {
+        if (this.context.isEmpty) {
             // only need to delete if the session is not new
             if (!this.context.isNew) {
                 this.cookie.delete();
@@ -135,6 +138,12 @@ class SessionContext {
 
     acceptChanges(): void {
         this._hasChanges = false;
+    }
+
+    clear(): void {
+        for (const key of Object.keys(this.values)) {
+            delete this.values[key];
+        }
     }
 
     keepAlive(): void {

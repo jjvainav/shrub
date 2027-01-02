@@ -70,11 +70,10 @@ export class QueueBullMQAdapter extends QueueAdapter {
 }
 
 class BullMQWrapper implements IQueue {
-    private readonly workers = new Map<number, Worker>();
+    private readonly workers = new Set<Worker>();
 
     private events?: QueueEvents;
     private instance?: Queue;
-    private workerId = 1;
 
     constructor(
         private readonly logger: ILogger,
@@ -104,8 +103,7 @@ class BullMQWrapper implements IQueue {
     }
 
     async close(): Promise<void> {
-        const promises = Array.from(this.workers.values()).map(worker => worker.close());
-        this.workers.clear();
+        const promises = Array.from(this.workers, worker => this.closeWorker(worker));
 
         if (this.instance) {
             promises.push(this.instance.close());
@@ -137,8 +135,7 @@ class BullMQWrapper implements IQueue {
         // https://docs.bullmq.io/guide/workers
         worker.on("error", error => this.logger.logError(error));
 
-        const id = this.workerId++;
-        this.workers.set(id, worker);
+        this.workers.add(worker);
 
         return {
             get onJobActive() {
@@ -153,21 +150,23 @@ class BullMQWrapper implements IQueue {
             get onJobProgress() {
                 return jobProgress.event;
             },
-            close: () => {
-                const worker = this.workers.get(id);
-                if (worker) {
-                    this.workers.delete(id);
-                    return worker.close();
-                }
-
-                return Promise.resolve();
-            },
+            close: () => this.closeWorker(worker),
             waitUntilReady: () => worker.waitUntilReady().then(() => {})
         };
     }
 
     async waitUntilReady(): Promise<void> {
         await this.getInstance().waitUntilReady();
+    }
+
+    private async closeWorker(worker: Worker): Promise<void> {
+        try {
+            // Keep the worker registered so overlapping queue closes wait for it too.
+            await worker.close();
+        }
+        finally {
+            this.workers.delete(worker);
+        }
     }
 
     private convertJob(job: Job): IJob {

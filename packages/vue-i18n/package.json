@@ -1,17 +1,17 @@
 {
     "name": "@shrub/vue-i18n",
-    "description": "A module that adds internationalization support for Vue based apps.",
+    "description": "A module that adds internationalization support for Vue 3 based apps.",
     "keywords": [
         "shrub",
         "vue",
-        "vue2",
+        "vue3",
         "i18n",
         "vue-i18n",
         "internationalization",
         "localization",
         "translation"
     ],
-    "version": "0.5.92",
+    "version": "0.6.0",
     "license": "MIT",
     "repository": {
         "type": "git",
@@ -27,16 +27,22 @@
         "access": "public"
     },
     "scripts": {
-        "build": "tsc -b .",
-        "build:esm": "tsc -p tsconfig.esm.json",
-        "clean": "rimraf ./dist && rimraf tsconfig.tsbuildinfo",
-        "test": "jest"
+        "build": "run -T tsc -b .",
+        "build:esm": "run -T tsc -p tsconfig.esm.json",
+        "test": "run -T jest"
     },
     "dependencies": {
-        "@shrub/core": "0.5.92",
-        "@shrub/vue": "0.5.92",
-        "@sprig/event-emitter": "0.2.23",
-        "vue": "2.7.14",
-        "vue-i18n": "8.28.2"
+        "@shrub/core": "0.6.0",
+        "@shrub/vue": "0.6.0",
+        "@sprig/event-emitter": "^0.3.0"
+    },
+    "peerDependencies": {
+        "vue": "^3.3.4",
+        "vue-i18n": "^11.4.22"
+    },
+    "devDependencies": {
+        "jest-environment-jsdom": "29.7.0",
+        "vue": "3.5.48",
+        "vue-i18n": "11.7.3"
     }
 }

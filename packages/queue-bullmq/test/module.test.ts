@@ -1,7 +1,7 @@
 import { IJob, IQueue, IWorkerOptions } from "@shrub/queue";
 import createId from "@sprig/unique-id";
-import { ITestContext, setup } from "./setup";
-import { delay, removeAllQueueData, waitUntil } from "./utils";
+import { ITestContext, setup, verifyRedisConnection } from "./setup";
+import { delay, waitUntil } from "./utils";
 
 /** Holds the running jobs until the worker has been asked to close, so the result doesn't depend on how fast jobs are added. */
 async function closeWorkerWithRunningJobs(queue: IQueue, jobValues: number[], { callback, concurrency }: Required<IWorkerOptions>) {
@@ -48,15 +48,53 @@ describe("module", () => {
     let context: ITestContext;
     let queue: IQueue;
 
+    beforeAll(verifyRedisConnection);
+
     beforeEach(async () => {
         context = await setup();
         queue = context.queueService.getQueue("test-queue-" + createId());
     });
 
     afterEach(async () => {
+        // Jest gets here without a queue when Redis can't be reached
+        if (!queue) {
+            return;
+        }
+
         await queue.close();
         await context.done();
-        await removeAllQueueData(queue.name);
+        await context.removeAllQueueData(queue.name);
+    });
+
+    test.each(["worker", "queue"])("queue and worker close wait for a running job when the %s closes first", async first => {
+        let started = false;
+        let finished = false;
+        let releaseJobs!: () => void;
+        const jobsReleased = new Promise<void>(resolve => releaseJobs = resolve);
+        const worker = queue.createWorker(async () => {
+            started = true;
+            await jobsReleased;
+            finished = true;
+        });
+
+        try {
+            await queue.add({ name: "test-job" });
+            await waitUntil(() => started);
+
+            const closing = first === "worker" ? worker.close() : queue.close();
+            const queueResult = queue.close().then(() => finished);
+            const workerResult = worker.close().then(() => finished);
+            // Give a close that returns too early time to resolve before the job finishes.
+            await delay(100);
+            releaseJobs();
+
+            await closing;
+            expect(await queueResult).toBe(true);
+            expect(await workerResult).toBe(true);
+        }
+        finally {
+            releaseJobs();
+        }
     });
 
     test("queue simple job before starting worker", async () => {

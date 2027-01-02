@@ -9,9 +9,8 @@
             "ESNext"
         ]
     },
-    "include": ["src", "types"],
+    "include": ["src"],
     "references": [
-        { "path": "../core" },
-        { "path": "../model" }
+        { "path": "../core" }
     ]
 }

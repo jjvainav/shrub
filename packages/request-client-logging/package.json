@@ -8,7 +8,7 @@
         "logging",
         "request-logging"
     ],
-    "version": "0.5.92",
+    "version": "0.6.0",
     "license": "MIT",
     "repository": {
         "type": "git",
@@ -24,12 +24,11 @@
         "access": "public"
     },
     "scripts": {
-        "build": "tsc -b .",
-        "clean": "rimraf ./dist && rimraf tsconfig.tsbuildinfo"
+        "build": "run -T tsc -b ."
     },
     "dependencies": {
-        "@shrub/core": "0.5.92",
-        "@shrub/logging": "0.5.92",
-        "@sprig/request-client": "0.2.23"
+        "@shrub/core": "0.6.0",
+        "@shrub/logging": "0.6.0",
+        "@sprig/request-client": "^0.3.0"
     }
 }

@@ -10,7 +10,7 @@
         "bff",
         "api-client"
     ],
-    "version": "0.5.92",
+    "version": "0.6.0",
     "license": "MIT",
     "repository": {
         "type": "git",
@@ -29,18 +29,17 @@
         "node": ">=16"
     },
     "scripts": {
-        "build": "tsc -b .",
-        "build:esm": "tsc -p tsconfig.esm.json",
-        "clean": "rimraf ./dist && rimraf tsconfig.tsbuildinfo"
+        "build": "run -T tsc -b .",
+        "build:esm": "run -T tsc -p tsconfig.esm.json"
     },
     "devDependencies": {
         "@types/express": "4.17.9"
     },
     "dependencies": {
-        "@shrub/core": "0.5.92",
-        "@shrub/express": "0.5.92",
-        "@sprig/request-client": "0.2.23",
-        "@sprig/request-client-class": "0.2.23",
-        "express": "4.18.2"
+        "@shrub/core": "0.6.0",
+        "@shrub/express": "0.6.0",
+        "@sprig/request-client": "^0.3.0",
+        "@sprig/request-client-class": "^0.3.0",
+        "express": "^4.18.2"
     }
 }

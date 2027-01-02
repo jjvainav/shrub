@@ -14,7 +14,7 @@
         "typescript",
         "decorators"
     ],
-    "version": "0.5.92",
+    "version": "0.6.0",
     "license": "MIT",
     "repository": {
         "type": "git",
@@ -30,9 +30,8 @@
         "access": "public"
     },
     "scripts": {
-        "build": "tsc",
-        "build:esm": "tsc -p tsconfig.esm.json",
-        "clean": "rimraf ./dist && rimraf tsconfig.tsbuildinfo",
-        "test": "jest"
+        "build": "run -T tsc",
+        "build:esm": "run -T tsc -p tsconfig.esm.json",
+        "test": "run -T jest"
     }
 }

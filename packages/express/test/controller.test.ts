@@ -1,6 +1,6 @@
 import { NextFunction, Request, Response, Router } from "express";
 import request from "supertest";
-import { controller, ExpressFactory, Get, Post, Route } from "../src";
+import { controller, ControllerRequestHandler, ExpressFactory, Get, IExpressApplication, Post, Route } from "../src";
 
 describe("controller middleware", () => {
     test("with basic GET handler", async () => {
@@ -44,6 +44,32 @@ describe("controller middleware", () => {
 
         expect(response.status).toBe(500);
         expect(response.body.error).toBe(true);
+    });
+
+    test.each<[string, ControllerRequestHandler]>([
+        ["throws undefined", () => { throw undefined; }],
+        ["rejects with undefined", () => Promise.reject()],
+        ["rejects with 'route'", () => Promise.reject("route")]
+    ])("with handler that %s", async (_, handler) => {
+        const app = await createAppWithHandler(handler);
+        app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
+            res.status(500).json({ message: err.message });
+        });
+
+        const response = await request(app).get("/");
+
+        expect(response.status).toBe(500);
+        expect(response.body.message).toContain("The 'handle' method of controller 'TestController' failed");
+    });
+
+    test("with handler that invokes next", async () => {
+        const app = await createAppWithHandler(async (req, res, next) => next());
+        app.use((req: Request, res: Response) => res.json({ value: "next" }));
+
+        const response = await request(app).get("/");
+
+        expect(response.status).toBe(200);
+        expect(response.body.value).toBe("next");
     });
 
     test("with GET handler for path containing parameter", async () => {
@@ -125,6 +151,20 @@ describe("controller middleware", () => {
 function customRequestHandler(req: Request, res: Response, next: NextFunction): void {
     res.setHeader("foo", "bar");
     next();
+}
+
+async function createAppWithHandler(handler: ControllerRequestHandler): Promise<IExpressApplication> {
+    @Route("/")
+    class TestController {
+        @Get()
+        handle(req: Request, res: Response, next: NextFunction): void | Promise<void> {
+            return handler(req, res, next);
+        }
+    }
+
+    const app = await ExpressFactory.create();
+    app.use(controller(TestController));
+    return app;
 }
 
 function timeout(ms: number): Promise<void> {

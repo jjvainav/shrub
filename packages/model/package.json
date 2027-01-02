@@ -10,7 +10,7 @@
         "hydration",
         "ssr"
     ],
-    "version": "0.5.92",
+    "version": "0.6.0",
     "license": "MIT",
     "repository": {
         "type": "git",
@@ -26,12 +26,11 @@
         "access": "public"
     },
     "scripts": {
-        "build": "tsc -b .",
-        "build:esm": "tsc -p tsconfig.esm.json",
-        "clean": "rimraf ./dist && rimraf tsconfig.tsbuildinfo"
+        "build": "run -T tsc -b .",
+        "build:esm": "run -T tsc -p tsconfig.esm.json"
     },
     "dependencies": {
-        "@shrub/core": "0.5.92",
-        "@sprig/serialization": "0.2.23"
+        "@shrub/core": "0.6.0",
+        "@sprig/serialization": "^0.3.0"
     }
 }
