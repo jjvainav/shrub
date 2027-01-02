@@ -273,7 +273,10 @@ function getServiceScope(ctor: any): ServiceScope {
 }
 
 function captureDependency<T>(injectable: IInjectable<T>, target: any, index: number): void {
-    target[dependencies] = target[dependencies] || {};
+    if (!Object.prototype.hasOwnProperty.call(target, dependencies)) {
+        target[dependencies] = {};
+    }
+
     target[dependencies][index] = injectable;
 }
 
